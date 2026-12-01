@@ -920,7 +920,7 @@ function renderStudy(el){
   }
   if(deck.idx >= deck.ids.length) return renderDone(el);
   const c = curCard(), r = rec(c.id), total = deck.ids.length;
-  /* totales del mazo, no de la carta: sobreviven a recargar y a sincronizar */
+  /* deck totals, not this card's: they survive a reload and a sync */
   const tot = {vistos:0, ok:0, bad:0};
   for(const id in state.cards){ const x = state.cards[id] || {};
     if((x.ok|0) + (x.bad|0) > 0){ tot.vistos++; tot.ok += x.ok|0; tot.bad += x.bad|0; } }
@@ -1321,11 +1321,11 @@ document.getElementById("guideStart").onclick = startGuide;
 addEventListener("resize", () => { if(guideOn) showStep(); });
 
 /* ---------- sync: mismo progreso en varios navegadores ---------- */
-/* Servicio: sync/worker.js (Cloudflare Workers + KV). El código es la única
-   credencial y es aleatorio: 10 caracteres en base32 de Crockford. */
+/* Service: sync/worker.js (Cloudflare Workers + D1). The code is the only
+   credential and it is random: 10 Crockford base32 characters. */
 const SYNCKEY = "ccarf_sync_v1";          // {code, rev, last, err}
-const STSKEY  = "ccarf_settings_ts_v1";   // cuándo cambió un ajuste por última vez
-const SYNC_BASE = "https://ccarf-sync.ccarflashcards.workers.dev";                     // se rellena cuando el Worker está desplegado
+const STSKEY  = "ccarf_settings_ts_v1";   // when a setting last changed
+const SYNC_BASE = "https://ccarf-sync.ccarflashcards.workers.dev";                     // the deployed Worker
 
 function saveDeckSilent(){ try{ localStorage.setItem(DKEY, JSON.stringify(deck)); }catch(e){} }
 function syncBase(){
@@ -1339,7 +1339,7 @@ function saveSync(){ try{ localStorage.setItem(SYNCKEY, JSON.stringify(sync)); }
 function settingsTs(){ try{ return Number(localStorage.getItem(STSKEY)) || 0; }catch(e){ return 0; } }
 function touchSettings(){ try{ localStorage.setItem(STSKEY, String(Date.now())); }catch(e){} queueSync(); }
 
-/* huella del mazo: si cambia el conjunto de cartas, un estado posicional ya no vale */
+/* deck fingerprint: if the set of cards changes, a positional state no longer holds */
 function deckFp(){
   const str = DATA.cards.map(c => c.id).sort().join("|");
   let h = 0x811c9dc5;
@@ -1347,7 +1347,7 @@ function deckFp(){
   return h.toString(16).padStart(8, "0");
 }
 
-/* ver una carta crea un registro vacío (rec()); no viaja: solo lo contestado */
+/* seeing a card creates an empty record (rec()); it never travels: only answers do */
 function compactCards(cards){
   const out = {};
   for(const id in (cards || {})){
@@ -1415,7 +1415,7 @@ function applySnap(s){
   view.answered = !!view.picked;
 }
 
-/* merge conmutativo: max() de contadores, unión de marcadas, ajustes más nuevos */
+/* commutative merge: max() of counters, union of starred cards, newest settings */
 function mergeSnap(a, b){
   const out = JSON.parse(JSON.stringify(a));
   const cards = {};
@@ -1435,7 +1435,7 @@ function mergeSnap(a, b){
   out.sts = Math.max(Number(a.sts) || 0, Number(b.sts) || 0);
   const da = a.deck || {}, db = b.deck || {};
   const na = Object.keys(da.answers || {}).length, nb = Object.keys(db.answers || {}).length;
-  // el mazo con más respuestas manda: un navegador recién abierto no debe pisar el del otro
+  // the deck with more answers wins: a freshly opened browser must not overwrite the other one's
   out.deck = nb > na ? db : na > nb ? da
     : ((Number(db.created) || 0) > (Number(da.created) || 0) ? db : da);
   out.ts = Date.now();
@@ -1534,7 +1534,7 @@ function queueSync(){
     syncTimer = setTimeout(() => { syncTimer = null; syncOnce(false); }, 5000);
   }catch(e){}
 }
-/* al cerrar la pestaña: no esperamos el debounce */
+/* on tab close: we do not wait for the debounce */
 addEventListener("pagehide", () => {
   if(!sync.code || !syncDirty) return;
   try{
@@ -1558,8 +1558,8 @@ function syncNewCode(){
   return [...bytes].map(b => CROCK[b & 31]).join("");
 }
 
-/* Sin código todavía: nace solo en cuanto hay algo que guardar (primera
-   respuesta), para que nadie pierda el progreso por no haber pedido sync. */
+/* No code yet: it is born as soon as there is something to save (the first
+   answer), so nobody loses progress for not having asked for sync. */
 function syncAutoStart(){
   try{
     if(sync.code || sync.noauto) return false;
@@ -1668,7 +1668,7 @@ document.getElementById("syncNew").onclick = () => {
   saveSync(); paintSync(); paintSyncTick(); syncOnce(true);
 };
 
-/* al arrancar: si hay código, trae y mergea sin molestar */
+/* on boot: if there is a code, pull and merge without getting in the way */
 function syncBoot(){
   paintSyncTick();
   if(!sync.code) return;

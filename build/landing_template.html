@@ -131,7 +131,7 @@
   }
   @media (max-width:430px){
     .nav{gap:10px}
-    .nav .starbtn{display:none}          /* el CTA del pie sigue ahí; en el nav no cabe */
+    .nav .starbtn{display:none}          /* the footer CTA is still there; it does not fit in the nav */
     .brand{font-size:12px;white-space:nowrap}
     .brand span{display:none}
   }
@@ -443,7 +443,7 @@
   document.querySelectorAll('.lang button').forEach(function(b){
     b.addEventListener('click', function(){ set(b.dataset.set); });
   });
-  // tema claro/oscuro, compartido con la app de estudio
+  // light/dark theme, shared with the study app
   var TKEY = 'ccarf_theme_v1';
   function applyTheme(th){
     document.documentElement.dataset.theme = th;
@@ -457,7 +457,7 @@
     applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   });
 
-  // contador de estrellas del repo (API pública de GitHub, cacheado 6 h; si falla, el botón sigue funcionando)
+  // repo star count (public GitHub API, cached for 6 h; if it fails, the button keeps working)
   (function(){
     var K = 'ccarf_stars_v1', now = Date.now(), el = document.getElementById('starCount');
     function paint(n){ if (n > 0) el.textContent = n; }
@@ -477,7 +477,7 @@
       .catch(function(){});
   })();
 
-  var saved = 'en';   // idioma por defecto de la página
+  var saved = 'en';   // default page language
   try { saved = localStorage.getItem('ccarf_landing_lang') || 'en'; } catch(e){}
   set(saved);
 })();
