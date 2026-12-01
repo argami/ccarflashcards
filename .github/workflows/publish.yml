@@ -1,4 +1,4 @@
-name: publicar
+name: publish
 
 on:
   push:
@@ -31,27 +31,27 @@ jobs:
       - name: app
         run: python build/make_app.py
 
-      - name: mazo Anki
+      - name: anki deck
         run: python build/make_anki.py
 
-      - name: web
+      - name: site
         shell: bash
         run: |
           set -o pipefail
           python build/make_site.py 2>&1 | tee /tmp/site.log
 
-      - name: comprobaciones
+      - name: checks
         run: |
           set -e
           for f in index.html ccarflashcards.html ccarflashcards.apkg og.png; do
-            test -s "site/$f" || { echo "falta site/$f"; exit 1; }
+            test -s "site/$f" || { echo "missing site/$f"; exit 1; }
           done
-          test -f site/.nojekyll || { echo "falta site/.nojekyll"; exit 1; }
+          test -f site/.nojekyll || { echo "missing site/.nojekyll"; exit 1; }
           app=$(stat -c%s site/ccarflashcards.html)
-          test "$app" -gt 1000000 || { echo "app sospechosamente pequeña: $app B"; exit 1; }
-          test "$(grep -c 'ccarf-sync' site/ccarflashcards.html)" -gt 0 || { echo "la app se quedó sin SYNC_BASE"; exit 1; }
-          if grep -q 'build/og.png es más antiguo' /tmp/site.log; then
-            echo "::warning::build/og.png es más antiguo que cards.json (regenera con build/make_og.py)"
+          test "$app" -gt 1000000 || { echo "app suspiciously small: $app B"; exit 1; }
+          test "$(grep -c 'ccarf-sync' site/ccarflashcards.html)" -gt 0 || { echo "the app was built without SYNC_BASE"; exit 1; }
+          if grep -q 'build/og.png is older' /tmp/site.log; then
+            echo "::warning::build/og.png is older than cards.json (regenerate with build/make_og.py)"
           fi
 
       - uses: actions/upload-artifact@v4
@@ -59,7 +59,7 @@ jobs:
           name: site
           path: site
 
-      - name: publicar en gh-pages
+      - name: publish to gh-pages
         if: github.event_name != 'pull_request'
         uses: peaceiris/actions-gh-pages@v4
         with:

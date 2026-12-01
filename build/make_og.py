@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Renderiza la imagen de previsualización (Open Graph) del sitio.
+"""Render the site's preview image (Open Graph).
 
-Uso:  .venv/bin/python build/make_og.py
-Salida: build/og.png  (1200x630)  -> make_site.py lo copia a site/og.png
+Usage:  .venv/bin/python build/make_og.py
+Output: build/og.png  (1200x630)  -> make_site.py copies it to site/og.png
 
-Los números de la tarjeta salen de cards/cards.json, así que la imagen nunca
-anuncia un mazo distinto del que se publica.
+The numbers on the card come from cards/cards.json, so the image can never
+advertise a deck different from the one being published.
 """
 import json, os, subprocess, sys
 
@@ -31,7 +31,7 @@ def main():
                .replace("{{N}}", "12"))
     leftover = [k for k in ("{{",) if k in html]
     if leftover:
-        sys.exit("quedan placeholders sin resolver en la tarjeta OG")
+        sys.exit("unresolved placeholders left in the OG card")
 
     page = os.path.join(BUILD, "_og_card.html")
     open(page, "w", encoding="utf-8").write(html)
@@ -43,7 +43,7 @@ def main():
            f"--screenshot={out}", "file://" + page]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if not os.path.exists(out):
-        sys.exit(f"Chrome no generó la imagen: {r.stderr[-400:]}")
+        sys.exit(f"Chrome did not produce the image: {r.stderr[-400:]}")
     os.remove(page)
     print(f"build/og.png  {os.path.getsize(out):,} B  ({len(cards)} cards, {len(subs)} subs, "
           f"{cites} cites, {multi} multi, {real} real)")

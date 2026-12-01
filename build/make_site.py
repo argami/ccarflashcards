@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Construye el sitio de GitHub Pages: landing + app + mazo Anki.
+"""Build the GitHub Pages site: landing + app + Anki deck.
 
-Uso:  .venv/bin/python build/make_site.py
-Salida: site/index.html, site/ccarflashcards.html, site/ccarflashcards.apkg, site/.nojekyll
+Usage:  .venv/bin/python build/make_site.py
+Output: site/index.html, site/ccarflashcards.html, site/ccarflashcards.apkg, site/.nojekyll
 
-Todo lo que aparece en la landing (conteos, barras, tamaños, fecha) se calcula
-desde cards/cards.json y el .apkg real, así que nunca se queda desactualizado.
+Everything shown on the landing page (counts, bars, sizes, date) is computed
+from cards/cards.json and the real .apkg, so it can never go stale.
 """
 import json, os, re, shutil, datetime, collections
 
@@ -53,10 +53,10 @@ ATTR = re.compile(r'<([a-zA-Z][\w-]*)\b((?:[^>"]|"[^"]*")*?\bdata-en(?:-html)?="
 
 
 def static_english(tpl):
-    """Deja el HTML servido en inglés: copia el valor de data-en(-html) dentro del elemento.
+    """Serve the HTML in English: copy the data-en(-html) value into the element.
 
-    Así la página se lee en inglés sin JavaScript, antes de que el script aplique el
-    idioma guardado, y no hay parpadeo de español al cargar.
+    That way the page reads in English with no JavaScript, before the script applies
+    the saved language, so there is no flash of Spanish while loading.
     """
     out, pos, n = [], 0, 0
     for m in ATTR.finditer(tpl):
@@ -89,7 +89,7 @@ def main():
     apkg_src = os.path.join(BUILD, "ccarflashcards.apkg")
     for p in (app_src, apkg_src):
         if not os.path.exists(p):
-            raise SystemExit(f"falta {p} — ejecuta make_app.py / make_anki.py antes")
+            raise SystemExit(f"missing {p} — run make_app.py / make_anki.py first")
 
     counts = collections.Counter(c["subdomain"] for c in cards)
     cites = sum(len(c["citations"]) for c in cards)
@@ -117,7 +117,7 @@ def main():
         )
 
     tpl = open(os.path.join(BUILD, "landing_template.html"), encoding="utf-8").read()
-    tpl, localized = static_english(tpl)   # el HTML estático se sirve en inglés
+    tpl, localized = static_english(tpl)   # the static HTML is served in English
     html = (tpl.replace("{{SITE_URL}}", SITE_URL)
         .replace("{{CARDS}}", str(len(cards)))
         .replace("{{CITES}}", str(cites))
@@ -128,7 +128,7 @@ def main():
         .replace("{{REAL}}", str(real))
         .replace("{{MULTI}}", str(multi))
         .replace("{{AVG_WORDS}}", str(avg_words))
-        # los números largos van con coma en inglés y con espacio fino en español
+        # long numbers use a comma in English and a thin space in Spanish
         .replace("{{ES_CHARS_ES}}", f"{es_chars:,}".replace(",", "\u2009"))
         .replace("{{EN_CHARS_ES}}", f"{en_chars:,}".replace(",", "\u2009"))
         .replace("{{ES_CHARS_EN}}", f"{es_chars:,}")
@@ -136,7 +136,7 @@ def main():
     )
     leftovers = [t for t in ("{{",) if t in html]
     if leftovers:
-        raise SystemExit("quedan placeholders sin sustituir en la landing")
+        raise SystemExit("unsubstituted placeholders left in the landing page")
 
     os.makedirs(SITE, exist_ok=True)
     open(os.path.join(SITE, "index.html"), "w", encoding="utf-8").write(html)
@@ -145,9 +145,9 @@ def main():
     if os.path.exists(og_src):
         shutil.copy2(og_src, os.path.join(SITE, "og.png"))
         if os.path.getmtime(og_src) < os.path.getmtime(os.path.join(ROOT, "cards", "cards.json")):
-            print("aviso: build/og.png es más antiguo que cards.json — ejecuta build/make_og.py")
+            print("warning: build/og.png is older than cards.json — run build/make_og.py")
     else:
-        print("aviso: falta build/og.png — ejecuta build/make_og.py para la previsualización")
+        print("warning: build/og.png is missing — run build/make_og.py for the preview image")
     shutil.copy2(apkg_src, os.path.join(SITE, "ccarflashcards.apkg"))
     rd = os.path.join(BUILD, "site_readme.md")
     if os.path.exists(rd):
