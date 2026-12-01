@@ -37,7 +37,7 @@ https://ccarf-sync.ccarflashcards.workers.dev/stats?k=<STATS_KEY>
 ```
 
 (`&format=json` returns the raw data). It reports how many distinct codes exist, how many have real
-progress, how many were opened on a second device, who was active at 7/30 days, and new codes per week.
+progress, how many were opened on a second device, who was active in the last 1 h / 24 h / 48 h / 7 days / 30 days (one card with pills), and new codes per week.
 
 One-time setup:
 
