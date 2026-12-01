@@ -1,0 +1,566 @@
+[
+  {
+    "id": "D1-1.7-E04",
+    "domain": 1,
+    "subdomain": "1.7",
+    "task_statement": "1.7 — Manage session state, resumption, and forking",
+    "type": "scenario_mcq",
+    "scenario": "A team has finished a shared analysis of a monolith's test suite in one session and now wants to compare two independent refactoring strategies (extract-service vs. strangler-fig) starting from that same analyzed baseline, without letting either exploration corrupt the other or the original session.",
+    "question": "What is the most appropriate mechanism?",
+    "options": {
+      "A": "Use /rewind to return to the analysis checkpoint after the first strategy, giving the second run the same context.",
+      "B": "Resume the analysis with --resume --fork-session once per strategy, giving each run its own new session from that point.",
+      "C": "Resume the analysis with --resume once per strategy, giving each run the full analysis context from that point.",
+      "D": "Start a new session per strategy and rerun the test-suite analysis in each, giving each run its own fresh context."
+    },
+    "correct": "B",
+    "why_correct_es": "Comparar dos enfoques divergentes desde un análisis ya completado es el caso de uso de fork: --resume --fork-session selecciona la sesión base y arranca una sesión nueva desde una copia de su historial. Cada estrategia explora desde el mismo baseline y ninguna ve ni modifica a la otra ni a la sesión original.",
+    "why_correct_en": "Comparing two divergent approaches from an already completed analysis is the fork use case: --resume --fork-session selects the base session and starts a new session from a copy of its history. Each strategy explores from the same baseline, and neither one sees or modifies the other branch or the original session.",
+    "option_rationales_es": {
+      "A": "/rewind retrocede dentro de la MISMA sesión hasta un checkpoint: la segunda estrategia no recibe una copia independiente, sino que trabaja sobre un historial ya consumido por la primera, así que las dos exploraciones se contaminan.",
+      "C": "--resume sin fork continúa y appendea en la misma sesión: la segunda estrategia hereda el rastro de la primera y el baseline original queda alterado. Resume sirve para continuar una línea de trabajo, no para divergir.",
+      "D": "Empezar de cero obliga a repetir el análisis del test suite en cada rama: se pierde justamente el baseline compartido que se quería reutilizar, y los dos análisis pueden divergir entre sí."
+    },
+    "option_rationales_en": {
+      "A": "/rewind rewinds inside the SAME session back to a checkpoint: the second strategy does not get an independent copy but works on a history already consumed by the first, so the two explorations contaminate each other.",
+      "C": "--resume without fork continues and appends in the same session: the second strategy inherits the first one's trail and the original baseline gets altered. Resume exists to continue one line of work, not to diverge.",
+      "D": "Starting from scratch forces you to repeat the test-suite analysis in every branch: you lose exactly the shared baseline you wanted to reuse, and the two analyses can diverge from each other."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el enunciado dice 'comparar' o 'divergir' desde una base común, la palabra clave es fork; si dice 'continuar donde lo dejé', es --resume. Fork copia el historial y lo deja intacto; resume escribe sobre él.",
+      "tip_en": "If the prompt says 'compare' or 'diverge' from a common base, the keyword is fork; if it says 'continue where I left off', it is --resume. Fork copies the history and leaves it intact; resume writes over it."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.7",
+        "section": "Option 2: fork_session",
+        "quote": "Fork creates an independent branch from a shared analysis baseline. The baseline is the analysis in the session so far, and both branches start from it."
+      },
+      {
+        "source_id": "lesson-1.7",
+        "section": "Option 2: fork_session",
+        "quote": "After the fork, each branch operates independently. Changes in one branch do not affect the other, and neither branch can see the other's results."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.5-E05",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "A PreToolUse hook needs to block refunds above $500 only when they target a specific merchant category, based on a field named category inside the refund tool's arguments. The hook is registered with matcher=\"refund_customer\".",
+    "question": "Where should the category check be implemented?",
+    "options": {
+      "A": "In the matcher string, by writing a regex such as refund_customer.*category=restricted so the SDK filters on the argument before invoking the callback",
+      "B": "In the tool's own MCP server definition, since PreToolUse hooks cannot inspect individual tool arguments under any circumstances",
+      "C": "Inside the callback function itself, by reading input_data[\"tool_input\"][\"category\"] and applying the conditional logic there, since matchers only filter by tool name",
+      "D": "In a second, separate matcher field called argument_matcher that the HookMatcher accepts alongside the tool-name matcher"
+    },
+    "correct": "C",
+    "why_correct_es": "El matcher solo selecciona por nombre o patrón de herramienta; no mira los argumentos. La condición sobre category se programa dentro del callback, que recibe la llamada en input_data[\"tool_input\"] y puede devolver allow o deny según el valor de ese campo.",
+    "why_correct_en": "The matcher only selects by tool name or pattern; it never looks at the arguments. The condition on category is implemented inside the callback, which receives the call in input_data[\"tool_input\"] and can return allow or deny based on that field's value.",
+    "option_rationales_es": {
+      "A": "El matcher es un filtro de nombre de herramienta: no inspecciona argumentos, así que una regex con category=restricted nunca se evalúa contra tool_input y no bloquea nada.",
+      "B": "Los hooks PreToolUse sí reciben los argumentos de la llamada en input_data[\"tool_input\"]. Mover la regla al servidor MCP pierde el punto de control central y obliga a duplicar la lógica en cada herramienta.",
+      "D": "HookMatcher no expone un campo argument_matcher: los campos inexistentes no se evalúan y la comprobación de category simplemente nunca corre."
+    },
+    "option_rationales_en": {
+      "A": "The matcher is a tool-name filter: it does not inspect arguments, so a regex containing category=restricted is never evaluated against tool_input and blocks nothing.",
+      "B": "PreToolUse hooks do receive the call's arguments in input_data[\"tool_input\"]. Moving the rule into the MCP server loses the central control point and forces you to duplicate the logic in every tool.",
+      "D": "HookMatcher exposes no argument_matcher field: nonexistent fields are never evaluated, so the category check simply never runs."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Distingue el selector de la lógica: el matcher decide A QUÉ herramienta se aplica el hook; el callback decide QUÉ se hace con la llamada y sus argumentos. Cualquier condición sobre tool_input pertenece al callback.",
+      "tip_en": "Separate the selector from the logic: the matcher decides WHICH tool the hook applies to; the callback decides WHAT happens to the call and its arguments. Any condition on tool_input belongs in the callback."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.5",
+        "section": "What You Need to Know",
+        "quote": "The model's choices are probabilistic. A hook is deterministic: it applies the same rule every time, inside an otherwise probabilistic system."
+      },
+      {
+        "source_id": "lesson-1.5",
+        "section": "What You Need to Know",
+        "quote": "Hooks run between the model and the tools it calls. There, they enforce business rules and normalise data (convert it to one consistent format)."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.3-E06",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "An architect is designing the output schema for research subagents that will feed a downstream synthesis agent producing a due-diligence report. The architect wants downstream agents to be able to verify and re-attribute every claim without re-reading the original documents.",
+    "question": "What should each subagent's structured output include for every extracted claim?",
+    "options": {
+      "A": "The claim text, the name of the subagent that extracted it, and the research task the coordinator assigned it",
+      "B": "The claim text, the name or URL of the source document, and the passage from that document that backs the claim",
+      "C": "The claim text, a numeric confidence score from the subagent, and its rating of how reliable the source is",
+      "D": "The claim text, a short summary of the surrounding paragraph, and the general subject area of the source"
+    },
+    "correct": "B",
+    "why_correct_es": "La atribución verificable exige el mapeo claim-fuente: el texto de la afirmación, el identificador de la fuente (URL o nombre del documento) y el pasaje exacto que la respalda. Sin la fuente no se puede re-atribuir y sin el extracto no se puede re-verificar; el contenido y sus metadatos viajan juntos en el mismo registro estructurado.",
+    "why_correct_en": "Verifiable attribution requires the claim-to-source mapping: the claim text, the source identifier (URL or document name), and the exact passage that backs it. Without the source you cannot re-attribute, and without the excerpt you cannot re-verify; the content and its metadata travel together in the same structured record.",
+    "option_rationales_es": {
+      "A": "El nombre del subagente y la tarea asignada dicen quién extrajo la afirmación, no de dónde salió: no permiten volver al documento ni comprobar el texto original.",
+      "C": "Una puntuación de confianza autoevaluada no es trazabilidad: no se puede auditar y, sin calibrar, ni siquiera indica fiabilidad real de la afirmación.",
+      "D": "Un resumen del párrafo y el área temática son metadatos derivados: siguen sin identificar documento ni pasaje concreto, así que la afirmación no es verificable."
+    },
+    "option_rationales_en": {
+      "A": "The subagent name and the assigned task say who extracted the claim, not where it came from: they do not let you return to the document or check the original text.",
+      "C": "A self-assessed confidence score is not traceability: it cannot be audited and, unless calibrated, does not even indicate the claim's real reliability.",
+      "D": "A paragraph summary and the subject area are derived metadata: they still identify neither the document nor a specific passage, so the claim is not verifiable."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Atribuir no es etiquetar. Si la opción no nombra fuente (documento/URL) Y pasaje exacto, no permite re-verificar. 'Quién lo dijo' y 'cuánta confianza tengo' son los distractores clásicos.",
+      "tip_en": "Attributing is not labelling. If the option names neither a source (document/URL) nor the exact passage, it does not allow re-verification. 'Who said it' and 'how confident am I' are the classic distractors."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.3",
+        "section": "Context Passing",
+        "quote": "Content is the claim, the fact or the analysis. Metadata says where the content came from: source URL, document name, page number."
+      },
+      {
+        "source_id": "lesson-1.3",
+        "section": "Context Passing",
+        "quote": "A downstream agent can attribute a claim to a source only if the coordinator passes that metadata with the claim."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.1-E10",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "A platform team is building a shared agentic-loop library for several internal agents. One engineer proposes checking response.stop_reason in (\"tool_use\", \"end_turn\") and treating both values as \"continue the loop.\"",
+    "question": "What is wrong with treating \"end_turn\" as a continue condition in this shared loop?",
+    "options": {
+      "A": "\"end_turn\" is returned when Claude issues several tool calls in parallel, so continuing on it makes the loop run the same tool calls a second time",
+      "B": "\"end_turn\" is returned when a response is cut off at the token limit, so continuing on it resends a truncated reply and the loop never reaches a final answer",
+      "C": "\"end_turn\" is returned when Claude finishes its answer without requesting a tool, so continuing on it sends another request after the work is complete",
+      "D": "\"end_turn\" is returned when a custom stop sequence is matched, so continuing on it restarts generation that the application deliberately halted"
+    },
+    "correct": "C",
+    "why_correct_es": "end_turn significa que Claude terminó su respuesta sin pedir ninguna herramienta: el trabajo está hecho. Tratarlo como 'continuar' envía una petición más después de la respuesta final, con coste y latencia extra y riesgo de respuestas redundantes. Solo tool_use obliga a otra iteración.",
+    "why_correct_en": "end_turn means Claude finished its answer without requesting any tool: the work is done. Treating it as 'continue' sends one more request after the final answer, adding cost and latency and risking redundant responses. Only tool_use forces another iteration.",
+    "option_rationales_es": {
+      "A": "Varias tool calls en paralelo llegan dentro de un mismo mensaje con stop_reason \"tool_use\"; no producen \"end_turn\", así que la duplicación de llamadas no es el fallo que introduce este valor.",
+      "B": "La truncación por límite de tokens se reporta con otro stop_reason (max_tokens), no con \"end_turn\"; confundirlos hace que el loop no detecte el corte real.",
+      "D": "Una stop_sequence personalizada devuelve \"stop_sequence\", un valor distinto. \"end_turn\" no tiene relación con paradas deliberadas de la aplicación."
+    },
+    "option_rationales_en": {
+      "A": "Several parallel tool calls arrive inside a single message with stop_reason \"tool_use\"; they do not produce \"end_turn\", so duplicate calls are not the failure mode this value introduces.",
+      "B": "Token-limit truncation is reported with a different stop_reason (max_tokens), not \"end_turn\"; confusing the two makes the loop miss the real cutoff.",
+      "D": "A custom stop_sequence returns \"stop_sequence\", a different value. \"end_turn\" has nothing to do with deliberate application-side halts."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Memoriza el binomio: tool_use = hay que ejecutar herramientas y volver; end_turn = ya está, se devuelve la respuesta. Cualquier opción que describa otro significado de end_turn (límite de tokens, paralelismo, stop_sequence) es falsa.",
+      "tip_en": "Memorise the pair: tool_use = you must run tools and come back; end_turn = done, return the answer. Any option that describes another meaning for end_turn (token limit, parallelism, stop_sequence) is false."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.1",
+        "section": "Practical Example: The Premature Termination Bug",
+        "quote": "The fix is to check `stop_reason` instead of the content type: continue on `\"tool_use\"` , terminate on `\"end_turn\"` . This check works whatever content types the response holds."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.1",
+        "quote": "The agentic loop lifecycle: sending requests to Claude, inspecting stop_reason (\"tool_use\" vs\n\"end_turn\"), executing requested tools, and returning results for the next iteration"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.6-E11",
+    "domain": 1,
+    "subdomain": "1.6",
+    "task_statement": "1.6 — Design task decomposition strategies for complex workflows",
+    "type": "scenario_mcq",
+    "scenario": "A researcher tasks an agent with answering an open-ended question: \"What is causing the 15% increase in checkout abandonment over the last month?\" The relevant data sources, whether logs, analytics dashboards, or recent deploys, are not specified in advance and depend on what early findings suggest.",
+    "question": "How should this task be decomposed?",
+    "options": {
+      "A": "Hand the full question to one subtask with access to logs, analytics and deploy history, and accept the first explanation it reports as the answer",
+      "B": "Start with one exploratory subtask on the abandonment data, review what it returns, then spawn further subtasks aimed at the strongest leads it surfaces",
+      "C": "Draw up a plan with one subtask each for analytics dashboards, server logs and recent deploys, then run them in that sequence and merge the findings",
+      "D": "Split the checkout system into components, give each its own analysis subtask, then run one integration subtask that combines the component findings"
+    },
+    "correct": "B",
+    "why_correct_es": "Alcance desconocido y siguientes pasos dependientes de lo hallado es el caso canónico de descomposición dinámica adaptativa: una primera subtarea exploratoria sobre los datos de abandono, revisión de lo que devuelve y después subtareas dirigidas a las hipótesis más fuertes que aparezcan.",
+    "why_correct_en": "Unknown scope plus next steps that depend on what is found is the canonical case for dynamic adaptive decomposition: a first exploratory subtask on the abandonment data, a review of what it returns, then subtasks aimed at the strongest hypotheses that surface.",
+    "option_rationales_es": {
+      "A": "Delegar todo a una sola subtarea sin revisión intermedia convierte el problema en una caja negra: se acepta la primera explicación sin contrastarla ni profundizar en las pistas.",
+      "C": "Un pipeline fijo de tres pasos asume que ya sabes dónde está la causa; no puede añadir un paso cuando los hallazgos apuntan a algo que no estaba en el plan.",
+      "D": "Descomponer por componentes del sistema impone una arquitectura previa cuando la pregunta es causal y todavía no se sabe qué componente importa."
+    },
+    "option_rationales_en": {
+      "A": "Delegating everything to a single subtask with no intermediate review turns the problem into a black box: you accept the first explanation without testing it or following up on the leads.",
+      "C": "A fixed three-step pipeline assumes you already know where the cause is; it cannot add a step when the findings point at something that was not in the plan.",
+      "D": "Decomposing by system component imposes an architecture up front, when the question is causal and you still do not know which component matters."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Pregúntate si los pasos se pueden escribir ANTES de investigar. Si la respuesta es no (depende de lo que se descubra), es dinámica; si los pasos son conocidos y estables, es pipeline fijo. No elijas lo que suena más sofisticado.",
+      "tip_en": "Ask yourself whether the steps can be written BEFORE investigating. If the answer is no (they depend on what gets discovered), the decomposition is dynamic; if the steps are known and stable, it is a fixed pipeline. Do not pick whatever sounds more sophisticated."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.6",
+        "section": "Exam Traps",
+        "quote": "Open-ended tasks require adaptability. Fixed pipelines cannot respond to unexpected findings. Dynamic adaptive decomposition is the correct pattern when the full scope is unknown at the start."
+      },
+      {
+        "source_id": "lesson-1.6",
+        "section": "Dynamic Adaptive Decomposition",
+        "quote": "With dynamic decomposition, the plan changes as the agent learns. The agent starts with a high-level goal. It investigates, and it plans from what it finds."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.5-E12",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "An agent connects to two MCP servers named \"billing\" and \"inventory\". An architect wants a single PreToolUse hook to run for every tool exposed by the \"billing\" server, without matching any tool from \"inventory\" or any built-in tool like Bash or Read.",
+    "question": "Which matcher achieves this?",
+    "options": {
+      "A": "billing",
+      "B": "mcp__billing__.*",
+      "C": "^mcp__billing__$",
+      "D": "^mcp__"
+    },
+    "correct": "B",
+    "why_correct_es": "Las herramientas MCP se exponen como mcp__<servidor>__<herramienta>. El patrón mcp__billing__ seguido de .* cubre todas las tools del servidor billing y ninguna de inventory ni las built-in (Bash, Read), que no llevan ese prefijo.",
+    "why_correct_en": "MCP tools are exposed as mcp__<server>__<tool>. The pattern mcp__billing__ followed by .* covers every tool on the billing server and none from inventory or from the built-in tools (Bash, Read), which do not carry that prefix.",
+    "option_rationales_es": {
+      "A": "\"billing\" no es el nombre de ninguna herramienta: los nombres reales incluyen el prefijo mcp__ y el nombre del tool, así que ese matcher no coincide con nada.",
+      "C": "^mcp__billing__$ ancla el fin de cadena justo después del prefijo: exige que no haya nombre de herramienta, así que no casa con ninguna tool real.",
+      "D": "^mcp__ es demasiado amplio: alcanza también todas las tools de inventory y de cualquier otro servidor, justo lo que se quería excluir."
+    },
+    "option_rationales_en": {
+      "A": "\"billing\" is not the name of any tool: real names include the mcp__ prefix and the tool name, so that matcher matches nothing.",
+      "C": "^mcp__billing__$ anchors the end of the string right after the prefix: it requires that there be no tool name, so it matches no real tool.",
+      "D": "^mcp__ is too broad: it also reaches every tool from inventory and from any other server, exactly what you wanted to exclude."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Escribe el nombre real de una tool MCP: mcp__billing__issue_refund. Si la opción no puede casar con esa cadena (porque le falta el sufijo de la tool o porque añade un ancla $), está mal.",
+      "tip_en": "Write out a real MCP tool name: mcp__billing__issue_refund. If the option cannot match that string (because it lacks the tool suffix or because it adds a $ anchor), it is wrong."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 2.4",
+        "quote": "That tools from all conﬁgured MCP servers are discovered at connection time and available\nsimultaneously to the agent"
+      },
+      {
+        "source_id": "lesson-1.5",
+        "section": "What You Need to Know",
+        "quote": "A hook is deterministic: it applies the same rule every time, inside an otherwise probabilistic system."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.5-E13",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "A refund workflow requires that process_refund always be called with the exact customer_id captured by an earlier verified get_customer call, never a value the model retypes from the conversation. A PreToolUse hook already blocks the call when no verified ID exists in session state.",
+    "question": "What should the hook do once a verified ID is present, to prevent the model from substituting a different ID string?",
+    "options": {
+      "A": "Return permissionDecision \"ask\" with a prompt showing the verified ID, so a reviewer compares it with the model's customer_id and approves each refund call",
+      "B": "Return permissionDecision \"deny\" with a reason giving the verified ID, so the model retries process_refund and passes the customer_id from that message",
+      "C": "Return permissionDecision \"allow\" with no updatedInput, so the refund runs with the customer_id the model supplied once session state holds a verified ID",
+      "D": "Return permissionDecision \"allow\" with updatedInput that replaces customer_id with the verified ID from session state, so the refund runs with the stored value"
+    },
+    "correct": "D",
+    "why_correct_es": "updatedInput permite que el hook reescriba los argumentos de la llamada antes de ejecutarla: se sustituye customer_id por el ID verificado guardado en el estado de sesión. El valor lo fija el código, así que el modelo no puede colar otro string aunque lo intente.",
+    "why_correct_en": "updatedInput lets the hook rewrite the call's arguments before execution: customer_id is replaced by the verified ID stored in session state. The code sets the value, so the model cannot slip in a different string even if it tries.",
+    "option_rationales_es": {
+      "A": "Pedir aprobación humana traslada al revisor una comprobación que el código puede hacer solo: añade latencia y deja abierta la posibilidad de aprobar el ID equivocado.",
+      "B": "Denegar con el ID en el mensaje vuelve a confiar en que el modelo copie bien el valor al reintentar: es exactamente el comportamiento probabilístico que se quería eliminar.",
+      "C": "Allow sin updatedInput ejecuta la llamada con el customer_id que propuso el modelo; que exista un ID verificado en el estado no cambia el argumento de la llamada."
+    },
+    "option_rationales_en": {
+      "A": "Asking for human approval hands the reviewer a check the code can do on its own: it adds latency and leaves open the possibility of approving the wrong ID.",
+      "B": "Denying with the ID in the message again relies on the model copying the value correctly on retry: that is exactly the probabilistic behaviour you set out to eliminate.",
+      "C": "Allow without updatedInput executes the call with the customer_id the model proposed; having a verified ID in state does not change the call's argument."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la regla es 'el argumento debe ser exactamente este valor', la única respuesta determinista es la que reescribe el argumento (updatedInput). Cualquier opción que deje el valor en manos del modelo o de un humano es prompt o revisión, no enforcement.",
+      "tip_en": "If the rule is 'the argument must be exactly this value', the only deterministic answer is the one that rewrites the argument (updatedInput). Any option that leaves the value in the model's hands, or a human's, is prompting or review, not enforcement."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.5",
+        "section": "What You Need to Know",
+        "quote": "A hook is deterministic: it applies the same rule every time, inside an otherwise probabilistic system."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.4",
+        "quote": "Implementing programmatic prerequisites that block downstream tool calls until prerequisite steps\nhave completed (e.g., blocking process_refund until get_customer has returned a veriﬁed customer\nID)"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.1-E14",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "A build-automation loop's exception handler catches a tool execution failure, appends a tool_result block with \"is_error\": true describing the failure, and sends the updated conversation back to Claude. A reviewer argues the loop should terminate immediately on any tool failure instead.",
+    "question": "Why is appending the error and continuing generally the better design here?",
+    "options": {
+      "A": "Claude reads the failure details on its next turn, which lets it retry with adjusted arguments or choose a different tool for the same step",
+      "B": "The Messages API re-runs the failed call itself when is_error is set, which gives the same tool a fresh attempt on the next request",
+      "C": "The is_error field acts as the loop's exit condition, which makes a separate stop_reason check unnecessary for the later turns of the conversation",
+      "D": "The is_error flag marks the tool as unavailable, which makes Claude drop it and answer from its training knowledge for the rest of the conversation"
+    },
+    "correct": "A",
+    "why_correct_es": "El error pasa a formar parte del historial: al añadirlo como tool_result con is_error, Claude lo lee en el siguiente turno y decide —reintentar con argumentos corregidos, cambiar de herramienta o escalar—. Es el bucle dirigido por el modelo, no un pipeline que aborta al primer fallo.",
+    "why_correct_en": "The error becomes part of the history: by appending it as a tool_result with is_error, Claude reads it on the next turn and decides - retry with corrected arguments, switch tools, or escalate. That is the model-driven loop, not a pipeline that aborts on the first failure.",
+    "option_rationales_es": {
+      "B": "La Messages API no reejecuta nada por su cuenta: solo devuelve lo que el modelo pide. El reintento existe porque el modelo lo decide al ver el error en el turno siguiente.",
+      "C": "is_error describe el resultado de la herramienta, no es una condición de parada: el loop sigue gobernándose por stop_reason en cada respuesta.",
+      "D": "is_error no marca la herramienta como no disponible: sigue en la lista de tools del modelo y puede volver a llamarla cuando le convenga."
+    },
+    "option_rationales_en": {
+      "B": "The Messages API re-runs nothing on its own: it only returns what the model asks for. The retry happens because the model chooses it after seeing the error on the next turn.",
+      "C": "is_error describes the tool's result, it is not a stop condition: the loop is still governed by stop_reason on every response.",
+      "D": "is_error does not mark the tool as unavailable: it stays in the model's tool list and the model can call it again when that suits it."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Ante un fallo de herramienta pregúntate quién decide el siguiente paso. Si la opción correcta devuelve el control al modelo con información (el error en el historial), las que abortan el bucle o atribuyen poderes mágicos a la API son falsas.",
+      "tip_en": "On a tool failure, ask who decides the next step. If the correct option hands control back to the model with information (the error in the history), then options that abort the loop or grant magic powers to the API are false."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.1",
+        "quote": "Adding tool results to conversation context between iterations so the model can incorporate new\ninformation into its reasoning"
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "What You Need to Know",
+        "quote": "Until Claude has finished, your code sends a request, runs any tools that Claude requests, and sends the results to Claude."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.5-E18",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "A billing MCP server exposes several tools: issue_refund, void_authorization, and apply_credit, all of which move money and should be gated behind the same identity-verification check. Writing three nearly identical PreToolUse hooks, one per tool name, would work but creates duplication the architect wants to avoid.",
+    "question": "What matcher approach covers all three with one hook registration, without also matching unrelated read-only tools from the same server?",
+    "options": {
+      "A": "Register one PreToolUse hook with the matcher \"mcp__billing__(issue_refund|void_authorization|apply_credit)\", listing the three money-moving tools by name",
+      "B": "Register one PreToolUse hook with the matcher \"mcp__billing__.*\", targeting the billing server's tools through a wildcard on its namespace prefix",
+      "C": "Register one PreToolUse hook with the matcher \"mcp__billing__issue_refund|void_authorization|apply_credit\", listing the three money-moving tools by name",
+      "D": "Register one PreToolUse hook with the matcher \"mcp__billing\", targeting the billing server's tools through the namespace prefix shared by those tools"
+    },
+    "correct": "A",
+    "why_correct_es": "Los paréntesis agrupan la alternancia y el prefijo mcp__billing__ la ancla al servidor: mcp__billing__(issue_refund|void_authorization|apply_credit) coincide exactamente con esas tres tools y con ninguna otra, incluidas las de solo lectura del mismo servidor.",
+    "why_correct_en": "The parentheses group the alternation and the mcp__billing__ prefix anchors it to the server: mcp__billing__(issue_refund|void_authorization|apply_credit) matches exactly those three tools and nothing else, including the read-only tools on the same server.",
+    "option_rationales_es": {
+      "B": "El comodín sobre todo el prefijo del servidor alcanza también get_balance, list_invoices y demás tools de lectura, así que el gate de identidad se aplicaría a operaciones que no lo necesitan.",
+      "C": "Sin paréntesis la alternancia se aplica a la cadena completa: el patrón deja de estar anclado al namespace billing y puede casar con nombres de otras tools o servidores.",
+      "D": "mcp__billing no es el nombre de ninguna herramienta (falta el sufijo __<tool>): el prefijo desnudo no coincide con las tools reales y el gate nunca se dispara."
+    },
+    "option_rationales_en": {
+      "B": "The wildcard over the whole server prefix also reaches get_balance, list_invoices and the other read tools, so the identity gate would apply to operations that do not need it.",
+      "C": "Without parentheses the alternation applies to the whole string: the pattern is no longer anchored to the billing namespace and can match tool or server names from elsewhere.",
+      "D": "mcp__billing is not the name of any tool (the __<tool> suffix is missing): the bare prefix matches no real tool and the gate never fires."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Cuenta los paréntesis y el sufijo. Precisión = prefijo completo del servidor + grupo (a|b|c). Un wildcard .* es demasiado amplio y una alternancia sin paréntesis pierde el anclaje.",
+      "tip_en": "Count the parentheses and the suffix. Precision = full server prefix + group (a|b|c). A .* wildcard is too broad, and an alternation without parentheses loses the anchoring."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5",
+        "quote": "Hook patterns that intercept outgoing tool calls to enforce compliance rules (e.g., blocking refunds\nabove a threshold)"
+      },
+      {
+        "source_id": "lesson-1.5",
+        "section": "What You Need to Know",
+        "quote": "Hooks run between the model and the tools it calls. There, they enforce business rules and normalise data (convert it to one consistent format)."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.4-E23",
+    "domain": 1,
+    "subdomain": "1.4",
+    "task_statement": "1.4 — Implement multi-step workflows with enforcement and handoff patterns",
+    "type": "scenario_mcq",
+    "scenario": "An architect wants a compliance rule enforced so reliably that it must hold even if the model's system prompt is later edited by another team member who is unaware of the refund policy.",
+    "question": "Which design property makes a PreToolUse hook the right mechanism for this, compared to keeping the rule only in the system prompt?",
+    "options": {
+      "A": "The hook output is treated by the model as a higher-priority instruction than the system prompt, so the refund rule takes precedence in the model's reasoning when the prompt text has been edited.",
+      "B": "The hook re-injects the refund policy text into the model's context when each session starts, so the instruction is restored in the conversation even after the prompt text has been edited.",
+      "C": "The hook is defined in the same configuration file as the system prompt, so the refund logic is saved and versioned together with the prompt text and follows it through each revision of that file.",
+      "D": "The hook is registered in application code outside the prompt file, so the refund check runs on each matching tool call whatever the prompt text says, and a prompt edit cannot switch that check off."
+    },
+    "correct": "D",
+    "why_correct_es": "El hook vive en código de aplicación, fuera del fichero del prompt: se ejecuta en cada llamada que casa con el matcher, con independencia de lo que diga el system prompt. Editar el prompt puede cambiar el comportamiento del modelo, pero no puede desactivar una comprobación que corre antes de la ejecución.",
+    "why_correct_en": "The hook lives in application code, outside the prompt file: it runs on every call that matches the matcher, regardless of what the system prompt says. Editing the prompt can change the model's behaviour, but it cannot switch off a check that runs before execution.",
+    "option_rationales_es": {
+      "A": "Los hooks no inyectan instrucciones con prioridad superior en el razonamiento del modelo: no compiten en la jerarquía del prompt, simplemente actúan sobre la llamada antes de que se ejecute.",
+      "B": "Reinyectar la política al inicio de sesión es otra forma de guía por prompt: si el texto se edita o se omite, el resultado vuelve a depender del modelo.",
+      "C": "Compartir fichero con el prompt es lo contrario de lo que se busca: acopla la regla al artefacto que se edita, así que un cambio de prompt puede arrastrar o romper la lógica."
+    },
+    "option_rationales_en": {
+      "A": "Hooks do not inject higher-priority instructions into the model's reasoning: they do not compete in the prompt hierarchy, they simply act on the call before it executes.",
+      "B": "Re-injecting the policy at session start is just another form of prompt guidance: if the text is edited or omitted, the result depends on the model again.",
+      "C": "Sharing a file with the prompt is the opposite of what you want: it couples the rule to the artefact being edited, so a prompt change can drag the logic along or break it."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "La palabra 'garantía' o 'incluso si el prompt cambia' apunta siempre a código fuera del prompt. Si la opción describe el hook como si influyera en el razonamiento del modelo (mayor prioridad, reinyección, mismo fichero), está mal planteada.",
+      "tip_en": "The word 'guarantee', or 'even if the prompt changes', always points to code outside the prompt. If the option describes the hook as if it influenced the model's reasoning (higher priority, re-injection, same file), it is framed wrong."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.4",
+        "section": "Prompt Guidance Versus Programmatic Enforcement",
+        "quote": "A prompt instruction works most of the time, perhaps in 90-95% of cases. It still has a non-zero failure rate, because the model is probabilistic."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5",
+        "quote": "The distinction between using hooks for deterministic guarantees versus relying on prompt\ninstructions for probabilistic compliance"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.3-E32",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "A team is building a \"doc-reviewer\" subagent that should be able to read and comment on documentation but must never be able to modify files, even accidentally. The coordinator itself has Read, Edit, Write, Grep, and Glob available.",
+    "question": "How should the doc-reviewer's AgentDefinition be configured to guarantee this constraint?",
+    "options": {
+      "A": "Give doc-reviewer the same tools as the coordinator, then rely on the description field to signal that the subagent is read-only in practice",
+      "B": "Set tools to [\"Read\", \"Grep\"] on the doc-reviewer definition so it inherits only the listed read tools regardless of what the coordinator has available",
+      "C": "Set the coordinator's own allowedTools to just [\"Read\", \"Grep\"] for the duration of the review so neither agent can access Edit or Write",
+      "D": "Leave tools unset on the doc-reviewer definition and instead instruct it in the prompt field never to call Edit or Write during its review"
+    },
+    "correct": "B",
+    "why_correct_es": "El campo tools del AgentDefinition es la restricción efectiva: el subagente solo puede llamar lo que aparece en su lista, sea cual sea el conjunto del coordinador. Con [\"Read\", \"Grep\"] la escritura no está disponible a nivel de herramienta, no solo desaconsejada en el texto.",
+    "why_correct_en": "The tools field on AgentDefinition is the effective restriction: the subagent can only call what appears in its list, whatever the coordinator's set is. With [\"Read\", \"Grep\"] writing is unavailable at the tool level, not merely discouraged in the text.",
+    "option_rationales_es": {
+      "A": "Heredar todas las tools deja Edit y Write disponibles; el campo description solo guía la selección del coordinador, no limita capacidades, así que el subagente sí puede modificar ficheros.",
+      "C": "Recortar las tools del coordinador degrada al agente principal y no garantiza nada sobre el subagente, que se define aparte; además rompe el resto del trabajo del coordinador.",
+      "D": "Dejar tools sin definir hace que el subagente herede el conjunto del coordinador, incluidas Edit y Write; la instrucción en el prompt es probabilística y no es una garantía."
+    },
+    "option_rationales_en": {
+      "A": "Inheriting every tool leaves Edit and Write available; the description field only guides the coordinator's selection and does not limit capabilities, so the subagent can in fact modify files.",
+      "C": "Trimming the coordinator's tools degrades the main agent and guarantees nothing about the subagent, which is defined separately; it also breaks the rest of the coordinator's work.",
+      "D": "Leaving tools unset makes the subagent inherit the coordinator's set, including Edit and Write; the instruction in the prompt is probabilistic and is not a guarantee."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Garantía de capacidades = lista de tools en la definición del subagente. El prompt y el description convencen; la lista de tools impide. Si la opción confía en el texto o en el coordinador, no garantiza nada.",
+      "tip_en": "Capability guarantee = the tools list in the subagent definition. The prompt and the description persuade; the tools list prevents. If the option relies on text or on the coordinator, it guarantees nothing."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.3",
+        "quote": "That subagent context must be explicitly provided in the prompt—subagents do not automatically\ninherit parent context or share memory between invocations"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 2.3",
+        "quote": "Scoped tool access: giving agents only the tools needed for their role, with limited cross-role tools\nfor speciﬁc high-frequency needs"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing"
+  },
+  {
+    "id": "D1-1.7-E36",
+    "domain": 1,
+    "subdomain": "1.7",
+    "task_statement": "1.7 — Manage session state, resumption, and forking",
+    "type": "scenario_mcq",
+    "scenario": "A large multi-agent exploration run is paused partway through, with several agents already having completed and returned results. The architect resumes the run within the same session.",
+    "question": "What happens to the agents that had already completed?",
+    "options": {
+      "A": "Finished agents lose their output at the pause, and the resumed run starts over with a fresh set of agents.",
+      "B": "Finished agents return their stored results without running again, and only the unfinished agents run live.",
+      "C": "Finished agents run again from the start of the workflow, and the run then yields one consistent set of results.",
+      "D": "Finished agents keep their results only if the session is exited and reopened, and the others then continue."
+    },
+    "correct": "B",
+    "why_correct_es": "--resume restaura el historial completo de la sesión, incluidos los resultados de herramientas y de los subagentes ya terminados. Al reanudar, esos resultados se devuelven desde el historial y solo los agentes incompletos se ejecutan de verdad.",
+    "why_correct_en": "--resume restores the session's full history, including the tool results and the outputs of subagents that already finished. On resume those results are returned from the history, and only the incomplete agents actually run.",
+    "option_rationales_es": {
+      "A": "La pausa no borra el historial: la sesión conserva los resultados ya producidos, y por eso reanudar no reinicia el trabajo hecho.",
+      "C": "Reejecutar a los agentes completados duplicaría coste y latencia y podría producir resultados inconsistentes; no es lo que hace el resume.",
+      "D": "No hace falta salir y reabrir: reanudar la misma sesión ya restaura el estado; reiniciar el proceso no es la condición para conservar resultados."
+    },
+    "option_rationales_en": {
+      "A": "Pausing does not erase the history: the session keeps the results already produced, which is why resuming does not restart the completed work.",
+      "C": "Re-running the finished agents would duplicate cost and latency and could produce inconsistent results; that is not what resume does.",
+      "D": "You do not need to exit and reopen: resuming the same session already restores the state; restarting the process is not the condition for keeping results."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Pausar no es perder contexto. Si la opción dice que el trabajo hecho se descarta o se repite, contradice la definición de resume: restaurar el historial completo, herramientas incluidas.",
+      "tip_en": "Pausing is not losing context. If the option says completed work is discarded or repeated, it contradicts the definition of resume: restoring the full history, tools included."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.7",
+        "section": "Option 1: --resume <session-name>",
+        "quote": "Resume continues a specific named session from the point where it stopped. It restores the entire conversation history, including every tool result, analysis and line of reasoning."
+      },
+      {
+        "source_id": "lesson-1.7",
+        "section": "The Stale Context Problem",
+        "quote": "When you resume a session, the entire conversation history is restored, including every tool result from the previous session."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing"
+  }
+]

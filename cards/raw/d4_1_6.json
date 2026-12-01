@@ -1,0 +1,497 @@
+[
+  {
+    "id": "D4-4.6-001",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A platform team's CI job asks Claude to fix a failing test, then posts a second message in the same conversation — \"Review the change you just wrote for bugs, edge cases and error handling\" — and publishes that reply as the automated second opinion on the pull request. Human reviewers keep rejecting changes the bot had approved: an unhandled empty list, a swallowed exception, a retry that re-sends a non-idempotent call.",
+    "question": "Which change makes the second opinion able to catch these defects?",
+    "options": {
+      "A": "Add \"be rigorous and do not defend your own code\" to the review message, keeping the review in the generation conversation so the model still has the full context.",
+      "B": "Run the review in a separate Claude invocation that receives only the change and the requirement, with no access to the turns that produced it.",
+      "C": "Enable extended thinking on the review message, so the model has more budget to reconsider the choices it made while generating.",
+      "D": "Raise the temperature on the review message so sampling diverges from the generation turn and the model is pushed off its earlier conclusion."
+    },
+    "correct": "B",
+    "why_correct_es": "En la misma sesión el modelo conserva su cadena de razonamiento: ya sabe por qué eligió cada patrón y tiende a confirmarlo. Una instancia independiente juzga solo lo que ve, sin ese sesgo, y por eso detecta los fallos sutiles que la autocrítica aprueba.",
+    "why_correct_en": "In the same session the model keeps its reasoning chain: it already knows why it chose each pattern and tends to confirm the choice. An independent instance judges only what it sees, without that bias, which is why it catches the subtle defects self-review approves.",
+    "option_rationales_es": {
+      "A": "Una instrucción más firme no borra el razonamiento previo: el contexto que sesga la revisión sigue en la ventana y el modelo conserva sus motivos para aprobar lo que escribió.",
+      "C": "El pensamiento extendido corre dentro de la sesión que generó el código, así que hereda el mismo razonamiento; gasta más tokens sin cambiar el punto de vista.",
+      "D": "Subir la temperatura añade variación en el muestreo, no independencia: el sesgo viene del historial compartido, no de la distribución con la que se elige el siguiente token."
+    },
+    "option_rationales_en": {
+      "A": "A firmer instruction does not erase the earlier reasoning: the context that biases the review is still in the window and the model keeps its reasons for approving what it wrote.",
+      "C": "Extended thinking runs inside the session that produced the code, so it inherits the same reasoning; it spends more tokens without changing the point of view.",
+      "D": "Raising temperature adds sampling variation, not independence: the bias comes from the shared history, not from the distribution used to pick the next token."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si la revisión ocurre en la misma conversación que la generación, hereda el razonamiento y lo confirma. La respuesta correcta siempre es una instancia nueva, sin ese contexto, y nunca una instrucción más severa ni más presupuesto de pensamiento.",
+      "tip_en": "If the review happens in the same conversation as the generation, it inherits the reasoning and confirms it. The correct answer is always a fresh instance without that context, never a harsher instruction or more thinking budget."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 4 — Task Statement 4.6 (Knowledge of)",
+        "quote": "Self-review limitations: a model retains reasoning context from generation, making it less likely to question its own decisions in the same session"
+      },
+      {
+        "source_id": "lesson-4.6",
+        "section": "The Self-Review Limitation",
+        "quote": "If Claude chose an unsafe pattern in the order code, a same-session review still holds the reason for that choice. So the review is likely to approve the code again."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.6-002",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An invoice-extraction service runs a second Claude call over each JSON record before it reaches the ledger. The review prompt reads \"Check that this extraction is well formed and follows our JSON conventions\", and its verdict is the only gate. A supplier document stating \"payment due 45 days from invoice date\" comes through with `due_date: 2026-04-01`, and a line item with quantity `-2` passes every check.",
+    "question": "Why does the second pass approve these records?",
+    "options": {
+      "A": "The reviewer must be a larger model than the extractor, because a model of the same size cannot judge another model's output.",
+      "B": "The reviewer needs the extractor's reasoning for each field, so it can follow how the value was derived before judging it.",
+      "C": "The verdict should become a numeric style score per document, and any document scoring below the threshold should be re-extracted once.",
+      "D": "The pass is scoped to presentation, so it can only bless a wrong value that looks tidy; it must carry the field definitions, units and date rules, and be asked whether each value is supported by the document."
+    },
+    "correct": "D",
+    "why_correct_es": "Un pase detecta solo lo que su prompt le pide mirar. Si el encargo es el formato, el revisor nunca compara el valor con el documento ni con la definición del campo, así que un importe mal derivado pero bien escrito sale aprobado.",
+    "why_correct_en": "A pass detects only what its prompt asks it to look at. If the assignment is formatting, the reviewer never compares the value against the document or the field definition, so a badly derived but neatly written amount gets approved.",
+    "option_rationales_es": {
+      "A": "El tamaño del modelo no define el alcance de la revisión: un revisor mayor con el mismo encargo de estilo seguiría aprobando valores incorrectos.",
+      "B": "El razonamiento del extractor es justo el sesgo que arrastra el error; dárselo al revisor le da argumentos para defender la derivación equivocada.",
+      "C": "Convertir el veredicto en una puntuación de estilo mide mejor lo mismo: el criterio sigue siendo estético y ningún valor se contrasta con el documento."
+    },
+    "option_rationales_en": {
+      "A": "Model size does not define the scope of the review: a larger reviewer with the same style-only assignment would still approve incorrect values.",
+      "B": "The extractor's reasoning is exactly the bias that carried the error; handing it to the reviewer supplies arguments for defending the wrong derivation.",
+      "C": "Turning the verdict into a style score measures the same thing better: the criterion is still aesthetic and no value is ever checked against the document."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Un revisor que solo mira el formato no puede validar el contenido, por mucho que sea una instancia independiente y bien separada. La respuesta correcta le da el criterio de negocio —definiciones, unidades, reglas de fecha— y le pide contrastar cada valor con el documento.",
+      "tip_en": "A reviewer that only looks at formatting cannot validate content, however independent and well-separated it is. The correct answer gives it the business criterion — definitions, units, date rules — and asks it to check each value against the document."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "Build Exercise — per-file local analysis",
+        "quote": "iterate over each file with a focused review prompt that examines only that file for bugs, security issues, and logic errors"
+      },
+      {
+        "source_id": "lesson-4.6",
+        "section": "Build Exercise — cross-file integration",
+        "quote": "Per-file analysis catches local issues but misses cross-file concerns: data flow between modules, consistent API usage, and contradictions in per-file findings."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.6-003",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A literature-screening pipeline sends each generated include/exclude decision to a verification pass with the instruction \"Double-check this decision and correct it if it is wrong\". The request carries the abstract and the decision, but none of the protocol's eligibility criteria. In a 200-abstract audit the pass reversed 41 decisions, most of which matched the protocol, and its justifications cite recency and general relevance, neither of which the protocol mentions.",
+    "question": "Why does the verification pass degrade correct decisions?",
+    "options": {
+      "A": "With no criteria in the request it judges against standards it invents, so the eligibility rules must travel with the decision and be checked one by one.",
+      "B": "Ask the pass to list concerns without changing the decision, so its reversals stop altering the screening output.",
+      "C": "Run the pass at temperature 0 with a fixed seed, so its verdicts stop varying between runs.",
+      "D": "Give the pass the full paper instead of the abstract, since eligibility usually depends on details the abstract omits."
+    },
+    "correct": "A",
+    "why_correct_es": "El segundo pase no tiene el criterio de aceptación, así que lo sustituye por nociones generales —relevancia, actualidad— y juzga contra ellas. Pasar las reglas de elegibilidad y pedir una comprobación criterio a criterio convierte al revisor en verificador del protocolo en lugar de en autor de su propio estándar.",
+    "why_correct_en": "The second pass has no acceptance criteria, so it substitutes general notions — relevance, recency — and judges against them. Passing the eligibility rules and asking for a criterion-by-criterion check turns the reviewer into a verifier of the protocol instead of the author of its own standard.",
+    "option_rationales_es": {
+      "B": "Pedir que solo liste dudas quita la corrección automática pero deja el juicio sin criterio: las dudas seguirán basadas en estándares inventados y nadie las resolverá.",
+      "C": "La temperatura no crea criterio: un veredicto determinista sigue siendo un veredicto contra reglas que el pase se ha inventado.",
+      "D": "El texto completo puede aportar detalles, pero los motivos citados —actualidad y relevancia— no aparecen en el protocolo, así que el problema es el criterio y no la fuente."
+    },
+    "option_rationales_en": {
+      "B": "Asking it to list concerns without changing the decision removes the automatic correction but leaves the judgement without criteria: the concerns still rest on invented standards and nobody resolves them.",
+      "C": "Temperature does not create criteria: a deterministic verdict is still a verdict against rules the pass made up.",
+      "D": "The full text may add detail, but the reasons cited — recency and relevance — do not appear in the protocol, so the problem is the criterion, not the source."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el pase de verificación no recibe el criterio de aceptación, se lo inventa: es lo que produce reversiones defendidas con motivos que el protocolo no recoge. La respuesta correcta manda las reglas con la decisión y exige comprobarlas una a una.",
+      "tip_en": "If the verification pass does not receive the acceptance criteria, it invents them: that is what produces reversals justified with reasons the protocol never lists. The correct answer sends the rules with the decision and requires checking them one by one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "Multi-Pass Review Architecture",
+        "quote": "This pass checks data flow between modules, consistent API usage across services, dependency conflicts, and contradictions in the per-file findings themselves."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.6-004",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer-productivity platform reviews pull requests across a 600-file monorepo with one call per PR. The reply comments in detail on the first and last files, leaves one-line remarks on the twenty files in between, and flags direct database access as a problem in `orders/` while approving the same pattern in `billing/`. The team wants to keep the current cost ceiling per pull request.",
+    "question": "Which two changes restructure this review? (Select 2)",
+    "options": {
+      "A": "Send the entire pull request to a model with a larger context window, so no file is truncated and the middle of the input is fully represented.",
+      "B": "Run one focused pass per file for local issues — bugs, security, logic errors — so every file gets the same depth instead of the first and last getting most of the attention.",
+      "C": "Sample the middle files at a lower rate, so the review budget goes to the files with the most churn and the rest are left untouched.",
+      "D": "Feed all per-file findings into a separate integration pass that checks data flow between modules, API contracts, and contradictions in the per-file findings.",
+      "E": "Run three independent full-PR passes and keep only the findings that appear in at least two of them, so single-pass noise is filtered out."
+    },
+    "correct": [
+      "B",
+      "D"
+    ],
+    "select_n": 2,
+    "why_correct_es": "La profundidad desigual y las contradicciones son síntomas de dilución de atención dentro de un pase. Un pase por fichero garantiza la misma profundidad en todos, y un pase de integración separado, con todos los hallazgos, es el único que puede ver el flujo entre módulos y las contradicciones entre ficheros.",
+    "why_correct_en": "Uneven depth and contradictions are symptoms of attention dilution inside a single pass. A pass per file guarantees the same depth everywhere, and a separate integration pass holding all findings is the only one that can see flow between modules and contradictions across files.",
+    "option_rationales_es": {
+      "A": "Un contexto mayor permite meter el PR entero, pero no reparte la atención de forma uniforme: los ficheros del medio siguen recibiendo menos profundidad y las contradicciones continúan.",
+      "C": "Muestrear los ficheros del medio convierte la profundidad desigual en política: el código menos revisado es justo el que nadie mira dos veces y las contradicciones entre zonas persisten.",
+      "E": "Tres pases completos triplican el coste y siguen sin comparar ficheros entre sí; votar entre pases filtra ruido, pero no detecta un desajuste de contrato que ninguno de los tres mira."
+    },
+    "option_rationales_en": {
+      "A": "A larger context holds the whole pull request but does not spread attention evenly: the middle files still get less depth and the contradictions continue.",
+      "C": "Sampling the middle files turns uneven depth into policy: the least-reviewed code is exactly what nobody looks at twice, and contradictions between areas persist.",
+      "E": "Three full passes triple the cost and still never compare files with each other; voting across passes filters noise but does not detect a contract mismatch none of the three examines."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Un solo pase sobre muchos ficheros da profundidad irregular y hallazgos contradictorios. Ni un contexto mayor ni el voto entre pases lo arreglan: la respuesta correcta separa el análisis local por fichero del pase de integración transversal.",
+      "tip_en": "One pass over many files yields irregular depth and contradictory findings. Neither a bigger context nor voting across passes fixes it: the correct answer separates per-file local analysis from the cross-file integration pass."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "Multi-Pass Review Architecture",
+        "quote": "In a single pass, large reviews (multi-file PRs, complex extraction pipelines, broad code audits) suffer from attention dilution."
+      },
+      {
+        "source_id": "lesson-4.6",
+        "section": "Multi-Pass Review Architecture",
+        "quote": "One pass over a large PR might check the first file line by line, skim the middle files, and flag a pattern it approves elsewhere."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.6-005",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agent that maintains its own tool definitions runs a maintenance loop: generate a change, review it with an independent instance, apply the fix, review again. The exit test is \"the review reports no issues\". After 60 iterations it is still running: each fix produces a new nitpick, the same function has been rewritten three times, and cost per run has gone from $0.40 to $19.",
+    "question": "What should define the end of this loop?",
+    "options": {
+      "A": "A higher per-run cost ceiling, so the loop has room to settle before the budget aborts it.",
+      "B": "A hard cap of three iterations that ships whatever the third review reports, since the later passes are only nitpicking.",
+      "C": "An acceptance bar agreed in advance — no finding at or above the agreed severity remains — plus a bounded iteration count that escalates to a human instead of shipping silently.",
+      "D": "Reviews run at a lower temperature, so consecutive passes agree and the \"no issues\" condition can be reached."
+    },
+    "correct": "C",
+    "why_correct_es": "Un criterio de salida que exige la ausencia total de hallazgos no termina nunca, porque cada corrección abre hallazgos nuevos de menor nivel. La salida debe definirse antes: qué severidad cuenta como bloqueante y qué ocurre al alcanzar el tope, que es escalar a una persona y no publicar.",
+    "why_correct_en": "An exit criterion demanding the total absence of findings never terminates, because every fix opens new findings of a lower order. The exit must be defined up front: which severity blocks, and what happens at the bound — escalate to a person, not publish.",
+    "option_rationales_es": {
+      "A": "Subir el techo de coste solo alarga la carrera: el bucle sigue sin saber cuándo ha terminado y el gasto se convierte en la única parada.",
+      "B": "Un tope fijo sin criterio de calidad publica lo que haya en la tercera vuelta, incluidos los hallazgos graves que siguen abiertos.",
+      "D": "La temperatura no define la aceptación: dos pases de acuerdo pueden coincidir en aprobar un cambio que sigue siendo incorrecto."
+    },
+    "option_rationales_en": {
+      "A": "Raising the cost ceiling only lengthens the run: the loop still does not know when it is finished, and spend becomes the only stop.",
+      "B": "A fixed cap with no quality criterion ships whatever the third round contains, including the serious findings still open.",
+      "D": "Temperature does not define acceptance: two agreeing passes can agree on approving a change that is still wrong."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Cuidado con las dos trampas simétricas: dejar el bucle sin criterio de aceptación —\"hasta que no haya hallazgos\"— o cortarlo por un número arbitrario. La correcta define la barra de severidad antes y usa el tope solo para escalar.",
+      "tip_en": "Watch the two symmetric traps: leaving the loop without an acceptance criterion — \"until there are no findings\" — or cutting it at an arbitrary number. The correct one sets the severity bar in advance and uses the bound only to escalate."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "Putting It All Together",
+        "quote": "At the shop, one instance writes the code, independent instances review each file, another checks across files, and a person checks doubtful findings."
+      },
+      {
+        "source_id": "lesson-4.6",
+        "section": "When the Cost Is Worth It",
+        "quote": "This architecture is more expensive than single-pass review. It is worth the cost when review quality directly affects production reliability."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.6-006",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support organisation drafts replies with Claude and runs each draft past an independent Claude instance before sending. The reviewer receives only the draft and the customer's message, with the instruction \"check this reply for quality and tone\". In a sampled audit, replies promising a refund outside the 30-day window and replies quoting a superseded shipping SLA were approved, while correct replies were flagged as \"too formal\".",
+    "question": "What does the reviewer need that it was not given?",
+    "options": {
+      "A": "The governing requirement — the refund policy and the current shipping SLA — alongside the draft, so each claim is checked against the source of truth instead of against plausibility.",
+      "B": "The drafter's confidence score for each reply, so the reviewer can spend its attention on the drafts the generator was unsure about.",
+      "C": "A rule forbidding the reviewer from commenting on tone, since style is out of scope and those flags are noise.",
+      "D": "The full conversation with the customer, so the reviewer can judge whether the reply fits the exchange it belongs to."
+    },
+    "correct": "A",
+    "why_correct_es": "La instancia independiente elimina el sesgo del generador, pero no le aporta conocimiento del criterio: sin la política y el SLA vigentes, el revisor solo puede juzgar si el borrador suena razonable. Los incumplimientos pasan porque nada en la petición los define como incumplimiento.",
+    "why_correct_en": "The independent instance removes the generator's bias but does not give it knowledge of the criterion: without the policy and the current SLA, the reviewer can only judge whether the draft sounds reasonable. Violations get through because nothing in the request defines them as violations.",
+    "option_rationales_es": {
+      "B": "La confianza del generador ordena la cola de revisión, no aporta el criterio: un borrador prometedor y equivocado puede llegar con confianza alta.",
+      "C": "Prohibir los comentarios de tono elimina ruido, pero deja al revisor sin la política que necesitaba para detectar la promesa de reembolso fuera de plazo.",
+      "D": "El historial completo ayuda a la coherencia de la conversación, pero las dos aprobaciones indebidas eran afirmaciones de política, no fallos de continuidad."
+    },
+    "option_rationales_en": {
+      "B": "The generator's confidence orders the review queue, it does not supply the criterion: a confident, wrong draft can arrive with a high score.",
+      "C": "Banning tone comments removes noise but leaves the reviewer without the policy it needed to catch the out-of-window refund promise.",
+      "D": "The full history helps conversational coherence, but both wrong approvals were policy claims, not failures of continuity."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Una instancia independiente sin el requisito original no revisa: opina. Si el escenario describe un revisor separado que aprueba violaciones, busca la opción que le entrega la política, el contrato o el criterio de aceptación.",
+      "tip_en": "An independent instance without the original requirement is not reviewing, it is opining. If the scenario shows a separate reviewer approving violations, look for the option that hands it the policy, the contract or the acceptance criteria."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "Multi-Pass Review Architecture",
+        "quote": "The prompt below also names API contracts. An API contract is the agreed format of the requests and responses between two services."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.6-007",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A pre-merge review bot attaches a confidence score to every finding and sends anything below 0.85 to a human. The threshold came from a blog post. After a month, 62% of the findings it sent straight to developers at 0.9 or above were reverted by the author as wrong, while the human queue holds mostly genuine defects scored around 0.6.",
+    "question": "What must happen before this routing can be trusted?",
+    "options": {
+      "A": "Lower the threshold to 0.95 so only the most certain findings bypass human review.",
+      "B": "Ask the model to attach a short justification to each score, since explained confidence is better calibrated.",
+      "C": "Send every finding to human review and drop the scores, because self-reported confidence cannot be used for routing.",
+      "D": "Measure reported confidence against verified outcomes on labelled past pull requests, then set the threshold from that curve; the raw score alone is not a routing signal."
+    },
+    "correct": "D",
+    "why_correct_es": "Un umbral elegido a ojo supone que la escala del modelo coincide con la precisión real, y aquí no coincide: los hallazgos de 0.9 fallan más que los de 0.6. La calibración compara confianza declarada con resultados verificados en un conjunto etiquetado y de esa curva sale el umbral que sirve para enrutar.",
+    "why_correct_en": "A threshold picked by eye assumes the model's scale matches actual accuracy, and here it does not: the 0.9 findings fail more often than the 0.6 ones. Calibration compares reported confidence with verified outcomes on a labelled set, and the routing threshold comes from that curve.",
+    "option_rationales_es": {
+      "A": "Subir el corte es otro número sin datos detrás: si la escala está invertida, 0.95 también enviará a desarrollo hallazgos que fallan.",
+      "B": "Una justificación más larga no calibra la escala: seguiría sin saberse qué probabilidad de acierto corresponde a cada puntuación.",
+      "C": "Renunciar al enrutamiento tira la ventaja del sistema; el examen rechaza la confianza sin calibrar, no la confianza calibrada, que sí sirve para decidir el destino de cada hallazgo."
+    },
+    "option_rationales_en": {
+      "A": "Raising the cut-off is another number with no data behind it: if the scale is inverted, 0.95 also sends failing findings to the developers.",
+      "B": "A longer justification does not calibrate the scale: it still leaves unknown which hit rate corresponds to each score.",
+      "C": "Giving up routing discards the system's advantage; the exam rejects uncalibrated confidence, not calibrated confidence, which is what routes each finding correctly."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "La puntuación que el modelo se pone a sí mismo no es una probabilidad: mide su sensación de certeza, no su acierto. La respuesta correcta valida el umbral contra un conjunto etiquetado antes de automatizar cualquier decisión con él.",
+      "tip_en": "The score a model gives itself is not a probability: it measures felt certainty, not accuracy. The correct answer validates the threshold against a labelled set before automating any decision with it."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "Confidence-Based Routing",
+        "quote": "A raw score is uncalibrated, so it is unreliable for automated decisions. Calibrate the score by running labelled examples (where you already know the answer, such as the shop's past PRs) through the system."
+      },
+      {
+        "source_id": "lesson-4.6",
+        "section": "In the exam",
+        "quote": "Raw confidence scores are uncalibrated and unreliable for automated decisions. Calibrated confidence thresholds are validated against labelled sets and are suitable for routing."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.6-008",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research pipeline fans out to twelve per-section reviewers and then runs an integration pass over their findings. To cut latency, a change lets each reviewer write straight into the analyst's review queue as it finishes, and the integration pass now runs only when the reviewers happen to agree. Analysts report duplicated findings, two reviewers contradicting each other about the same table, and a unit mismatch between sections that nobody flagged.",
+    "question": "Which two changes restore the intended architecture? (Select 2)",
+    "options": {
+      "A": "Run the twelve reviewers inside one shared conversation, so each one can see the findings the others have already produced.",
+      "B": "Reduce the fan-out to three reviewers that each cover four sections, so fewer findings reach the analyst's queue.",
+      "C": "Route every reviewer's findings to the coordinator, and let only the integration pass write into the analyst's queue.",
+      "D": "Give the integration pass a larger context window, so it can hold all twelve reviewers' output plus the source sections.",
+      "E": "Run the integration pass unconditionally once all per-section findings are in, reconciling contradictions and checking cross-section data flow before anything is published."
+    },
+    "correct": [
+      "C",
+      "E"
+    ],
+    "select_n": 2,
+    "why_correct_es": "La arquitectura hub-and-spoke exige que los revisores informen al coordinador y que la síntesis ocurra en un pase que vea todos los hallazgos. Publicar en paralelo salta ese nodo: nadie compara secciones, las contradicciones llegan crudas al analista y el desajuste entre secciones no lo mira ningún pase.",
+    "why_correct_en": "The hub-and-spoke architecture requires reviewers to report to the coordinator and the synthesis to happen in a pass that sees all findings. Publishing in parallel bypasses that node: nobody compares sections, contradictions reach the analyst raw, and no pass examines the cross-section mismatch.",
+    "option_rationales_es": {
+      "A": "Compartir conversación contamina a los revisores con los juicios de los demás y no crea un nodo que compare: se pierde la independencia sin ganar integración.",
+      "B": "Repartir secciones entre menos revisores no cambia el reparto de responsabilidades: siguen publicando sin coordinador y sin pase de integración.",
+      "D": "Más contexto en el pase de integración no arregla que ese pase ya no se ejecute ni que los hallazgos lleguen sin reconciliar."
+    },
+    "option_rationales_en": {
+      "A": "Sharing a conversation contaminates reviewers with each other's judgements and creates no node that compares: independence is lost without gaining integration.",
+      "B": "Spreading sections across fewer reviewers does not change the division of responsibility: they still publish without a coordinator and without an integration pass.",
+      "D": "More context in the integration pass does not fix the fact that the pass no longer runs, nor that findings arrive unreconciled."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Cuando los subagentes publican directamente al consumidor final, el coordinador pierde la visión de conjunto y el pase de integración se vuelve opcional. La respuesta correcta restaura el flujo hacia el hub y hace incondicional la síntesis.",
+      "tip_en": "When subagents publish straight to the end consumer, the coordinator loses the overview and the integration pass becomes optional. The correct answer restores the flow into the hub and makes the synthesis unconditional."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "Multi-Pass Review Architecture",
+        "quote": "After the review of every file is complete, a separate pass receives all the per-file findings."
+      },
+      {
+        "source_id": "lesson-4.6",
+        "section": "Multi-Pass Review Architecture",
+        "quote": "This pass catches cross-file issues that no single-file review would identify. At the shop, the checkout file might send an order total as text while the payment file expects a number."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.6-009",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A review pipeline over extraction configs produces about 40 findings per change. To keep the fix prompt small, a middleware step asks Claude to \"summarise these findings in under 200 words\" before passing them to the fixer. Fixes now land on the wrong functions, three findings that named specific regexes have vanished, and the same defects reappear in the next review round.",
+    "question": "What is wrong with the hand-off between review and fix?",
+    "options": {
+      "A": "The fixer is a separate instance, so it never sees the reviewer's reasoning; it needs the reviewer's conversation appended to the findings.",
+      "B": "The 200-word summary drops the identifiers the fix needs — file, line, field name, offending value — so the fixer works from paraphrases and the next review re-detects the same defects.",
+      "C": "The summary should be produced by the reviewer in its own pass, so nothing is lost translating between two models.",
+      "D": "The fixer should run its own review instead of receiving findings, so it always works from the original detail."
+    },
+    "correct": "B",
+    "why_correct_es": "El resumen comprime justo lo que la corrección necesita: el identificador y el valor concreto. Sin ellos, quien arregla trabaja sobre una descripción aproximada, aplica el cambio en otro sitio y el siguiente pase vuelve a encontrar el mismo defecto, ahora con menos contexto todavía.",
+    "why_correct_en": "The summary compresses exactly what the fix needs: the identifier and the concrete value. Without them the fixer works from an approximate description, applies the change somewhere else, and the next pass finds the same defect again with even less context.",
+    "option_rationales_es": {
+      "A": "El razonamiento del revisor no aporta el identificador que falta; adjuntar su conversación añade contexto y deja igual de difuso el punto exacto que hay que tocar.",
+      "C": "Resumir dentro del mismo pase cambia quién comprime, no cuánto detalle sobrevive: el límite de 200 palabras sigue borrando fichero, línea y valor.",
+      "D": "Encargar al que arregla que revise su propio trabajo reproduce el sesgo de autocrítica y duplica el coste sin recuperar los hallazgos originales."
+    },
+    "option_rationales_en": {
+      "A": "The reviewer's reasoning does not supply the missing identifier; appending its conversation adds context and leaves the exact location just as blurry.",
+      "C": "Summarising inside the same pass changes who compresses, not how much detail survives: the 200-word limit still erases file, line and value.",
+      "D": "Asking the fixer to review its own work reproduces the self-review bias and doubles the cost without recovering the original findings."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Comprimir los hallazgos antes de corregirlos borra la referencia que hace accionable el arreglo. La respuesta correcta mantiene íntegros fichero, línea, campo y valor en el traspaso entre el pase de revisión y el de corrección.",
+      "tip_en": "Compressing findings before fixing them erases the reference that makes the fix actionable. The correct answer keeps file, line, field and value intact across the hand-off from the review pass to the fix pass."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "Build Exercise — cross-file integration",
+        "quote": "The integration pass is a separate invocation that receives all findings and checks for systemic issues."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.6-010",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A team audits its agent's tool-use traces with one Claude call per day: about 400 traces concatenated into a single prompt. The audit comments on the first thirty and the last thirty traces, skips the middle, and once marked `retry_tool_call` as unsafe in one trace while praising it in another. The lead proposes moving to the largest-context model available and keeping one call per day.",
+    "question": "What is wrong with that proposal?",
+    "options": {
+      "A": "Nothing structural: with the largest context window the whole day fits, so no trace is dropped and the audit covers everything.",
+      "B": "The audit should be split by agent rather than by day, so each call covers one agent's traces however long that turns out to be.",
+      "C": "Context size is not the constraint: attention is spread unevenly however much the window holds, so the fix is focused per-trace passes plus a pass over their findings for cross-trace contradictions.",
+      "D": "The audit needs an instruction that every trace is weighted equally and that the reply must list which traces it actually read."
+    },
+    "correct": "C",
+    "why_correct_es": "El problema no es cuánto texto cabe sino cómo se reparte la atención dentro de él: con un millón de tokens siguen quedando trazas del medio sin revisar y patrones juzgados de dos formas distintas. La solución es estructural: pases por traza para lo local y un pase posterior sobre los hallazgos para lo transversal.",
+    "why_correct_en": "The problem is not how much text fits but how attention is distributed inside it: with a million tokens, middle traces still go unreviewed and patterns are still judged two different ways. The fix is structural: per-trace passes for the local work and a later pass over the findings for the cross-trace view.",
+    "option_rationales_es": {
+      "A": "Que todo quepa no significa que todo se mire: la profundidad sigue siendo desigual y la traza del medio recibe la misma atención escasa que antes.",
+      "B": "Repartir por agente solo cambia el eje del corte; si el bloque sigue siendo grande, el pase único vuelve a saltarse el centro.",
+      "D": "Pedir al modelo que prometa leer todo y que se autocertifique no cambia su distribución de atención: la instrucción no crea profundidad uniforme."
+    },
+    "option_rationales_en": {
+      "A": "Everything fitting does not mean everything gets looked at: depth stays uneven and a middle trace receives the same thin attention as before.",
+      "B": "Splitting by agent only changes the axis of the cut; if the block is still large, the single pass skips the middle again.",
+      "D": "Asking the model to promise it read everything and to certify itself does not change its attention distribution: an instruction does not create uniform depth."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Ampliar la ventana de contexto es la opción trampa clásica ante dilución de atención: el modelo cabe más texto, no lo reparte mejor. La respuesta correcta cambia la arquitectura a pases por unidad más un pase de integración.",
+      "tip_en": "Enlarging the context window is the classic trap option for attention dilution: the model can hold more text, it does not distribute attention better. The correct answer changes the architecture to per-unit passes plus an integration pass."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "Why Larger Context Windows Do Not Fix This",
+        "quote": "A bigger context window holds the whole PR, but the model still spreads its attention unevenly across files. The problem is attention quality, not context size."
+      },
+      {
+        "source_id": "lesson-4.6",
+        "section": "Exam Traps",
+        "quote": "Larger context windows do not solve attention quality issues. The model can hold more text but still gives uneven attention across files."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

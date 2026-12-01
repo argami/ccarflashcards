@@ -1,0 +1,507 @@
+[
+  {
+    "id": "D5-5.1-001",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A subscription-support agent keeps threads short by replacing every turn older than twelve with a generated paragraph. In one session the customer had said early on: keep the legacy line active because her mother's medical alert runs on it, and send the refund to the card ending 4417. After the first compaction the agent cancelled the line and refunded to the default card on file.",
+    "question": "Which change keeps these constraints available for the rest of the session?",
+    "options": {
+      "A": "Add a line to the summarisation prompt asking the model to preserve every amount, date and instruction verbatim, and keep the rest of the procedure as it is.",
+      "B": "Keep the twelve most recent turns verbatim and raise the compaction boundary to twenty turns, so the constraints are summarised later in the session.",
+      "C": "Extract the customer's constraints and transactional facts into a case facts block that is injected verbatim outside the summarised history on every request.",
+      "D": "Summarise every four turns instead of every twelve, so each summary stays shorter and closer to the wording of the turns it replaces."
+    },
+    "correct": "B",
+    "why_correct_es": "Las restricciones del cliente y los datos transaccionales no pueden vivir dentro del texto que se reescribe: cada pasada de resumen los puede condensar o eliminar. Hay que extraerlos a un bloque de hechos del caso que se reconstruye desde el turno original y se inyecta literal en cada petición, fuera del historial resumido.",
+    "why_correct_en": "Customer constraints and transactional data cannot live inside the text that gets rewritten: every summarisation pass can condense or delete them. They have to be extracted into a case facts block rebuilt from the original turn and injected verbatim on every request, outside the summarised history.",
+    "option_rationales_es": {
+      "A": "Pedirle al resumidor que conserve datos concretos ayuda en el margen, pero deja la restricción dentro del texto comprimido, donde una pasada posterior la puede volver a recortar.",
+      "C": "Mover el límite solo retrasa el problema: la restricción acaba igualmente dentro del resumen y queda expuesta a la siguiente compactación.",
+      "D": "Resumir más a menudo multiplica las pérdidas: cada pasada condensa de nuevo y descarta detalle que la anterior todavía conservaba."
+    },
+    "option_rationales_en": {
+      "A": "Asking the summariser to preserve specific values helps at the margin, but leaves the constraint inside the compressed text, where a later pass can trim it again.",
+      "C": "Moving the boundary only delays the problem: the constraint still ends up inside the summary and is exposed to the next compaction.",
+      "D": "Summarising more often multiplies the losses: each pass condenses again and drops detail the previous one still kept."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Si una restricción crítica vive dentro del texto que se reescribe, cualquier resumen la puede borrar. La respuesta correcta siempre la saca a un bloque persistente e inmutable que se inyecta en cada prompt.",
+      "tip_en": "If a critical constraint lives inside the text that gets rewritten, any summary can erase it. The correct answer always lifts it into a persistent, unsummarised block injected on every prompt."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.1",
+        "section": "The Progressive Summarisation Trap",
+        "quote": "Extracting transactional facts into a structured block that is never summarised prevents progressive summarisation from destroying critical numerical values and identifiers."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.1 (Skills in)",
+        "quote": "Extracting transactional facts (amounts, dates, order numbers, statuses) into a persistent \"case facts\" block included in each prompt, outside summarized history"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.1-002",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A code-review agent in CI appends every tool result and every assistant message to the `messages` array and resends the whole array on each turn. By turn 18 the request is 190k tokens, latency is 90 seconds, and the reviewer has started re-reading files it already read. The team's first instinct is to turn on prompt caching and keep the array intact.",
+    "question": "Which change addresses the growth of the request rather than its price?",
+    "options": {
+      "A": "Raise `max_tokens` so the reply still has room to be written even when the input has grown this large.",
+      "B": "Move the accumulated history into the system prompt, so it is counted once instead of on every turn of the run.",
+      "C": "Enable prompt caching over the whole message array so that the repeated resends are billed at the cached rate.",
+      "D": "Trim each tool result to the fields the task uses, drop redundant narration, and carry a compact case facts block instead of every raw payload."
+    },
+    "correct": "D",
+    "why_correct_es": "El historial debe reenviarse completo porque la API es stateless, pero eso no obliga a reenviar cada payload crudo: el coste y la dilución de atención vienen de los resultados de herramienta sin recortar. Recortar cada resultado a los campos útiles y mantener un bloque compacto de hechos reduce lo que se reenvía sin perder información de la tarea.",
+    "why_correct_en": "The history must be resent in full because the API is stateless, but that does not mean resending every raw payload: the cost and the attention dilution come from untrimmed tool results. Trimming each result to the useful fields and keeping a compact facts block reduces what is resent without losing task information.",
+    "option_rationales_es": {
+      "A": "`max_tokens` acota la salida, no la entrada: la petición sigue siendo enorme y el modelo sigue leyendo los mismos campos irrelevantes.",
+      "B": "El system prompt también se reenvía en cada petición; además, al volverse variable en cada turno rompe el prefijo que la caché podría reaprovechar.",
+      "C": "La caché abarata el reenvío, no lo reduce: la ventana, la latencia del primer turno y la dilución de atención permanecen intactas."
+    },
+    "option_rationales_en": {
+      "A": "`max_tokens` bounds the output, not the input: the request is still huge and the model still reads the same irrelevant fields.",
+      "B": "The system prompt is resent on every request too; making it change each turn also breaks the prefix a cache could reuse.",
+      "C": "Caching makes the resend cheaper, not smaller: the window, the first-turn latency and the attention dilution all stay the same."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Si el escenario ofrece como solución abaratar o cachear el reenvío, es distractor: el problema es qué se mete en la ventana. La respuesta correcta recorta los resultados y conserva solo los hechos.",
+      "tip_en": "If the scenario offers making the resend cheaper or cached as the fix, it is a distractor: the problem is what goes into the window. The correct answer trims results and keeps only the facts."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.1",
+        "section": "What You Need to Know",
+        "quote": "The context window is everything Claude reads on one request: instructions, the conversation so far, tool results and documents."
+      },
+      {
+        "source_id": "lesson-5.1",
+        "section": "Build Exercise",
+        "quote": "Build a tool result trimmer that filters order lookup responses from 40+ fields to only the 5 relevant return-related fields"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.1-003",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An extraction agent processes a sixty-page batch of supplier contracts. Its running summary records greetings, meeting recitals and page numbers faithfully, but the requirement to report every line item in EUR net of VAT vanished after the first compaction. The last three reports quote gross USD totals and the reviewer rejected them.",
+    "question": "Which change to the compaction step prevents this?",
+    "options": {
+      "A": "Keep the task requirements in a fixed block that is never summarised, summarise only the document content, and hold the extracted line items in a structured record.",
+      "B": "Score the sentences of the running summary by recency and drop the oldest third on each pass, so the summary follows the latest pages.",
+      "C": "Raise the summarisation ratio so that every pass keeps more of the original wording of each page it condenses.",
+      "D": "Have the model restate the original requirements at the end of the run, before it writes the final report."
+    },
+    "correct": "A",
+    "why_correct_es": "Lo que se resume debe ser el contenido del documento, no el encargo. Las instrucciones de la tarea son constantes y tienen que quedar en un bloque fijo que ninguna pasada toque, mientras los ítems extraídos viven en un registro estructurado. Un resumen que conserva saludos y recitales demuestra que el criterio de compresión no distingue lo obligatorio de lo anecdótico.",
+    "why_correct_en": "What gets summarised should be the document content, not the brief. Task instructions are constant and belong in a fixed block that no pass touches, while the extracted line items live in a structured record. A summary that keeps greetings and recitals shows that the compression criterion does not separate the mandatory from the incidental.",
+    "option_rationales_es": {
+      "B": "El criterio de recencia borra justo lo que se dijo al principio, que es donde estaba el requisito de moneda e impuestos.",
+      "C": "Subir el ratio cambia cuánto texto queda, no qué se conserva: el requisito puede desaparecer en la siguiente pasada igualmente.",
+      "D": "Reformular el requisito al final lo reconstruye de memoria, no de la fuente, y produce una instrucción plausible pero inventada."
+    },
+    "option_rationales_en": {
+      "B": "A recency criterion deletes precisely what was said at the start, which is where the currency and tax requirement lived.",
+      "C": "Raising the ratio changes how much text remains, not what is kept: the requirement can still disappear on the next pass.",
+      "D": "Restating the requirement at the end rebuilds it from memory rather than from the source, and produces a plausible but invented instruction."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Si el resumen conserva charla y pierde el requisito, el fallo está en el criterio de compresión, no en el tamaño. La respuesta correcta saca las instrucciones del texto resumible.",
+      "tip_en": "If the summary keeps chatter and loses the requirement, the fault is in the compression criterion, not in the size. The correct answer takes the instructions out of the summarisable text."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.1",
+        "section": "Exam Traps",
+        "quote": "Current docs (October 2026) add context editing, which clears chosen content deliberately. Dropping messages without a plan loses facts; use case facts blocks and summarisation."
+      },
+      {
+        "source_id": "lesson-5.1",
+        "section": "The Progressive Summarisation Trap",
+        "quote": "The case facts block must persist across every turn regardless of what happens to the conversation history."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.1-004",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agent built on the Agent SDK compacts its own history: whenever the array passes a threshold it sends the messages to Claude with an instruction to summarise, replaces the array with the returned paragraph, and keeps no other record. Three weeks later an auditor asks why the agent granted a thirty-day extension, and nobody can say whether the policy limit was in the dropped turns or was never seen.",
+    "question": "Which two changes make the compaction auditable? (Select 2)",
+    "options": {
+      "A": "Have the compaction call return a delimited block that lists the turns it replaced, the facts it retained and the message ids it dropped, and store that block with the run.",
+      "B": "Keep the replaced messages retrievable by id outside the prompt, so a reviewer can reopen the exact turns behind any decision.",
+      "C": "Write the raw message array to stdout on every compaction, so a record of what was removed exists in the pipeline output.",
+      "D": "Ask the model to rate its confidence that nothing important was lost, and compact again whenever the rating comes back low.",
+      "E": "Compact less often, so that fewer turns are dropped between one audit and the next review."
+    },
+    "correct": [
+      "A",
+      "B"
+    ],
+    "select_n": 2,
+    "why_correct_es": "El problema no es que se compacte, sino que la compactación es opaca: se sustituye el historial por un párrafo y no queda rastro de lo eliminado. Un bloque delimitado que declara qué se reemplazó, qué se conservó y con qué ids, junto con los mensajes originales recuperables por id, hace que la decisión se pueda reconstruir después.",
+    "why_correct_en": "The problem is not that compaction happens but that it is opaque: the history is replaced by a paragraph and no trace of what was removed remains. A delimited block that declares what was replaced, what was retained and under which ids, together with the original messages retrievable by id, makes the decision reconstructable later.",
+    "option_rationales_es": {
+      "C": "Un log en stdout no está ligado al run ni a sus ids, no es consultable por quien audita y desaparece con la rotación de logs.",
+      "D": "La confianza autodeclarada es justo el proxy poco fiable: el modelo no puede saber qué necesitará una auditoría semanas después.",
+      "E": "Compactar menos cambia la frecuencia, no la trazabilidad: los turnos eliminados siguen desapareciendo sin registro."
+    },
+    "option_rationales_en": {
+      "C": "A stdout log is tied neither to the run nor to its ids, is not queryable by the auditor, and vanishes with log rotation.",
+      "D": "Self-reported confidence is exactly the unreliable proxy: the model cannot know what an audit will need weeks later.",
+      "E": "Compacting less changes the frequency, not the traceability: the dropped turns still disappear without a record."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Si no puedes decir qué se compactó, no puedes auditar la decisión. La respuesta correcta exige un bloque de compactación explícito y los originales recuperables por id.",
+      "tip_en": "If you cannot say what was compacted, you cannot audit the decision. The correct answer requires an explicit compaction block and the originals retrievable by id."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.1",
+        "section": "Exam Traps",
+        "quote": "Current docs (October 2026) add context editing, which clears chosen content deliberately. Dropping messages without a plan loses facts; use case facts blocks and summarisation."
+      },
+      {
+        "source_id": "lesson-5.1",
+        "section": "The Progressive Summarisation Trap",
+        "quote": "The case facts block must persist across every turn regardless of what happens to the conversation history."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.1-005",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A refactoring agent migrates a service across forty files. At file thirty-one the request fails with a context-length error; the handler catches it, restarts the loop from the original instruction and begins at file one again, re-applying edits already merged and failing on the first file because it no longer matches the original text.",
+    "question": "Which design change lets the run survive the limit?",
+    "options": {
+      "A": "Switch the agent to a model with a larger context window, so the whole forty-file run fits in a single conversation.",
+      "B": "Truncate the oldest messages as the limit approaches, so the loop can keep working on the files that remain.",
+      "C": "Write a checkpoint after each file — files done, edits applied, decisions pending — and resume from that checkpoint in a fresh request instead of restarting the task.",
+      "D": "Retry the failed request with a shorter user message that repeats only the current file and its diff."
+    },
+    "correct": "C",
+    "why_correct_es": "Cuando el trabajo es más largo que la ventana, el progreso tiene que vivir fuera del prompt. Un checkpoint estructurado por archivo registra qué se hizo y qué quedó pendiente, y una petición nueva puede retomarlo sin reejecutar lo ya aplicado. Reiniciar desde la instrucción inicial destruye el estado y repite efectos.",
+    "why_correct_en": "When the work is longer than the window, progress has to live outside the prompt. A structured per-file checkpoint records what was done and what is pending, and a fresh request can resume from it without re-running what was already applied. Restarting from the initial instruction destroys the state and repeats effects.",
+    "option_rationales_es": {
+      "A": "Una ventana mayor mueve el muro: con cuarenta archivos y resultados de herramienta acumulados se vuelve a agotar, y cuando ocurre no hay nada guardado.",
+      "B": "Truncar los mensajes antiguos tira el plan y las decisiones ya tomadas, así que el agente reaplica ediciones y duplica cambios.",
+      "D": "Acortar el mensaje del turno actual no deja constancia del progreso: el siguiente fallo devuelve al agente al archivo uno."
+    },
+    "option_rationales_en": {
+      "A": "A larger window moves the wall: with forty files and accumulated tool results it is exhausted again, and when it is, nothing has been saved.",
+      "B": "Truncating the older messages throws away the plan and the decisions already made, so the agent re-applies edits and duplicates changes.",
+      "D": "Shortening the current turn's message leaves no record of progress: the next failure sends the agent back to file one."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el agente trabaja más de lo que cabe en la ventana, el estado debe estar en un artefacto explícito. Cualquier opción que dependa de que el historial sobreviva es distractor.",
+      "tip_en": "If the agent works longer than the window holds, the state must live in an explicit artifact. Any option that relies on the history surviving is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.1",
+        "section": "The Progressive Summarisation Trap",
+        "quote": "The case facts block must persist across every turn regardless of what happens to the conversation history."
+      },
+      {
+        "source_id": "lesson-5.1",
+        "section": "Build Exercise",
+        "quote": "A prompt construction function that always includes the case facts block at the top of every message, followed by any summarised history, followed by the current turn."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.1-006",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A synthesis agent receives fourteen subagent briefs concatenated in arrival order. The three findings that contradict the working thesis sit in briefs six to eight, and the final report omits them entirely. Rerunning with a larger model produces the same omission, and the briefs themselves are correct.",
+    "question": "Which change to the aggregation prompt addresses the omission?",
+    "options": {
+      "A": "Sort the briefs by length, longest first, so the most detailed evidence is read before the shorter notes.",
+      "B": "Put a key-findings summary that names the contradicting items at the top of the aggregated input, and give every brief an explicit section header with its detail below.",
+      "C": "Deduplicate the briefs so that fewer sections compete for the model's attention in the final prompt.",
+      "D": "Ask each subagent to restate its finding inside the final report prompt as well as in its own brief."
+    },
+    "correct": "B",
+    "why_correct_es": "El efecto de posición hace que el modelo procese de forma fiable el principio y el final de una entrada larga y pueda omitir lo que queda en medio. La mitigación es estructural: un resumen de hallazgos clave al principio, que incluya lo que contradice la tesis, y encabezados de sección para que el detalle no compita por atención.",
+    "why_correct_en": "The position effect means the model reliably processes the beginning and the end of a long input and may omit what sits in the middle. The mitigation is structural: a key-findings summary at the top, including whatever contradicts the thesis, plus section headers so the detail does not compete for attention.",
+    "option_rationales_es": {
+      "A": "Ordenar por longitud no tiene relación con el efecto de posición y además empuja los hallazgos clave hacia el centro del texto.",
+      "C": "Deduplicar reduce volumen, no colocación: los tres hallazgos que contradicen la tesis siguen enterrados en las mismas secciones.",
+      "D": "Duplicar el hallazgo en dos sitios mantiene el problema y añade ruido; el original sigue en medio y sin encabezado que lo destaque."
+    },
+    "option_rationales_en": {
+      "A": "Sorting by length is unrelated to the position effect and also pushes the key findings towards the middle of the text.",
+      "C": "Deduplicating reduces volume, not placement: the three findings that contradict the thesis stay buried in the same sections.",
+      "D": "Duplicating the finding in two places keeps the problem and adds noise; the original still sits in the middle with no header to surface it."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Cuando un hallazgo importante está en medio de una entrada larga, no se arregla con más ventana ni con deduplicación: se arregla subiéndolo al principio y etiquetando secciones.",
+      "tip_en": "When an important finding sits in the middle of a long input, neither a bigger window nor deduplication fixes it: you lift it to the top and label the sections."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.1",
+        "section": "Build Exercise",
+        "quote": "Apply the lost-in-the-middle mitigation by placing key findings at the beginning of aggregated inputs"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.1-007",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A CI agent calls two tools per commit: `get_build_log` returns nine hundred lines and `get_test_report` returns a forty-field JSON object for every test. Six commits into a review the two failing assertions are buried in the middle of the request, and the agent re-queries the same commit because it cannot find them.",
+    "question": "Which change should the tool layer make before these results reach the context?",
+    "options": {
+      "A": "Return the full payload and add a system-prompt rule telling the model to ignore the fields that are not relevant to the review.",
+      "B": "Return the payload compressed and base64-encoded, so that it occupies fewer tokens inside the conversation.",
+      "C": "Summarise each result with a cheaper model call before appending it, and keep only that generated summary for later turns.",
+      "D": "Trim each result to the fields the task uses — failing test, file, line, status — and expose the full payload behind an explicit request."
+    },
+    "correct": "D",
+    "why_correct_es": "Los resultados de herramienta crecen de forma desproporcionada a su relevancia: cuarenta campos y novecientas líneas por consulta cuando al agente solo le sirven cinco. Recortar en la capa de herramientas, antes de que se acumulen, mantiene el dato útil localizable y deja el payload completo accesible cuando de verdad hace falta.",
+    "why_correct_en": "Tool results grow out of proportion to their relevance: forty fields and nine hundred lines per lookup when only five of them serve the agent. Trimming in the tool layer, before they accumulate, keeps the useful data findable and leaves the full payload accessible when it is genuinely needed.",
+    "option_rationales_es": {
+      "A": "La regla del prompt no reduce ni un token y los campos irrelevantes siguen compitiendo por atención; el dato útil sigue enterrado.",
+      "B": "La codificación base64 aumenta el número de tokens respecto al texto original y esconde el contenido de la herramienta del razonamiento.",
+      "C": "El resumen puede descartar justo la aserción que el agente necesita, añade una llamada por resultado y deja el payload completo igual de accesible."
+    },
+    "option_rationales_en": {
+      "A": "The prompt rule does not remove a single token and the irrelevant fields still compete for attention; the useful datum stays buried.",
+      "B": "Base64 encoding increases the token count relative to the original text and hides the tool content from reasoning.",
+      "C": "The summary can discard exactly the assertion the agent needs, adds a call per result, and leaves the full payload just as reachable."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Cuarenta campos para cinco datos útiles es el patrón clásico del dominio: se recorta en la herramienta, antes de acumular. Cualquier opción que reenvíe todo y confíe en el prompt es distractor.",
+      "tip_en": "Forty fields for five useful data points is the classic pattern of this domain: trim in the tool, before accumulation. Any option that resends everything and relies on the prompt is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.1",
+        "section": "Build Exercise",
+        "quote": "Build a tool result trimmer that filters order lookup responses from 40+ fields to only the 5 relevant return-related fields"
+      },
+      {
+        "source_id": "lesson-5.1",
+        "section": "What You Need to Know",
+        "quote": "The context window is everything Claude reads on one request: instructions, the conversation so far, tool results and documents."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.1-008",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "One support session covers three problems: a duplicate charge on order 88213, a late delivery on order 88214 and a damaged item on order 88290. The agent keeps a single running summary of the conversation; after two compactions the refund amount from the duplicate charge is applied to the delivery order and the agent quotes the wrong order's status.",
+    "question": "Which two changes prevent this cross-issue contamination? (Select 2)",
+    "options": {
+      "A": "Give each issue its own entry — order id, amount, status, date — in a structured issue layer kept outside the summarised history.",
+      "B": "Summarise each issue in its own model call and merge the three resulting paragraphs into one narrative before the next turn.",
+      "C": "Include the full raw transcript of all three issues in every prompt, so that no detail can be lost between compactions.",
+      "D": "Keep the running summary but tag every sentence with the order id it came from, and instruct the model to respect those tags.",
+      "E": "Extract each issue's transactional fields as soon as they appear, so the summary carries only narrative and cannot overwrite the numbers."
+    },
+    "correct": [
+      "A",
+      "E"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Cuando una sesión mezcla varios problemas, el resumen es justo donde los datos de uno se contaminan con los de otro. Cada incidencia necesita su propia entrada con ids, importes y estados en una capa separada del historial resumido, y los campos transaccionales deben extraerse al aparecer para que ninguna pasada de resumen pueda sobrescribirlos.",
+    "why_correct_en": "When a session mixes several problems, the summary is exactly where one issue's data gets contaminated with another's. Each issue needs its own entry with ids, amounts and statuses in a layer separate from the summarised history, and transactional fields must be extracted as they appear so no summary pass can overwrite them.",
+    "option_rationales_es": {
+      "B": "Fusionar los párrafos en una sola narrativa vuelve a mezclar las incidencias en el mismo bloque, que es precisamente la contaminación que se quiere evitar.",
+      "C": "Reenviar la transcripción completa en cada turno es el anti-patrón de acumulación y aun así el modelo puede mezclar importes entre incidencias.",
+      "D": "Las etiquetas viven dentro del texto que se reescribe: una compactación las puede borrar o corromper, y una instrucción no separa estructuras."
+    },
+    "option_rationales_en": {
+      "B": "Merging the paragraphs into one narrative mixes the issues into the same block again, which is precisely the contamination to avoid.",
+      "C": "Resending the full transcript on every turn is the accumulation anti-pattern, and the model can still blend amounts across issues.",
+      "D": "The tags live inside the text that gets rewritten: a compaction can drop or corrupt them, and an instruction does not separate structures."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Si una sesión tiene varias incidencias, el resumen único las contamina. La respuesta correcta es una entrada por incidencia, fuera del historial resumido, con los campos transaccionales extraídos aparte.",
+      "tip_en": "If a session has several issues, a single summary contaminates them. The correct answer is one entry per issue, outside the summarised history, with the transactional fields extracted separately."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.1",
+        "section": "The Progressive Summarisation Trap",
+        "quote": "When a customer raises several problems in one session, extract and persist structured issue data into a separate context layer, a part of the prompt kept apart from the summarised history."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.1 (Skills in)",
+        "quote": "Extracting and persisting structured issue data (order IDs, amounts, statuses) into a separate context layer for multi-issue sessions"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.1-009",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A coordinator fans out to twelve research subagents. Each one returns a three-thousand-word narrative containing its chain of reasoning plus a dozen sources. The coordinator's input budget is sixty thousand tokens, so the tail of the fan-out is truncated and the last sources never reach the synthesis.",
+    "question": "Which change to the subagent contract fixes this?",
+    "options": {
+      "A": "Have each subagent return a structured record — key facts, citations with source location and date, relevance score — and keep its reasoning chain out of the coordinator's prompt.",
+      "B": "Give the coordinator a larger context window, so that all twelve narratives fit in a single synthesis request.",
+      "C": "Have the coordinator summarise each narrative as it arrives, keeping the first and last paragraph of every one.",
+      "D": "Split the fan-out into more subagents, so that each one covers a narrower slice and writes less prose."
+    },
+    "correct": "A",
+    "why_correct_es": "El coordinador tiene un presupuesto de contexto limitado y no necesita la cadena de razonamiento de cada subagente. Si los agentes de aguas arriba devuelven datos estructurados —hechos, citas con ubicación y fecha, puntuación de relevancia— el coordinador sintetiza con lo esencial y con metadatos que permiten atribuir cada afirmación.",
+    "why_correct_en": "The coordinator has a limited context budget and does not need each subagent's reasoning chain. When upstream agents return structured data — facts, citations with location and date, relevance scores — the coordinator synthesises from what matters and from metadata that lets it attribute every claim.",
+    "option_rationales_es": {
+      "B": "Una ventana mayor mueve el techo y sigue pagando por cadenas de razonamiento que el coordinador nunca usa.",
+      "C": "Recortar al primer y último párrafo descarta justo el medio, donde suelen estar los hallazgos, y añade una pasada de resumen por fuente.",
+      "D": "Más subagentes multiplican las narrativas y el coste de coordinación sin cambiar su forma."
+    },
+    "option_rationales_en": {
+      "B": "A larger window moves the ceiling and still pays for reasoning chains the coordinator never uses.",
+      "C": "Keeping the first and last paragraph discards the middle, which is where findings usually sit, and adds a summarisation pass per source.",
+      "D": "More subagents multiply the narratives and the coordination cost without changing their shape."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Si los subagentes devuelven prosa y razonamiento, el hub se queda sin presupuesto. La respuesta correcta cambia el contrato de salida a datos estructurados con metadatos.",
+      "tip_en": "If subagents return prose and reasoning, the hub runs out of budget. The correct answer changes the output contract to structured data with metadata."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.1 (Skills in)",
+        "quote": "Modifying upstream agents to return structured data (key facts, citations, relevance scores) instead of verbose content and reasoning chains when downstream agents have limited context budgets"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.1 (Skills in)",
+        "quote": "Requiring subagents to include metadata (dates, source locations, methodological context) in structured outputs to support accurate downstream synthesis"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.1-010",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An invoice-reconciliation team switches on automatic context editing: tool results older than five turns are cleared before each request. On a run that spans nine turns, the FX rate table returned in turn three is cleared, and the agent keeps converting amounts with a hard-coded rate of 1.0 without flagging it.",
+    "question": "Which precondition should the clearing policy have?",
+    "options": {
+      "A": "Lower the threshold from five turns to three, so that stale results leave the context before the model can rely on them.",
+      "B": "Exclude tool results from clearing and clear only the assistant's narration, which carries no facts worth keeping.",
+      "C": "Clear a tool result only after the facts the run depends on — FX rate, totals, invoice ids — have been copied into the persistent case facts block.",
+      "D": "Clear tool results only when the model reports that it no longer needs them for the remaining steps."
+    },
+    "correct": "C",
+    "why_correct_es": "El context editing borra contenido de forma deliberada, y borrar sin plan pierde hechos. La condición previa es que lo que se va a eliminar ya esté preservado: en cuanto el tipo de cambio, los totales y los ids están en el bloque de hechos del caso, el resultado de herramienta es redundante y se puede limpiar.",
+    "why_correct_en": "Context editing removes content deliberately, and clearing without a plan loses facts. The precondition is that whatever will be removed is already preserved: once the rate, the totals and the ids sit in the case facts block, the tool result is redundant and safe to clear.",
+    "option_rationales_es": {
+      "A": "Bajar el umbral borra la tabla de tipos de cambio antes todavía, y el agente rellena el hueco con una constante inventada.",
+      "B": "La narración también contiene decisiones y salvedades, y excluir los resultados deja la limpieza sin efecto útil sobre el volumen.",
+      "D": "La autoevaluación del modelo no es fiable: no puede anticipar qué necesitará en los turnos que aún no ha visto."
+    },
+    "option_rationales_en": {
+      "A": "Lowering the threshold clears the FX table even sooner, and the agent fills the gap with an invented constant.",
+      "B": "The narration also carries decisions and caveats, and excluding the results leaves the clearing with no useful effect on volume.",
+      "D": "The model's self-assessment is unreliable: it cannot anticipate what it will need in turns it has not seen yet."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Si el context editing borra sin que los hechos estén copiados antes, el agente rellena el hueco. La respuesta correcta ordena: primero extraer, después limpiar.",
+      "tip_en": "If context editing clears before the facts are copied out, the agent fills the gap. The correct answer fixes the order: extract first, clear afterwards."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.1",
+        "section": "Exam Traps",
+        "quote": "Current docs (October 2026) add context editing, which clears chosen content deliberately. Dropping messages without a plan loses facts; use case facts blocks and summarisation."
+      },
+      {
+        "source_id": "lesson-5.1",
+        "section": "The Progressive Summarisation Trap",
+        "quote": "It sits outside the summarised portion of the context, ensuring amounts, dates, and order numbers survive even when earlier conversation turns are compressed."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  }
+]

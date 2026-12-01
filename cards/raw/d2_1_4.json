@@ -1,0 +1,501 @@
+[
+  {
+    "id": "D2-2.4-001",
+    "domain": 2,
+    "subdomain": "2.4",
+    "task_statement": "2.4 — Integrate MCP servers into Claude Code and agent workflows",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A platform team adds the official GitHub remote server to the CI repository's `.mcp.json` as `\"github\": {\"url\": \"https://api.githubcopilot.com/mcp/\"}`. On every pipeline run Claude Code prints a warning about that server and reviews code without any GitHub tools, while the `filesystem` entry in the same file works normally.",
+    "question": "What must change in the `github` entry?",
+    "options": {
+      "A": "Wrap the URL in an `npx` invocation with the URL as an argument, so the entry has a `command` and can be launched like the working `filesystem` server.",
+      "B": "Add `\"type\": \"http\"` to the entry so Claude Code connects to it as a remote server instead of reading it as a stdio launch.",
+      "C": "Move the `github` entry to `~/.claude.json`, because remote HTTP servers are only honoured at user level.",
+      "D": "Add an `env` block containing `TRANSPORT=http` so the client can infer which transport the endpoint expects."
+    },
+    "correct": "B",
+    "why_correct_es": "El transporte se declara en el propio registro. Una entrada remota necesita `\"type\": \"http\"` junto a `url`; sin ese campo el cliente la interpreta como servidor local lanzado por stdio, no encuentra `command`, la descarta y avisa de que falta el `type`.",
+    "why_correct_en": "The transport is declared in the entry itself. A remote entry needs `\"type\": \"http\"` next to `url`; without that field the client interprets it as a local server launched over stdio, finds no `command`, drops it and warns that the `type` is missing.",
+    "option_rationales_es": {
+      "A": "Envolver la URL en `npx` convierte un endpoint remoto en un proceso local que no existe; crea un servidor que arranca y falla, en lugar de declarar el transporte correcto.",
+      "C": "El nivel de configuración no cambia el transporte; en `~/.claude.json` la misma entrada seguiría leyéndose como stdio y seguiría descartándose, además de dejar de ser compartida.",
+      "D": "No existe una variable `TRANSPORT` que el cliente lea para deducir el transporte; el campo que decide es `type` en la entrada del servidor."
+    },
+    "option_rationales_en": {
+      "A": "Wrapping the URL in `npx` turns a remote endpoint into a local process that does not exist; it creates a server that starts and fails instead of declaring the right transport.",
+      "C": "The configuration level does not change the transport; in `~/.claude.json` the same entry would still be read as stdio and still be dropped, while also ceasing to be shared.",
+      "D": "There is no `TRANSPORT` variable that the client reads to infer the transport; the deciding field is `type` on the server entry."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Cuando un servidor remoto \u201cse ignora\u201d y otro del mismo fichero funciona, compara las claves: `url` sin `type` es el fallo. Ninguna opción que cambie de fichero o de envoltorio arregla un campo que falta.",
+      "tip_en": "When a remote server is silently ignored while another entry in the same file works, compare the keys: `url` without `type` is the defect. No option that changes files or wrappers fixes a missing field."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.4",
+        "section": "The Scoping Hierarchy",
+        "quote": "An entry with a `url` but no `type` is a configuration error. Claude Code reads it as a stdio server, skips it, and tells you to add the `type`."
+      },
+      {
+        "source_id": "lesson-2.4",
+        "section": "The Scoping Hierarchy",
+        "quote": "A remote server declares `\"type\": \"http\"` and a `url`. A local server declares a `command` and `args`, and communicates over stdio (standard input and output)."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.4-002",
+    "domain": 2,
+    "subdomain": "2.4",
+    "task_statement": "2.4 — Integrate MCP servers into Claude Code and agent workflows",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "select_n": 2,
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A four-person team ships an internal agent from one repository. Their committed `.mcp.json` holds the Jira server with a literal `\"JIRA_TOKEN\": \"atatt-9f2c...\"`, plus a `code-search` entry that one engineer added while trialling it. A security review flags the file and the review asks for exactly two structural changes, not a rewrite of the servers in use.",
+    "question": "Which two changes should you make? (Select 2)",
+    "options": {
+      "A": "Move the whole `.mcp.json` into a private repository so the literal token stays inside the company network.",
+      "B": "Replace the literal with `\"JIRA_TOKEN\": \"${JIRA_TOKEN}\"` and have each developer export the value in their own shell profile or secrets manager.",
+      "C": "Encrypt the token value in the file with a team key and commit the key alongside it so clones keep working.",
+      "D": "Move the `code-search` entry out of the shared file into `~/.claude.json`, since it is a personal trial and not team tooling.",
+      "E": "Keep the literal token for now but add `.mcp.json` to `.gitignore` so future edits are never committed."
+    },
+    "correct": ["B", "D"],
+    "why_correct_es": "Son dos problemas distintos: el secreto y el alcance. `${JIRA_TOKEN}` deja el fichero compartible porque referencia el nombre de la variable y no su valor, y el servidor de prueba pertenece al fichero personal del usuario, no al repositorio del equipo.",
+    "why_correct_en": "These are two separate problems: the secret and the scope. `${JIRA_TOKEN}` makes the file shareable because it references the variable name rather than its value, and the trial server belongs in the user's personal file, not in the team repository.",
+    "option_rationales_es": {
+      "A": "Un repositorio privado no es un almacén de secretos: cada clon y cada fork arrastran el token en su historial, y el equipo pierde la configuración compartida que sí necesita.",
+      "C": "Cifrar el valor y commitear la clave no protege nada: quien clona recibe ambos, y el secreto sigue en el historial del repositorio.",
+      "E": "Ignorar el fichero no borra el token ya commiteado y además rompe el propósito del `.mcp.json`, que es precisamente poder compartirlo."
+    },
+    "option_rationales_en": {
+      "A": "A private repository is not a secret store: every clone and every fork carries the token in its history, and the team loses the shared configuration it actually needs.",
+      "C": "Encrypting the value and committing the key protects nothing: whoever clones receives both, and the secret still lives in the repository history.",
+      "E": "Ignoring the file does not erase the token already committed and it breaks the purpose of `.mcp.json`, which is precisely to be shareable."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Dos ejes independientes: credenciales y alcance. La respuesta correcta siempre combina `${VAR}` para el secreto y `~/.claude.json` para lo personal; cualquier variante de \u201crepo privado\u201d, cifrado o `.gitignore` es distractor.",
+      "tip_en": "Two independent axes: credentials and scope. The correct answer always pairs `${VAR}` for the secret with `~/.claude.json` for personal entries; any variant about a private repo, encryption or `.gitignore` is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.4",
+        "section": "Environment Variable Expansion",
+        "quote": "`.mcp.json` supports `${VARIABLE_NAME}` syntax for environment variable expansion. This syntax keeps credentials out of version control whilst the server configuration stays shared."
+      },
+      {
+        "source_id": "lesson-2.4",
+        "section": "The Scoping Hierarchy",
+        "quote": "The file is in the user's home directory and is personal. It is not version-controlled and not shared with teammates."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.4-003",
+    "domain": 2,
+    "subdomain": "2.4",
+    "task_statement": "2.4 — Integrate MCP servers into Claude Code and agent workflows",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support-tools engineer wired the Jira MCP server on her own laptop by adding it to `~/.claude.json`, and it works. She now wants the other five support engineers to get the same issue-lookup tools when they clone the triage repository, without each of them repeating the setup by hand.",
+    "question": "Where should the Jira server entry live?",
+    "options": {
+      "A": "Keep it in `~/.claude.json` and commit that file into the repository root so the entry travels with the project.",
+      "B": "Leave it user-level and ship a first-run script that appends the entry to every teammate's `~/.claude.json`.",
+      "C": "In `.mcp.json` at the repository root, which is version-controlled and arrives with every clone or pull.",
+      "D": "In a shared note pinned in the team channel, so each engineer pastes the snippet into their own configuration."
+    },
+    "correct": "C",
+    "why_correct_es": "El `.mcp.json` de la raíz del proyecto está versionado y es el canal por el que la configuración del equipo viaja con el repositorio: quien clona o hace pull ya tiene el servidor. El fichero de usuario es personal y nunca se comparte.",
+    "why_correct_en": "`.mcp.json` at the project root is version-controlled and is the channel through which team configuration travels with the repository: whoever clones or pulls already has the server. The user-level file is personal and never shared.",
+    "option_rationales_es": {
+      "A": "`~/.claude.json` vive en el home del usuario, no en el repositorio; commitearlo no es el mecanismo previsto y sobrescribe configuración personal de cada máquina.",
+      "B": "Un script que reescribe el fichero personal de cada compañero automatiza un apaño: sigue sin haber configuración compartida ni versionada y se rompe en cuanto alguien no lo ejecuta.",
+      "D": "Pegar el fragmento a mano depende de que cada persona lo haga y lo mantenga; no hay fuente de verdad ni actualizaciones al cambiar el servidor."
+    },
+    "option_rationales_en": {
+      "A": "`~/.claude.json` lives in the user's home, not in the repository; committing it is not the intended mechanism and it overwrites each machine's personal configuration.",
+      "B": "A script that rewrites every colleague's personal file automates a workaround: there is still no shared, versioned configuration and it breaks as soon as someone skips the script.",
+      "D": "Pasting the snippet by hand depends on each person doing it and keeping it current; there is no source of truth and no updates when the server changes."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Si el requisito es \u201ctodo el equipo al clonar\u201d, la respuesta es `.mcp.json` versionado. Cualquier opción que distribuya el fragmento por fuera del repositorio es un bypass del canal compartido.",
+      "tip_en": "If the requirement is \u201cthe whole team on clone\u201d, the answer is a version-controlled `.mcp.json`. Any option that distributes the snippet outside the repository bypasses the shared channel."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.4",
+        "section": "The Scoping Hierarchy",
+        "quote": "The file is in the project repository root and is version-controlled. So every team member who clones or pulls the repository gets it."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.4 (Knowledge of)",
+        "quote": "MCP server scoping: project-level (.mcp.json) for shared team tooling vs user-level (~/.claude.json)\nfor personal/experimental servers"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.4-004",
+    "domain": 2,
+    "subdomain": "2.4",
+    "task_statement": "2.4 — Integrate MCP servers into Claude Code and agent workflows",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A team registers a semantic code-search MCP server whose tool is described in one line: `search_codebase: \"Searches code\"`. In session transcripts the agent answers \u201cwhere is retry logic implemented\u201d by calling Grep four or five times and never touches the MCP tool, even though the server is connected and its tool is listed.",
+    "question": "What is the most likely reason the agent picks Grep?",
+    "options": {
+      "A": "The MCP server needs to be re-registered after each session, since only servers present at session start are selectable.",
+      "B": "Grep is a built-in tool and built-ins always take precedence over MCP tools unless the MCP tool is forced with `tool_choice`.",
+      "C": "Semantic search needs an index build that has not run, so the tool is registered but returns no results.",
+      "D": "The one-line description gives the model far less context than Grep's detailed description, so the agent cannot see that the MCP tool is the better fit."
+    },
+    "correct": "D",
+    "why_correct_es": "El modelo elige herramienta leyendo descripciones. Una descripción de una línea frente a la de Grep, mucho más rica, deja al servidor MCP sin argumentos para competir; la solución es describir capacidades, salida y cuándo preferirlo, no forzar la llamada.",
+    "why_correct_en": "The model chooses tools by reading descriptions. A one-line description against Grep's much richer one leaves the MCP server with no grounds to compete; the fix is to describe capabilities, output and when to prefer it, not to force the call.",
+    "option_rationales_es": {
+      "A": "El servidor está conectado y su herramienta aparece en la sesión; no hay un paso de re-registro por sesión que explique el comportamiento.",
+      "B": "No hay una regla de precedencia de herramientas integradas; lo que inclina la balanza es la calidad de la descripción, y `tool_choice` forzado es un parche que impide al agente elegir.",
+      "C": "El escenario dice que la herramienta está listada y conectada; un índice ausente produciría resultados vacíos, no una preferencia sistemática por Grep."
+    },
+    "option_rationales_en": {
+      "A": "The server is connected and its tool appears in the session; there is no per-session re-registration step that would explain the behaviour.",
+      "B": "There is no precedence rule for built-in tools; what tilts the choice is description quality, and forced `tool_choice` is a patch that stops the agent from choosing.",
+      "C": "The scenario says the tool is listed and connected; a missing index would produce empty results, not a systematic preference for Grep."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Si el agente \u201cprefiere Grep\u201d pese a tener el servidor conectado, mira la descripción antes que el prompt o el `tool_choice`. La respuesta correcta amplía la descripción con capacidades y salida.",
+      "tip_en": "If the agent \u201cprefers Grep\u201d even though the server is connected, look at the description before the prompt or `tool_choice`. The correct answer expands the description with capabilities and output."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.4",
+        "section": "Detailed MCP Tool Descriptions",
+        "quote": "When an MCP tool has a sparse description, the agent may prefer the built-in tool even when the MCP tool is more capable."
+      },
+      {
+        "source_id": "lesson-2.4",
+        "section": "Detailed MCP Tool Descriptions",
+        "quote": "The detailed description gives the model enough context to prefer the MCP tool when it is more capable than the built-in alternative."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.4-005",
+    "domain": 2,
+    "subdomain": "2.4",
+    "task_statement": "2.4 — Integrate MCP servers into Claude Code and agent workflows",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A documentation MCP server exposes 30 resources covering the internal docs hierarchy and passes its own inspector tests. In Claude Code sessions the agent never mentions them and keeps calling a `list_docs` tool. An engineer concludes the resource registrations are malformed and plans to rebuild them as tools.",
+    "question": "What is actually happening with the resources?",
+    "options": {
+      "A": "The registration is fine: the server lists the resources but the host decides when to attach one, so the agent only sees them through `@server:resource` mentions or the listing tool.",
+      "B": "Resources are only reachable through a tool call, so the server must also expose a tool that returns each resource's contents.",
+      "C": "The resources are malformed because each one lacks a `mimeType`, which the client requires before it will list them.",
+      "D": "Resources must be declared in `.mcp.json` under a `resources` key so the client preloads them at session start."
+    },
+    "correct": "A",
+    "why_correct_es": "Los recursos son dirigidos por la aplicación: el servidor los publica y el cliente decide cuándo adjuntarlos al contexto. Que el agente no los mencione no es un fallo de registro, sino que nadie los ha adjuntado; en Claude Code eso ocurre con `@server:resource` o con la herramienta de listado.",
+    "why_correct_en": "Resources are application-driven: the server publishes them and the client decides when to attach one to the model's context. The agent not mentioning them is not a registration failure but the absence of an attach step; in Claude Code that happens via `@server:resource` or the resource-listing tool.",
+    "option_rationales_es": {
+      "B": "Convertir recursos en herramientas funciona pero borra la ventaja: vuelve a haber llamadas exploratorias y se pierde el catálogo que el host puede adjuntar directamente.",
+      "C": "El inspector del servidor ya valida los recursos; además el cliente no bloquea el listado por falta de `mimeType`, así que el diagnóstico no encaja con los hechos.",
+      "D": "`.mcp.json` solo registra servidores y transporte; no existe una clave `resources` que precargue contenido en el contexto."
+    },
+    "option_rationales_en": {
+      "B": "Turning resources into tools works but erases the benefit: exploratory calls come back and the catalogue that the host can attach directly is lost.",
+      "C": "The server's own inspector already validates the resources; besides, the client does not block listing for a missing `mimeType`, so the diagnosis does not fit the facts.",
+      "D": "`.mcp.json` only registers servers and transport; there is no `resources` key that preloads content into context."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Recursos que \u201cexisten pero no aparecen\u201d: el servidor los lista, el host los adjunta. La respuesta correcta describe ese reparto de responsabilidades, no un fallo de formato ni una clave inventada en `.mcp.json`.",
+      "tip_en": "Resources that \u201cexist but never show up\u201d: the server lists them, the host attaches them. The correct answer describes that split of responsibility, not a formatting defect or an invented key in `.mcp.json`."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.4",
+        "section": "MCP Resources",
+        "quote": "the MCP specification says resources are application-driven. The server lists them, but the client decides when to attach one to the model's context."
+      },
+      {
+        "source_id": "lesson-2.4",
+        "section": "MCP Resources",
+        "quote": "So the agent sees a resource only when the host, the application that contains the MCP client, shows it."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.4-006",
+    "domain": 2,
+    "subdomain": "2.4",
+    "task_statement": "2.4 — Integrate MCP servers into Claude Code and agent workflows",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "select_n": 2,
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An invoice-extraction agent has an MCP server over a billing warehouse. Transcripts show it spending six to eight calls per run on `list_tables` and then `describe_table` for each table, and two more calls hunting for the internal parser documentation. The team wants that discovery cost gone without changing how the agent acts on the data.",
+    "question": "Which two items should be exposed as MCP resources? (Select 2)",
+    "options": {
+      "A": "The warehouse schema: table names, column types and the relationships between them.",
+      "B": "The internal documentation hierarchy as a table of contents of the parser guides.",
+      "C": "The `extract_invoice` tool that parses one PDF and returns structured fields.",
+      "D": "A `create_adjustment` tool that posts a correction to the billing system.",
+      "E": "The full text of every invoice PDF in the archive, so the agent can read them without fetching."
+    },
+    "correct": ["A", "B"],
+    "why_correct_es": "Un recurso publica un catálogo de contenido y evita llamadas exploratorias: el esquema y el índice de documentación son exactamente eso, información sobre qué datos existen. Las herramientas siguen siendo el mecanismo para actuar sobre esos datos.",
+    "why_correct_en": "A resource publishes a content catalogue and removes exploratory calls: the schema and the documentation table of contents are exactly that, information about what data exists. Tools remain the mechanism for acting on that data.",
+    "option_rationales_es": {
+      "C": "Extraer campos de un PDF es una acción con efectos y resultados variables; eso es una herramienta, no un catálogo que se adjunta al contexto.",
+      "D": "Crear un ajuste de facturación modifica el sistema; convertirlo en recurso lo haría ilegible para el modelo y perdería su esquema de entrada.",
+      "E": "Volcar miles de documentos llena la ventana de contexto y no es un catálogo: un recurso describe qué hay disponible, no entrega el corpus entero."
+    },
+    "option_rationales_en": {
+      "C": "Extracting fields from a PDF is an action with side effects and variable results; that is a tool, not a catalogue to attach to context.",
+      "D": "Creating a billing adjustment mutates the system; turning it into a resource would make it unreadable to the model and lose its input schema.",
+      "E": "Dumping thousands of documents floods the context window and is not a catalogue: a resource describes what is available, it does not hand over the whole corpus."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "La prueba para distinguir: \u00bfesto informa de qu\u00e9 datos existen (recurso) o hace algo con ellos (herramienta)? Esquemas e \u00edndices son recursos; parsear y escribir son herramientas.",
+      "tip_en": "The test to tell them apart: does this tell the agent what data exists (resource) or does it do something with the data (tool)? Schemas and indexes are resources; parsing and writing are tools."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.4",
+        "section": "MCP Resources",
+        "quote": "The benefit is fewer wasted calls. Without resources, an agent might call `list_tables`, then `describe_table` for every table, to learn what data exists."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.4 (Knowledge of)",
+        "quote": "MCP resources as a mechanism for exposing content catalogs (e.g., issue summaries,\ndocumentation hierarchies, database schemas) to reduce exploratory tool calls"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.4-007",
+    "domain": 2,
+    "subdomain": "2.4",
+    "task_statement": "2.4 — Integrate MCP servers into Claude Code and agent workflows",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "Six months ago a developer committed `.mcp.json` with `\"headers\": {\"Authorization\": \"Bearer ghp_7Kd93mQz...\"}` so the GitHub server would work for everyone. The repository is private, the entry has worked ever since, and a new hire has just forked it for a contractor engagement.",
+    "question": "What is the correct remediation?",
+    "options": {
+      "A": "Replace the literal with `\"Authorization\": \"Bearer ${GITHUB_TOKEN}\"` and let each developer supply the token from their own environment.",
+      "B": "Keep the literal because the repository is private; only public repositories expose secrets in practice.",
+      "C": "Base64-encode the token inside the header value so the literal credential no longer appears in the file.",
+      "D": "Add `.mcp.json` to `.gitignore` and keep the current file only on developer machines."
+    },
+    "correct": "A",
+    "why_correct_es": "El fichero debe referenciar el nombre de la variable, nunca el valor. Con `${GITHUB_TOKEN}` la configuración sigue siendo compartida, cada persona autentica con su propio token y la rotación no obliga a tocar el fichero ni deja secretos en el historial.",
+    "why_correct_en": "The file must reference the variable name, never the value. With `${GITHUB_TOKEN}` the configuration stays shared, each person authenticates with their own token, and rotation needs no file change and leaves no secrets in history.",
+    "option_rationales_es": {
+      "B": "Un repositorio privado no es un almacén de secretos: el fork del contratista ya se ha llevado el token y su historial lo conserva aunque el fichero se borre después.",
+      "C": "Base64 es codificación, no cifrado: cualquiera que clone el repositorio lo decodifica en un segundo y el secreto sigue en el historial.",
+      "D": "Dejar de versionar el fichero elimina justo lo que el equipo necesita compartir y no revoca el token que ya está en el historial."
+    },
+    "option_rationales_en": {
+      "B": "A private repository is not a secret store: the contractor's fork has already taken the token and its history keeps it even if the file is deleted later.",
+      "C": "Base64 is encoding, not encryption: anyone who clones the repository decodes it in a second and the secret is still in history.",
+      "D": "Untracking the file removes exactly what the team needs to share and does not revoke the token already sitting in history."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "\u201cRepo privado\u201d, \u201cbase64\u201d y \u201c.gitignore\u201d son las tres evasivas cl\u00e1sicas. La respuesta correcta siempre es `${VAR}` m\u00e1s tokens locales; si el secreto ya se commite\u00f3, adem\u00e1s hay que rotarlo.",
+      "tip_en": "\u201cPrivate repo\u201d, \u201cbase64\u201d and \u201c.gitignore\u201d are the three classic evasions. The correct answer is always `${VAR}` plus local tokens; if the secret was already committed, it also has to be rotated."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.4",
+        "section": "Exam Traps",
+        "quote": "A private repository is not a secret store; every clone and fork carries the token in its history."
+      },
+      {
+        "source_id": "lesson-2.4",
+        "section": "Environment Variable Expansion",
+        "quote": "The file references variable names, not values. Each developer sets their own tokens locally, in a shell profile, a `.env` file or a secrets manager"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.4-008",
+    "domain": 2,
+    "subdomain": "2.4",
+    "task_statement": "2.4 — Integrate MCP servers into Claude Code and agent workflows",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support agent has one MCP server for the ticketing system and a second for the order database, both correctly registered in the project `.mcp.json`. A new engineer asks for the command that \u201cswitches the agent to the orders server\u201d, assuming only one server's tools can be active per session.",
+    "question": "What should you tell her?",
+    "options": {
+      "A": "Each session can use one MCP server; run `/mcp use orders` before the first order lookup of the day.",
+      "B": "Servers must be merged into a single process with one endpoint, because the client only negotiates one connection per project.",
+      "C": "No switch is needed: tools from every configured, reachable server are discovered at connection time and available at the same time.",
+      "D": "Only project-level servers load automatically; the orders server must be copied into `~/.claude.json` to be usable alongside."
+    },
+    "correct": "C",
+    "why_correct_es": "No existe un paso de activaci\u00f3n manual. Al conectar, se descubren las herramientas de todos los servidores configurados, de nivel proyecto y de nivel usuario, y quedan disponibles a la vez: si el servidor est\u00e1 configurado y es alcanzable, sus herramientas est\u00e1n en el kit del agente.",
+    "why_correct_en": "There is no manual activation step. At connection time the tools of every configured server, project-level and user-level, are discovered and available at the same time: if a server is configured and reachable, its tools are in the agent's toolkit.",
+    "option_rationales_es": {
+      "A": "No existe un comando de selecci\u00f3n de servidor por sesi\u00f3n; inventarlo deja al agente sin las herramientas del otro servidor y a\u00f1ade un paso que nadie ejecutar\u00e1.",
+      "B": "Fusionar servidores en un \u00fanico proceso a\u00f1ade acoplamiento y p\u00e9rdida de aislamiento sin resolver nada: el cliente admite varios servidores configurados simult\u00e1neamente.",
+      "D": "Ambos niveles se descubren por igual; duplicar la entrada en el fichero de usuario crea dos configuraciones del mismo servidor que se desincronizan."
+    },
+    "option_rationales_en": {
+      "A": "There is no per-session server-selection command; inventing one leaves the agent without the other server's tools and adds a step nobody will run.",
+      "B": "Merging servers into a single process adds coupling and loses isolation without solving anything: the client accepts several configured servers at once.",
+      "D": "Both levels are discovered alike; duplicating the entry in the user file creates two configurations of the same server that drift apart."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Si el escenario pregunta c\u00f3mo \u201cactivar\u201d o \u201ccambiar\u201d de servidor MCP, la premisa es falsa. La respuesta correcta dice que las herramientas de todos los servidores configurados conviven, sin paso de activaci\u00f3n.",
+      "tip_en": "If the scenario asks how to \u201cactivate\u201d or \u201cswitch\u201d MCP servers, the premise is false. The correct answer says the tools of every configured server coexist, with no activation step."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.4",
+        "section": "The Scoping Hierarchy",
+        "quote": "All tools from all configured servers, project and user level, are discovered at connection time and available simultaneously. There is no manual activation step."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.4 (Knowledge of)",
+        "quote": "That tools from all con\ufb01gured MCP servers are discovered at connection time and available\nsimultaneously to the agent"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.4-009",
+    "domain": 2,
+    "subdomain": "2.4",
+    "task_statement": "2.4 — Integrate MCP servers into Claude Code and agent workflows",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A CI job starts the coding agent with a container image that has no `GITHUB_TOKEN` exported. The `.mcp.json` entry for the GitHub server declares `\"GITHUB_TOKEN\": \"${GITHUB_TOKEN}\"` with no default. The job exits 0 and the agent quietly completes the review with local-file tools only; nobody notices the missing code review on the pull request.",
+    "question": "Which behaviour should the team plan for?",
+    "options": {
+      "A": "The container is misconfigured: an unset variable without a default must abort startup, so the exit code 0 proves the token was present.",
+      "B": "An unset variable makes Claude Code warn and continue loading the rest of the configuration, so the pipeline must assert the token is set before it starts the agent.",
+      "C": "The server entry should use `${GITHUB_TOKEN:-}` so an empty value is expanded and the server rejects the connection loudly.",
+      "D": "The entry should hardcode a service-account token in the image so the CI environment always has one available."
+    },
+    "correct": "B",
+    "why_correct_es": "Una variable sin valor y sin default es una advertencia, no un error fatal: Claude Code avisa y sigue cargando el resto, de modo que no se puede confiar en que la ausencia de token provoque un fallo visible. El pipeline tiene que comprobar expl\u00edcitamente que la variable est\u00e1 definida antes de arrancar.",
+    "why_correct_en": "A variable with no value and no default is a warning, not a fatal error: Claude Code warns and keeps loading the rest, so you cannot rely on a missing token producing a visible failure. The pipeline has to assert explicitly that the variable is defined before starting.",
+    "option_rationales_es": {
+      "A": "La premisa es falsa y por eso el job sale con 0: el cliente no aborta por una variable ausente, solo advierte y contin\u00faa con la configuraci\u00f3n restante.",
+      "C": "`${VAR:-}` expande a cadena vac\u00eda y desplaza el fallo al servidor remoto, donde se manifiesta como un error de autenticaci\u00f3n confuso en mitad de la ejecuci\u00f3n.",
+      "D": "Un token fijo en la imagen es un secreto m\u00e1s en el registro de contenedores, compartido por todos los jobs y sin rotaci\u00f3n posible sin reconstruir la imagen."
+    },
+    "option_rationales_en": {
+      "A": "The premise is false and that is why the job exits 0: the client does not abort on a missing variable, it only warns and carries on with the remaining configuration.",
+      "C": "`${VAR:-}` expands to an empty string and moves the failure to the remote server, where it surfaces as a confusing authentication error mid-run.",
+      "D": "A token baked into the image is one more secret in the container registry, shared by every job and impossible to rotate without rebuilding the image."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "No confundas \u201cfalla ruidosamente\u201d con \u201cdeber\u00eda fallar\u201d: el cliente avisa y sigue. La respuesta correcta a\u00f1ade una comprobaci\u00f3n expl\u00edcita de la variable en el arranque del pipeline.",
+      "tip_en": "Do not confuse \u201cfails loudly\u201d with \u201cshould fail\u201d: the client warns and continues. The correct answer adds an explicit check of the variable at pipeline startup."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.4",
+        "section": "Environment Variable Expansion",
+        "quote": "an unset variable with no default does not stop the rest of the configuration loading. Claude Code warns and continues, so do not rely on a missing token to cause a visible failure."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.4-010",
+    "domain": 2,
+    "subdomain": "2.4",
+    "task_statement": "2.4 — Integrate MCP servers into Claude Code and agent workflows",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A logistics company wants Jira inside its extraction-review workflow: read issues, comment, and transition status. An engineer volunteers to write an MCP server from scratch, estimating three weeks to cover issue search, comments and transitions before any other work starts.",
+    "question": "What is the correct first step?",
+    "options": {
+      "A": "Evaluate the maintained Jira MCP servers first and build a custom one only if a team-specific workflow they cannot express is actually required.",
+      "B": "Build the custom server, since an internal MCP server always fits the team's conventions better than a community one.",
+      "C": "Build the custom server but restrict it to read-only issue search, so the surface area stays small.",
+      "D": "Skip MCP and have the agent shell out to the Jira CLI with Bash, which avoids maintaining a server."
+    },
+    "correct": "A",
+    "why_correct_es": "Jira es una integraci\u00f3n est\u00e1ndar con servidores comunitarios mantenidos y probados: usarlos ahorra tiempo de desarrollo y mantenimiento. Un servidor propio solo se justifica por flujos espec\u00edficos del equipo que ninguno de esos servidores cubra.",
+    "why_correct_en": "Jira is a standard integration with maintained, tested community servers: using one saves development and maintenance effort. A custom server is only justified by team-specific workflows that none of those servers covers.",
+    "option_rationales_es": {
+      "B": "Es el anti-patr\u00f3n de construir por reflejo: tres semanas de desarrollo y un servidor que mantener para una integraci\u00f3n est\u00e1ndar que ya existe.",
+      "C": "Recortar el alcance no cambia el problema de fondo: se sigue construyendo a mano lo que ya est\u00e1 resuelto, y adem\u00e1s se pierden comment y transition, que el flujo necesita.",
+      "D": "Llamar a la CLI desde Bash esquiva el trabajo de configuraci\u00f3n a cambio de salida sin esquema, errores de autenticaci\u00f3n opacos y ninguna de las ventajas de descubrimiento de herramientas."
+    },
+    "option_rationales_en": {
+      "B": "This is build-by-reflex: three weeks of development and a server to maintain for a standard integration that already exists.",
+      "C": "Cutting the scope does not change the underlying problem: you still hand-build what is already solved, and you also lose comment and transition, which the workflow needs.",
+      "D": "Calling the CLI from Bash dodges configuration work in exchange for unschema'd output, opaque authentication errors and none of the tool-discovery benefits."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Ante una integraci\u00f3n est\u00e1ndar (Jira, GitHub, Slack, Linear, Notion), la respuesta correcta empieza por \u201cevaluar los servidores comunitarios\u201d. Construir solo si el enunciado describe necesidades propias del equipo.",
+      "tip_en": "For a standard integration (Jira, GitHub, Slack, Linear, Notion) the correct answer starts with \u201cevaluate the community servers\u201d. Build only if the prompt describes team-specific requirements."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.4",
+        "section": "Exam Traps",
+        "quote": "Community MCP servers exist for standard integrations and should be evaluated first. Custom builds are only justified for team-specific workflows that community servers cannot handle."
+      },
+      {
+        "source_id": "lesson-2.4",
+        "section": "In the exam",
+        "quote": "On build-vs-use questions, the exam consistently favours the pragmatic choice. \"Evaluate community servers first\" is always correct when a standard integration is involved."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

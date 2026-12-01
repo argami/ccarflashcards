@@ -1,0 +1,507 @@
+[
+  {
+    "id": "D4-4.5-001",
+    "domain": 4,
+    "subdomain": "4.5",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A platform team merges about 250 pull requests a day. Its pre-merge check posts a Claude review in roughly 40 seconds while the developer waits on the merge button, and a separate nightly job writes a technical-debt report that the team reads at 9 a.m. A cost memo proposes moving both onto the Message Batches API for the 50% saving.",
+    "question": "Which of the two workloads should be submitted as a batch?",
+    "options": {
+      "A": "Both, with a polling loop on the batch status and a fallback to a synchronous call if the batch has not ended after 30 minutes.",
+      "B": "Only the nightly technical-debt report; the pre-merge review stays on the synchronous Messages API.",
+      "C": "Both, because a batch usually returns in minutes and the 24-hour window is only a theoretical worst case.",
+      "D": "Neither, because batch results arrive out of order and every downstream consumer would have to sort them first."
+    },
+    "correct": "B",
+    "why_correct_es": "La regla que decide es la latencia: un batch no tiene SLA y puede tardar 24 horas, así que solo sirve para trabajo tolerante a latencia. El revisor pre-merge tiene a un desarrollador esperando delante del botón de merge y debe seguir en la API síncrona; el informe nocturno se lee por la mañana y puede pasar a batch.",
+    "why_correct_en": "The deciding rule is latency: a batch has no SLA and can take 24 hours, so it only fits latency-tolerant work. The pre-merge review has a developer waiting at the merge button and has to stay on the synchronous API; the overnight report is read in the morning and can move to batch.",
+    "option_rationales_es": {
+      "A": "Un fallback a los 30 minutos no crea un SLA: el desarrollador sigue esperando dentro de una cola de batch y, cuando el fallback dispara, ya se pagó la sumisión y se duplica el trabajo.",
+      "C": "Planificar con el caso mejor es el error clásico del subdominio: los resultados suelen llegar antes, pero no hay garantía y un día la revisión pre-merge llega por la tarde.",
+      "D": "El orden no es un problema porque cada resultado se empareja por `custom_id`; renunciar a batch en ambos casos paga el precio completo por trabajo que sí tolera latencia."
+    },
+    "option_rationales_en": {
+      "A": "A 30-minute fallback does not create an SLA: the developer still waits inside a batch queue, and when the fallback fires the submission is already paid for and the work is done twice.",
+      "C": "Planning on the best case is the classic mistake of this subdomain: results often arrive sooner, but there is no guarantee, and one day the pre-merge review lands in the afternoon.",
+      "D": "Order is not a problem because every result is matched by `custom_id`; giving up on batch for both workloads pays full price for work that does tolerate latency."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Cuando el enunciado dice \"pasemos todo a batch para ahorrar\", la respuesta correcta separa siempre: blocking → síncrono, tolerante a latencia → batch. Un fallback o un polling no convierten un batch en apto para blocking.",
+      "tip_en": "When the stem says \"let's move everything to batch to save\", the right answer always splits: blocking to synchronous, latency-tolerant to batch. A fallback or extra polling never makes a batch fit blocking work."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "The Matching Rule",
+        "quote": "Use the synchronous API for blocking workflows and the batch API for latency-tolerant ones. A batch has no latency guarantee and can take 24 hours."
+      },
+      {
+        "source_id": "lesson-4.5",
+        "section": "The Matching Rule",
+        "quote": "The telecoms team keeps its pre-merge check synchronous, because a developer is waiting."
+      }
+    ],
+    "difficulty": "core",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.5-002",
+    "domain": 4,
+    "subdomain": "4.5",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer-productivity team regenerates docstrings for 4,000 source files every night. The job is a `for` loop calling `client.messages.create` once per file, one at a time; it finishes around 07:40, after the 8 a.m. standup, at full per-token price. Nobody opens the output until the next morning.",
+    "question": "What is the right change to how this job calls the API?",
+    "options": {
+      "A": "Keep the loop and add `stream=True` to each call, so per-file latency drops enough to finish before standup.",
+      "B": "Keep the loop and add a `cache_control` breakpoint on the system prompt, which halves the cost of each call.",
+      "C": "Keep the loop but run it on a larger worker, since the bottleneck is the machine rather than the API.",
+      "D": "Submit the 4,000 files in one `messages.batches.create` request with a unique `custom_id` per file, and read the results in the morning."
+    },
+    "correct": "D",
+    "why_correct_es": "Es el caso de manual: muchos requests, nadie esperando y resultados que se consumen al día siguiente. Una sola sumisión a la Message Batches API los procesa a mitad de precio dentro de la ventana de 24 horas, sin que el código tenga que orquestar la cola.",
+    "why_correct_en": "This is the textbook case: many requests, nobody waiting, results consumed the next day. A single Message Batches API submission processes them at half price inside the 24-hour window, with no queue orchestration in the application code.",
+    "option_rationales_es": {
+      "A": "El streaming reduce el tiempo hasta el primer token de cada llamada, no el número de viajes ni el precio: el bucle sigue siendo serial y sigue pagando tarifa completa.",
+      "B": "El prompt caching abarata la parte de entrada que se repite, pero no es el descuento del 50% del batch y deja intacto el problema de las 4.000 llamadas en serie.",
+      "C": "Una máquina mayor no elimina el coste por request ni la serialización: el cuello de botella son las idas y vueltas a la API, no la CPU del worker."
+    },
+    "option_rationales_en": {
+      "A": "Streaming cuts time-to-first-token per call, not the number of round trips or the price: the loop stays serial and still pays full rate.",
+      "B": "Prompt caching makes the repeated input portion cheaper, but it is not the batch 50% discount and leaves the 4,000 serial calls untouched.",
+      "C": "A bigger machine removes neither the per-request cost nor the serialisation: the bottleneck is the round trips to the API, not the worker's CPU."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si ves un `for` que llama a la API una vez por documento y nadie espera el resultado, la respuesta es la sumisión única a batch con `custom_id` por ítem. Optimizar el bucle es quedarse dentro del anti-patrón.",
+      "tip_en": "If you see a `for` loop calling the API once per document with nobody waiting on the result, the answer is a single batch submission with one `custom_id` per item. Optimising the loop keeps you inside the anti-pattern."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "What You Need to Know",
+        "quote": "The Message Batches API takes many requests in one submission and returns the results later. It is a cost optimisation tool with hard constraints."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 4 — Task Statement 4.5 (Knowledge of)",
+        "quote": "The Message Batches API: 50% cost savings, up to 24-hour processing window, no guaranteed latency SLA"
+      }
+    ],
+    "difficulty": "core",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.5-003",
+    "domain": 4,
+    "subdomain": "4.5",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A contract-analytics team promises every uploaded customer contract an extraction result within 30 hours. Batches are submitted by a fixed six-hour cron and the plan assumes the 24-hour maximum processing window. Contracts that land just after a cron tick miss the promised deadline about once a week.",
+    "question": "Which submission cadence satisfies the 30-hour promise?",
+    "options": {
+      "A": "Every 2 hours, because a shorter cadence also shortens the 24-hour processing window.",
+      "B": "Every 6 hours, with a priority flag on the batch so it finishes inside 12 hours.",
+      "C": "Every 4 hours, which keeps a batch always running inside the 6-hour buffer the 24-hour window leaves.",
+      "D": "Every 12 hours with larger batches, so fewer submissions cut the queueing overhead."
+    },
+    "correct": "C",
+    "why_correct_es": "El cálculo se hace hacia atrás: 30 horas de SLA menos 24 de ventana máxima dejan 6 horas de margen. Con envíos cada 4 horas siempre hay un batch en marcha y un documento que llega justo después de un tick nunca consume todo el margen; cada 6 horas se gastan las 30 completas.",
+    "why_correct_en": "The arithmetic runs backwards: a 30-hour SLA minus the 24-hour maximum window leaves 6 hours of buffer. Submitting every 4 hours keeps a batch always running and a document that arrives just after a tick never burns the whole margin; every 6 hours consumes all 30.",
+    "option_rationales_es": {
+      "A": "La cadencia de envío no toca la ventana de proceso: los 24 horas son un máximo del servicio, no algo que acorte un cron más frecuente.",
+      "B": "No existe un flag de prioridad que garantice 12 horas; el batch no tiene SLA y diseñar sobre esa suposición repite el error de planificar por el caso mejor.",
+      "D": "Doce horas de espera más 24 de proceso son 36, por encima del SLA: reducir el número de envíos empeora justo la latencia que hay que garantizar."
+    },
+    "option_rationales_en": {
+      "A": "Submission cadence does not touch the processing window: the 24 hours are a service maximum, not something a denser cron shortens.",
+      "B": "No priority flag guarantees 12 hours; the batch has no SLA, and designing on that assumption repeats the best-case planning error.",
+      "D": "Twelve hours of waiting plus 24 of processing is 36, past the SLA: fewer submissions make exactly the latency you must guarantee worse."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "SLA y ventana de 24 horas siempre se restan: margen = SLA − 24. Si el margen es 6, el cron debe ser más corto que 6 (4 horas); un cron de 6 consume el margen entero y uno de 12 se pasa.",
+      "tip_en": "SLA and the 24-hour window always subtract: buffer = SLA − 24. If the buffer is 6, the cron must be shorter than 6 (4 hours); a 6-hour cron spends the whole buffer and a 12-hour one overruns."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "SLA Calculation",
+        "quote": "30 hours total SLA minus the 24-hour worst case = 6 hours of buffer for collecting requests, validating inputs, or absorbing operational delays"
+      },
+      {
+        "source_id": "lesson-4.5",
+        "section": "SLA Calculation",
+        "quote": "Submit batches every **4 hours** within that buffer window, so that a new batch is always running"
+      }
+    ],
+    "difficulty": "core",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.5-004",
+    "domain": 4,
+    "subdomain": "4.5",
+    "item_type": "multi",
+    "select_n": 2,
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agentic tool enriches 9,000 support tickets overnight. Each ticket needs a `lookup_account` call — a client tool the team's own code executes — and its result feeds the summary. The team submits the whole agentic loop as batch items with the tool declared in `params`. Every item comes back ending at `tool_use`, the retry job resubmits the identical requests, and the enrichment never completes.",
+    "question": "Which two changes let the job finish overnight? (Select 2)",
+    "options": {
+      "A": "Resolve `lookup_account` before submission and put the account data into each item's prompt, so the batch request needs no tools.",
+      "B": "Declare `lookup_account` in `params` and continue each item from `stop_reason: \"tool_use\"` inside the same batch request once the batch is retrieved.",
+      "C": "Run the tickets that need the tool through the synchronous API and batch only the tool-free summarisation step that follows.",
+      "D": "Resubmit the failing items with the same `custom_id` and a higher `max_tokens`, so the model has room to finish the tool call.",
+      "E": "Set `tool_choice` to force the lookup inside the batch item, then run the returned arguments afterwards from the results file."
+    },
+    "correct": [
+      "A",
+      "C"
+    ],
+    "why_correct_es": "Un item de batch no puede ejecutar una herramienta de tu código y continuar con su resultado: la petición termina en `tool_use`. Las dos salidas válidas son sacar ese paso fuera del batch, resolviéndolo antes de la sumisión (A) o ejecutándolo de forma síncrona y enviando a batch solo la parte sin herramientas (C).",
+    "why_correct_en": "A batch item cannot run a tool your own code executes and then continue from its result: the request ends at `tool_use`. The two valid exits take that step outside the batch — resolving it before submission (A) or running it synchronously and batching only the tool-free part (C).",
+    "option_rationales_es": {
+      "B": "Declarar la herramienta no la ejecuta: el item vuelve a terminar en `tool_use` y reenviarlo igual reproduce el bucle que ya estáis viendo.",
+      "D": "`max_tokens` no cambia por qué termina la petición; el corte no es de espacio sino de que el batch no continúa tras una llamada a herramienta del cliente.",
+      "E": "Forzar la llamada solo hace que el modelo devuelva los argumentos: sigue sin haber ejecución ni turno de continuación dentro del item, así que el trabajo queda a medias."
+    },
+    "option_rationales_en": {
+      "B": "Declaring the tool does not execute it: the item still ends at `tool_use`, and resending it unchanged reproduces the loop you are already seeing.",
+      "D": "`max_tokens` does not change why the request stops; the cut is not about space but about the batch not continuing after a client tool call.",
+      "E": "Forcing the call only makes the model return the arguments: execution and the continuation turn still do not happen inside the item, so the work stays half done."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Herramienta definida en `params` no es herramienta ejecutada: si el paso lo corre tu código, ese paso va síncrono o se resuelve antes de enviar. Cualquier opción que prometa continuar el turno dentro del mismo item es distractor.",
+      "tip_en": "A tool declared in `params` is not a tool executed: if your own code runs the step, that step goes synchronous or is resolved before submission. Any option promising to continue the turn inside the same item is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "Multi-Turn Tool Calling Limitation",
+        "quote": "A workflow that needs to execute a tool during processing must use the synchronous API for that step. If the telecoms team's overnight job queried its issue tracker in the middle of a file, that step would run synchronously."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 4 — Task Statement 4.5 (Knowledge of)",
+        "quote": "The batch API does not support multi-turn tool calling within a single request (cannot execute tools mid-request and return results)"
+      }
+    ],
+    "difficulty": "hard",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.5-005",
+    "domain": 4,
+    "subdomain": "4.5",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research pipeline submits 5,000 paper summaries every evening. One night 300 results come back with `result.type == \"expired\"`. The loader logs `batch ended`, stores the 4,700 successes and marks the run complete; the weekly literature digest silently misses 300 papers.",
+    "question": "How should an `expired` result be handled?",
+    "options": {
+      "A": "As a failure: collect those `custom_id` values and resubmit only them, because an overrun batch is work to redo rather than work that is done.",
+      "B": "As a success with empty content, because the batch did finish processing and `expired` only reports a scheduling overrun.",
+      "C": "As a reason to extend the window, since those requests are still queued server-side and will arrive on a later poll.",
+      "D": "As a failure of the whole run: discard the batch and resubmit all 5,000 requests so the digest stays internally consistent."
+    },
+    "correct": "A",
+    "why_correct_es": "`expired` es el estado que devuelve un batch que no terminó dentro de las 24 horas: ese item no produjo resultado y hay que tratarlo como fallo, no como éxito vacío. Como cada request lleva su `custom_id`, se reenvían solo esos 300 y no se paga otra vez por los 4.700 que sí acabaron.",
+    "why_correct_en": "`expired` is what a batch returns when it did not finish inside the 24 hours: that item produced no result and must be treated as a failure, not as an empty success. Because every request carries its `custom_id`, only those 300 are resubmitted and the 4,700 that did finish are not paid for twice.",
+    "option_rationales_es": {
+      "B": "Convertir un expirado en éxito vacío es la forma más silenciosa de perder trabajo: el pipeline cree que el paper no tenía nada que resumir y nadie vuelve a pedirlo.",
+      "C": "No hay ventana que extender: al cumplirse las 24 horas el item se cierra como `expired` y no llega en ningún poll posterior.",
+      "D": "Reenviar los 5.000 paga de nuevo 4.700 documentos ya procesados y multiplica el coste por un fallo que afecta al 6% del lote."
+    },
+    "option_rationales_en": {
+      "B": "Turning an expired item into an empty success is the quietest way to lose work: the pipeline believes the paper had nothing to summarise and nobody asks for it again.",
+      "C": "There is no window to extend: once the 24 hours pass the item closes as `expired` and never arrives on a later poll.",
+      "D": "Resubmitting all 5,000 pays again for 4,700 documents already processed and multiplies the cost of a failure that hit 6% of the batch."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "`expired` viaja junto a `errored` en el mismo filtro de fallos. Si una opción lo trata como éxito o como motivo para reenviar todo el lote, es distractor; la correcta reenvía solo esos `custom_id`.",
+      "tip_en": "`expired` belongs in the same failure filter as `errored`. If an option treats it as success or as a reason to resend the whole batch, it is a distractor; the right one resubmits only those `custom_id` values."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "SLA Calculation",
+        "quote": "A batch that does not finish inside that window returns as`expired`. Plan the schedule for that worst case, and treat an expired batch as work to resubmit."
+      },
+      {
+        "source_id": "lesson-4.5",
+        "section": "SLA Calculation",
+        "quote": "Plan batch schedules for the full 24 hours. The 24 hours is a maximum window, not a delivery guarantee."
+      }
+    ],
+    "difficulty": "hard",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.5-006",
+    "domain": 4,
+    "subdomain": "4.5",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An invoice-extraction job reads results with `for await (const result of client.messages.batches.results(id))` and throws on the first `result.result.type === \"errored\"`. Last night that happened at item 41 of 4,200: the process died, the run was reported as failed, and the operator resubmitted the entire batch at full price.",
+    "question": "What should the results loop do instead?",
+    "options": {
+      "A": "Retry each errored item immediately inside the loop, so the run stays alive at the cost of a few extra synchronous calls.",
+      "B": "Record the item's `custom_id` and keep iterating, then resubmit only those ids with targeted modifications once the loop has drained.",
+      "C": "Process errored items last and abort only when more than 5% of the batch failed, so a small failure rate cannot stop the run.",
+      "D": "Raise `max_tokens` for the whole batch, since a single errored item usually means the model ran out of output space."
+    },
+    "correct": "B",
+    "why_correct_es": "El fallo es por item: 4.159 documentos se extrajeron bien y uno solo no puede invalidar el lote. El handler correcto apunta el `custom_id` de los fallidos, sigue drenando el resto y después reenvía solo esos, con la modificación que corresponda (trocear el documento que se pasó del límite de contexto).",
+    "why_correct_en": "The failure is per item: 4,159 documents extracted fine and one of them cannot invalidate the batch. The correct handler records the `custom_id` of the failures, keeps draining the rest, and then resubmits only those with the relevant modification (chunking the document that exceeded the context limit).",
+    "option_rationales_es": {
+      "A": "Reintentar dentro del bucle mezcla modos y no arregla la causa: un documento demasiado grande vuelve a fallar igual en síncrono y además bloquea el drenaje de los 4.159 restantes.",
+      "C": "Un umbral del 5% sigue tirando trabajo bueno y esconde fallos sistemáticos; además ordenar no cambia que el proceso muere en el primer error.",
+      "D": "Subir `max_tokens` a todo el lote paga más por cada documento sano y no toca los fallos estructurales, que son de tamaño de entrada o de formato."
+    },
+    "option_rationales_en": {
+      "A": "Retrying inside the loop mixes modes and does not fix the cause: an oversized document fails the same way synchronously and also blocks draining the other 4,159.",
+      "C": "A 5% threshold still throws away good work and hides systematic failures; sorting also does not change the fact that the process dies on the first error.",
+      "D": "Raising `max_tokens` for the whole batch pays more for every healthy document and does not touch structural failures, which come from input size or format."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Un `throw` dentro del bucle de resultados convierte un fallo de un ítem en un fallo de ejecución completa. La respuesta correcta acumula `custom_id` fallidos, termina el drenaje y reenvía solo esos.",
+      "tip_en": "A `throw` inside the results loop turns one item's failure into a whole-run failure. The correct answer accumulates failed `custom_id` values, finishes draining, and resubmits only those."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "Batch Failure Handling",
+        "quote": "The handler below retries only failed and expired results. The results arrive as JSONL, a format with one JSON object on each line."
+      },
+      {
+        "source_id": "lesson-4.5",
+        "section": "Batch Failure Handling",
+        "quote": "**2. Resubmit only failures with modifications.** If you resubmit the entire batch, you pay again for documents that already succeeded."
+      }
+    ],
+    "difficulty": "core",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.5-007",
+    "domain": 4,
+    "subdomain": "4.5",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support-analytics job submits 8,000 ticket transcripts as a batch and polls until `processing_status == \"ended\"`. Results are written to a local JSONL file only after the poll finishes. The worker is preempted 30 minutes into the read, and the on-call rerun resubmits all 8,000 items and pays for them a second time.",
+    "question": "Which change makes a mid-run crash cheap to recover from?",
+    "options": {
+      "A": "Poll more often and shorten the gap between result reads, so the window in which a crash can lose progress gets smaller.",
+      "B": "Store the number of results already processed and restart the read at that offset, continuing where the crash happened.",
+      "C": "Append each result to durable storage as it streams in, keyed by `custom_id`, and on restart resubmit only ids still missing.",
+      "D": "Raise the poll timeout so the worker waits out the full 24-hour window before it touches any results."
+    },
+    "correct": "C",
+    "why_correct_es": "Lo que falta es un checkpoint: el progreso vive en memoria y en un fichero que solo se escribe al final, así que un corte borra el estado y el rerun no sabe qué estaba hecho. Persistir cada resultado por `custom_id` conforme llega deja un estado reanudable y reduce el reenvío a los ids que aún faltan.",
+    "why_correct_en": "What is missing is a checkpoint: progress lives in memory and in a file written only at the end, so a preemption erases the state and the rerun cannot tell what was done. Persisting each result by `custom_id` as it streams in leaves a resumable state and cuts the resubmission to the ids still missing.",
+    "option_rationales_es": {
+      "A": "Leer más a menudo estrecha la ventana pero no la cierra: mientras nada se escriba de forma durable, cualquier corte en el momento equivocado vuelve a costar el lote entero.",
+      "B": "Un contador no es el dato: las filas nunca se guardaron, la iteración JSONL no es direccionable por offset y el rerun reenviaría igual lo que cree no haber leído.",
+      "D": "Esperar más tiempo no protege nada; el corte ocurre durante la lectura, no durante el polling, y el resultado se pierde igual."
+    },
+    "option_rationales_en": {
+      "A": "Reading more often narrows the window but does not close it: while nothing is written durably, a crash at the wrong moment still costs the whole batch.",
+      "B": "A counter is not the data: the rows were never stored, JSONL iteration is not addressable by offset, and the rerun would resubmit what it believes it has not read.",
+      "D": "Waiting longer protects nothing; the crash happens during the read, not during polling, and the results are lost all the same."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el progreso solo existe en memoria o en un fichero que se escribe al final, no hay punto de reanudación. La respuesta correcta escribe cada resultado de forma durable y clave `custom_id`.",
+      "tip_en": "If progress exists only in memory or in a file written at the end, there is no resume point. The correct answer writes each result durably, keyed by `custom_id`."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "Batch Failure Handling",
+        "quote": "The handler below retries only failed and expired results. The results arrive as JSONL, a format with one JSON object on each line."
+      },
+      {
+        "source_id": "lesson-4.5",
+        "section": "Batch Failure Handling",
+        "quote": "**2. Resubmit only failures with modifications.** If you resubmit the entire batch, you pay again for documents that already succeeded."
+      }
+    ],
+    "difficulty": "hard",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.5-008",
+    "domain": 4,
+    "subdomain": "4.5",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A ticket-summarisation service builds a list of prompts in ticket order, submits them as one batch, then writes `summaries[i]` back onto `tickets[i]` by position. The batch contained 12 errored items, and from item 40 onward every summary is attached to the wrong ticket; agents quote other customers' issues in replies.",
+    "question": "What is the defect in how results are mapped back to tickets?",
+    "options": {
+      "A": "Results are matched by position rather than by the `custom_id` assigned at submission, so any failed item shifts every later index.",
+      "B": "The batch should have been submitted one ticket at a time, so that each response maps to exactly one request.",
+      "C": "The results should have been sorted by `custom_id` before the positional write-back, which restores the original submission order.",
+      "D": "The summaries should have been written in the same transaction that created the batch, so a partial result set could never be read."
+    },
+    "correct": "A",
+    "why_correct_es": "El batch devuelve resultados por `custom_id`, no por la posición en la que se enviaron, y los ítems fallidos no ocupan hueco. Indexar por posición mezcla clientes en cuanto falta uno; la escritura tiene que ir contra el id que se generó al construir la petición.",
+    "why_correct_en": "The batch returns results by `custom_id`, not by the position they were submitted in, and failed items leave no slot behind. Indexing by position mixes customers up as soon as one is missing; the write-back has to target the id generated when the request was built.",
+    "option_rationales_es": {
+      "B": "Un ticket por sumisión renuncia a la API de batch y sigue sin ofrecer una clave estable: el problema es la correlación, no el tamaño del lote.",
+      "C": "Ordenar no rellena los huecos de los 12 fallidos, y el orden lexicográfico de los `custom_id` no es el orden de envío salvo que se haya construido así.",
+      "D": "Una transacción no dice qué resumen pertenece a qué ticket; el emparejamiento erróneo ya está hecho antes de escribir."
+    },
+    "option_rationales_en": {
+      "B": "One ticket per submission gives up the batch API and still offers no stable key: the problem is correlation, not batch size.",
+      "C": "Sorting does not fill the gaps left by the 12 failures, and the lexicographic order of `custom_id` values is not submission order unless it was built that way.",
+      "D": "A transaction does not say which summary belongs to which ticket; the wrong pairing is already made before the write."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "`zip(resultados, entradas)` sobre un batch es siempre sospechoso: el resultado trae `custom_id` precisamente para no depender del orden. Si la opción correcta menciona unir por `custom_id`, es esa.",
+      "tip_en": "`zip(results, inputs)` over a batch is always suspect: each result carries `custom_id` precisely so you do not depend on order. If the right option mentions joining on `custom_id`, that is the one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "Message Batches API: The Facts",
+        "quote": "each request in a batch gets a unique identifier used to match it with its response"
+      }
+    ],
+    "difficulty": "hard",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.5-009",
+    "domain": 4,
+    "subdomain": "4.5",
+    "item_type": "multi",
+    "select_n": 2,
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research team batches 20,000 PDFs for structured extraction. The first submission succeeds on 61% of documents. The 7,800 failures are resubmitted unchanged, roughly half of them fail again, and after three full-cost rounds the team is at 80% and over budget.",
+    "question": "Which two changes break this cycle? (Select 2)",
+    "options": {
+      "A": "Raise `max_tokens` on every request in the batch, so documents truncated on output have room to finish.",
+      "B": "Test and iterate the extraction prompt on a 5-10 document sample covering the format variety, then submit the full batch with the refined prompt.",
+      "C": "Split the 20,000 into twenty batches of 1,000 submitted in sequence, so each round is cheaper to lose.",
+      "D": "Resubmit only the failed `custom_id` values, with targeted modifications such as chunking documents that exceeded the context limit.",
+      "E": "Run a second full pass over all 20,000 documents with a different prompt and keep whichever extraction looks better."
+    },
+    "correct": [
+      "B",
+      "D"
+    ],
+    "why_correct_es": "La tasa de éxito en primera pasada es un problema de prompt y el reintento es un problema por documento. Refinar sobre una muestra representativa sube el porcentaje que acierta a la primera, y reenviar solo los `custom_id` fallidos con la modificación adecuada evita pagar tres veces por el mismo lote.",
+    "why_correct_en": "First-pass success is a prompt problem and retrying is a per-document problem. Refining on a representative sample lifts the share that succeeds first time, and resubmitting only the failed `custom_id` values with the right modification avoids paying three times for the same batch.",
+    "option_rationales_es": {
+      "A": "Un aumento general de `max_tokens` paga más por cada documento sano y no toca los fallos de formato o de tamaño de entrada, que son la mayoría aquí.",
+      "C": "Lotes más pequeños no cambian la probabilidad de que un documento salga bien; solo añaden rondas y latencia a un problema que es de calidad del prompt.",
+      "E": "Una segunda pasada completa vuelve a pagar 20.000 documentos para corregir un defecto que se arregla en la muestra, y duplica el coste del lote entero."
+    },
+    "option_rationales_en": {
+      "A": "A blanket `max_tokens` increase pays more for every healthy document and does not touch the format or input-size failures, which are most of them here.",
+      "C": "Smaller batches do not change the odds that a document succeeds; they only add rounds and latency to what is a prompt-quality problem.",
+      "E": "A second full pass pays for 20,000 documents again to fix a defect that the sample set fixes, and doubles the cost of the whole batch."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Antes de subir volumen, se refina el prompt sobre 5-10 documentos representativos; después, se reenvía solo lo fallido con cambios dirigidos. Reenviar el lote completo o subir `max_tokens` a todo es el anti-patrón del coste.",
+      "tip_en": "Before scaling volume you refine the prompt on 5-10 representative documents; afterwards you resubmit only the failures with targeted changes. Resending the whole batch or raising `max_tokens` everywhere is the cost anti-pattern."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "Prompt Optimisation Before Batch Submission",
+        "quote": "The most cost-effective batch strategy is to refine prompts before submitting large volumes. The telecoms team's sample would cover each type of customer contract."
+      },
+      {
+        "source_id": "lesson-4.5",
+        "section": "Prompt Optimisation Before Batch Submission",
+        "quote": "A 90% first-pass success rate on 1,000 documents means only 100 retries. A 60% rate means 400 retries."
+      }
+    ],
+    "difficulty": "core",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.5-010",
+    "domain": 4,
+    "subdomain": "4.5",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A backfill re-scores 120,000 historical conversations. The script runs `asyncio.gather` over all 120,000 `messages.create` coroutines at once. The account's rate limit is hit within seconds, `429 rate_limit_error` returns in waves, each coroutine retries in a tight loop, and after nine hours 31% of records are still unprocessed. The analytics team reads the scores the following morning.",
+    "question": "Which change fits this workload?",
+    "options": {
+      "A": "Push concurrency higher and add jitter, because the 429s are a throughput signal that more parallel calls will clear.",
+      "B": "Keep the fan-out but wrap each call in exponential backoff with a 60-second cap, so the 429 waves resolve themselves.",
+      "C": "Cap concurrency at eight workers and drain the records from a queue, which keeps the run under the rate limit.",
+      "D": "Submit the records as one `messages.batches.create` request with a `custom_id` per conversation and consume the results next morning."
+    },
+    "correct": "D",
+    "why_correct_es": "Nadie espera el resultado hasta el día siguiente y hay muchos requests: es exactamente el trabajo que la API de batch absorbe en una sola sumisión, a mitad de precio y dentro de la ventana de 24 horas. Así desaparece el problema de fondo, que es un cliente intentando adivinar el ritmo que la cuota compartida permite.",
+    "why_correct_en": "Nobody needs the results until the next morning and there are many requests: this is exactly the work the batch API absorbs in one submission, at half price and inside the 24-hour window. That removes the underlying problem, which is a client trying to guess the pace a shared quota allows.",
+    "option_rationales_es": {
+      "A": "Más concurrencia empeora el 429: la cuota es compartida y no es una señal de que falte paralelismo, así que el reintento se convierte en una tormenta de llamadas rechazadas.",
+      "B": "El backoff hace que el run sobreviva, pero mantiene 120.000 llamadas síncronas compitiendo por la misma cuota y sigue pagando tarifa completa por trabajo que tiene 24 horas de margen.",
+      "C": "Ocho workers respetan el límite, sí, pero alargan el run y siguen a precio completo; además el paralelismo elegido a ojo vuelve a fallar cuando cambie la cuota."
+    },
+    "option_rationales_en": {
+      "A": "More concurrency makes the 429s worse: the quota is shared and is not a hint that parallelism is missing, so the retry turns into a storm of rejected calls.",
+      "B": "Backoff keeps the run alive, but it still has 120,000 synchronous calls competing for the same quota and still pays full price for work with 24 hours of headroom.",
+      "C": "Eight workers do respect the limit, but they stretch the run and stay at full price; on top of that, a guessed parallelism breaks again whenever the quota changes."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el síntoma son 429 en cascada y el trabajo se lee al día siguiente, la respuesta no es más paralelismo ni más backoff: es cambiar de API. Blocking → síncrono; tolerante a latencia → batch.",
+      "tip_en": "If the symptom is cascading 429s and the work is read the next day, the answer is neither more parallelism nor more backoff: it is a different API. Blocking goes synchronous; latency-tolerant goes batch."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "Key Concept",
+        "quote": "Batch only latency-tolerant work. Keep blocking work synchronous. Refine prompts on a sample set first."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 4 — Task Statement 4.5 (Knowledge of)",
+        "quote": "The Message Batches API: 50% cost savings, up to 24-hour processing window, no guaranteed latency SLA"
+      }
+    ],
+    "difficulty": "hard",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "origin": "generated"
+  }
+]

@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D5-5.2-001",
+    "domain": 5,
+    "subdomain": "5.2",
+    "task_statement": "5.2 — Design effective escalation and ambiguity resolution patterns",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A home-goods retailer's support agent answers a message asking it to match a competitor's 20% discount on a coffee machine. The written policy only covers adjusting the retailer's own listed prices and says nothing about competitors. The agent replies that it has applied a 15% courtesy discount \"under the price-match policy\" and closes the ticket.",
+    "question": "What should the agent have done with this request?",
+    "options": {
+      "A": "Decline it as a policy violation, because a discount that the written rules do not authorise is not the agent's to grant.",
+      "B": "Escalate it as a policy gap, because the policy is silent on competitor pricing and a person decides whether to make an exception.",
+      "C": "Escalate it only if the customer's next message turns negative, so calm goodwill requests still close without a hand-off.",
+      "D": "Answer it directly by extending the closest documented rule to this case, and disclose in the reply that the discount is discretionary."
+    },
+    "correct": "B",
+    "why_correct_es": "La petición cae en un vacío: la política no dice nada sobre precios de la competencia, y un vacío no es una violación con respuesta documentada. El agente no puede crear política durante la conversación, así que la excepción la decide una persona; inventar un descuento amparado en una política que no lo contempla es justo lo que la escalación existe para evitar.",
+    "why_correct_en": "The request falls in a gap: the policy says nothing about competitor pricing, and a gap is not a violation with a documented answer. The agent cannot make policy during the conversation, so a person decides the exception; inventing a discount under a policy that never mentions it is exactly what escalation exists to prevent.",
+    "option_rationales_es": {
+      "A": "Tratar el vacío como violación también se salta la regla: una violación sí tiene respuesta documentada, como un reembolso fuera de plazo, pero aquí la política calla y la decisión corresponde a una persona.",
+      "C": "Condicionar la escalación al tono introduce un disparador por sentimiento, que no correlaciona con la complejidad: el vacío de política existe igual con un cliente tranquilo.",
+      "D": "Extender por analogía la regla más parecida es fabricar política dentro de la respuesta; el agente no tiene autoridad para conceder la excepción ni para etiquetarla como discrecional."
+    },
+    "option_rationales_en": {
+      "A": "Treating the gap as a violation also bypasses the rule: a violation does have a documented answer, such as a refund outside the window, but here the policy is silent and a person owns the decision.",
+      "C": "Making escalation depend on tone introduces a sentiment trigger, which does not correlate with case complexity: the policy gap exists just the same with a calm customer.",
+      "D": "Extending the closest rule by analogy is making policy inside the reply; the agent has no authority to grant the exception or to label it discretionary."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el agente \"aplica\" una política que no existe y la redacta en la respuesta, está improvisando gobernanza donde hacía falta un hand-off. Vacío de política significa persona, no analogía ni descuento de cortesía.",
+      "tip_en": "If the agent \"applies\" a policy that does not exist and writes it into the reply, it is improvising governance where a hand-off was needed. A policy gap means a person, not an analogy and not a courtesy discount."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.2",
+        "section": "Policy exceptions and gaps",
+        "quote": "A gap differs from a violation. A violation has a documented answer: the answer to a refund request outside the return window is \"no\". A gap means the policy is silent on the situation."
+      },
+      {
+        "source_id": "lesson-5.2",
+        "section": "Policy exceptions and gaps",
+        "quote": "Gaps require escalation. Violations do not. The retailer's agent declines an out-of-window refund itself and escalates the price match."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.2-002",
+    "domain": 5,
+    "subdomain": "5.2",
+    "task_statement": "5.2 — Design effective escalation and ambiguity resolution patterns",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A subscription-support agent hands a chat to a human as soon as a sentiment model scores the latest message below -0.4. Last month it transferred 62% of contacts and the queue reached eight hours, while the calm, polite requests for contract exceptions stayed with the agent and failed on two consecutive turns.",
+    "question": "Which change corrects the routing?",
+    "options": {
+      "A": "Lower the threshold to -0.8 so that only unmistakably angry customers reach staff.",
+      "B": "Have the agent rate its own confidence from 1 to 10 and escalate whenever that score is below 7.",
+      "C": "Escalate when sentiment and confidence both fire, and keep the chat when the two signals disagree.",
+      "D": "Drop the sentiment score and route on explicit escalation criteria in the system prompt, with few-shot examples of escalate versus resolve."
+    },
+    "correct": "D",
+    "why_correct_es": "El enfado mide estado emocional, no dificultad del caso: el cliente furioso por una entrega tardía se resuelve con una disculpa y un reenvío, y la excepción de contrato pedida con calma necesita criterio humano. La calibración se arregla con criterios explícitos y ejemplos en el system prompt, que atacan la causa raíz: fronteras de decisión poco claras.",
+    "why_correct_en": "Frustration measures emotional state, not case difficulty: the customer furious about a late delivery is solved with an apology and a reship, while the calm contract exception needs human judgement. Calibration is fixed with explicit criteria and examples in the system prompt, which attack the root cause: unclear decision boundaries.",
+    "option_rationales_es": {
+      "A": "Mover el umbral solo cambia cuántos casos caen del lado equivocado; el sentimiento sigue siendo el criterio y sigue sin guardar relación con la complejidad.",
+      "B": "La confianza autodeclarada está mal calibrada: el modelo suele estar seguro en los casos difíciles e inseguro en los fáciles, así que repetiría la inversión que ya se observa.",
+      "C": "Combinar dos señales no fiables no produce una señal fiable; cuando discrepan, la regla resultante es tan arbitraria como cada una por separado."
+    },
+    "option_rationales_en": {
+      "A": "Moving the threshold only changes how many cases land on the wrong side; sentiment is still the criterion and still unrelated to complexity.",
+      "B": "Self-reported confidence is poorly calibrated: the model is often confident on hard cases and uncertain on easy ones, so it would reproduce the inversion already observed.",
+      "C": "Combining two unreliable signals does not produce a reliable one; when they disagree, the resulting rule is as arbitrary as each of them alone."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Umbral de sentimiento, umbral de confianza o una mezcla de ambos son los tres distractores clásicos del subdominio. La respuesta correcta siempre nombra criterios explícitos más ejemplos few-shot en el system prompt.",
+      "tip_en": "A sentiment threshold, a confidence threshold or a blend of the two are the three classic distractors of this subdomain. The correct answer always names explicit criteria plus few-shot examples in the system prompt."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.2",
+        "section": "The two unreliable triggers",
+        "quote": "Sentiment measures emotional state, and frustration does not correlate with case complexity. A customer who is furious about a late delivery has a simple case: apologise, offer compensation, reship."
+      },
+      {
+        "source_id": "lesson-5.2",
+        "section": "Explicit escalation criteria in system prompts",
+        "quote": "This is the proportionate first response, before adding infrastructure like sentiment analysis or classifier models, which are separate models trained to sort requests. Prompt optimisation should always precede architectural changes."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.2-003",
+    "domain": 5,
+    "subdomain": "5.2",
+    "task_statement": "5.2 — Design effective escalation and ambiguity resolution patterns",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An internal ops agent books calibration equipment for field engineers. A requester writes: \"Stop. Transfer me to a human agent, I am not going to deal with a bot today.\" The agent replies: \"Let me check the calendar first; I can probably finish this in one step.\"",
+    "question": "What should the agent do instead?",
+    "options": {
+      "A": "Hand the conversation to a person in that same reply, with no investigation and no offer to resolve it first.",
+      "B": "Finish the calendar check it already announced, then escalate together with the result so staff do not repeat the lookup.",
+      "C": "Ask the requester to confirm the hand-off before escalating, so staff time is not spent on a change of mind.",
+      "D": "Offer one quick resolution and escalate only if the requester asks for a person a second time."
+    },
+    "correct": "A",
+    "why_correct_es": "La preferencia ya está declarada: pedir una persona es una instrucción, no una duda que haya que resolver. Investigar antes de transferir convierte una orden clara en una negociación, y la regla no admite excepciones ni confirmaciones intermedias.",
+    "why_correct_en": "The preference is already stated: asking for a person is an instruction, not a doubt to be resolved. Investigating before transferring turns a clear order into a negotiation, and the rule allows no exceptions and no intermediate confirmations.",
+    "option_rationales_es": {
+      "B": "Terminar la consulta anunciada es exactamente la investigación previa que la regla prohíbe; el resultado no compensa haber ignorado la petición explícita.",
+      "C": "Pedir confirmación añade un turno que la regla no contempla y vuelve a negociar algo que el cliente ya decidió al escribir.",
+      "D": "La pauta de ofrecer ayuda y escalar si insiste vale para la frustración sin petición explícita, no para quien pide una persona desde el primer mensaje."
+    },
+    "option_rationales_en": {
+      "B": "Finishing the announced lookup is precisely the prior investigation the rule forbids; the result does not make up for ignoring the explicit request.",
+      "C": "Asking for confirmation adds a turn the rule does not allow and renegotiates something the customer already decided when writing.",
+      "D": "The offer-then-escalate pattern fits frustration without an explicit request, not someone who asks for a person in the first message."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Dos reglas absolutas del subdominio: petición explícita de persona se honra en esa misma respuesta, y nunca se elige un registro entre varios candidatos. Cualquier opción que añada un paso previo es distractor.",
+      "tip_en": "Two absolute rules of this subdomain: an explicit request for a person is honoured in that same reply, and a record is never picked from several candidates. Any option that adds a step beforehand is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.2",
+        "section": "The three valid escalation triggers",
+        "quote": "This is an absolute rule with no exceptions. When a customer asks the retailer's agent for a person, the agent hands the conversation to staff in that reply."
+      },
+      {
+        "source_id": "lesson-5.2",
+        "section": "The three valid escalation triggers",
+        "quote": "Honour it immediately. Do not attempt to resolve the issue first, or say \"Let me see if I can help you with that first.\""
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.2-004",
+    "domain": 5,
+    "subdomain": "5.2",
+    "task_statement": "5.2 — Design effective escalation and ambiguity resolution patterns",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A vendor-onboarding pipeline extracts supplier records from scanned contracts. For one contract the lookup returns three active records named \"Meridian Logistics Ltd\" with different tax IDs and bank accounts. The agent takes records[0], the first row the tool returned, fills the onboarding form from it and schedules the payment run.",
+    "question": "What should the pipeline do when a lookup returns several plausible records?",
+    "options": {
+      "A": "Prefer the record with the most recent contract date, since the newest registration is the one the contract refers to.",
+      "B": "Pick the record whose address matches the header of the contract and fall back to the first row when neither of them matches.",
+      "C": "Stop and ask for an additional identifier, such as the tax ID or the PO number printed on the contract, and open the record only after that.",
+      "D": "Forward all three records to a clerk with the whole scanned contract attached so that staff can choose the right one."
+    },
+    "correct": "C",
+    "why_correct_es": "Con varios candidatos, el agente no puede decidir: cualquier elección arriesga una violación de privacidad al exponer datos de otra empresa o una acción incorrecta como pagar a la cuenta equivocada. La única respuesta segura es pedir un identificador adicional que separe los registros antes de abrir ninguno.",
+    "why_correct_en": "With several candidates the agent cannot decide: any choice risks a privacy violation by exposing another company's data or an incorrect action such as paying the wrong account. The only safe response is to ask for an additional identifier that tells the records apart before opening any of them.",
+    "option_rationales_es": {
+      "A": "El registro más reciente es una heurística más y la lección la descarta explícitamente; la fecha de registro no demuestra a qué entidad se refiere el contrato.",
+      "B": "Comparar direcciones y caer en la primera fila combina dos atajos: el heurístico parcial y el índice del array, que es justo el que produjo el fallo.",
+      "D": "Volcar los tres registros a una persona traslada el problema sin la información que lo resuelve y sigue sin identificador que desambigüe, así que el riesgo de confusión permanece."
+    },
+    "option_rationales_en": {
+      "A": "The most recent record is one more heuristic and the lesson rules it out explicitly; the registration date does not show which entity the contract means.",
+      "B": "Matching addresses and falling back to the first row combines two shortcuts: the partial heuristic and the array index that produced the failure in the first place.",
+      "D": "Dumping the three records on a person moves the problem without the information that solves it and still carries no identifier that disambiguates, so the risk of confusion remains."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Cuando la herramienta devuelve varios registros parecidos, ninguna heurística es aceptable: ni el más reciente, ni el más activo, ni records[0]. La respuesta correcta siempre pide un identificador adicional.",
+      "tip_en": "When the tool returns several similar records, no heuristic is acceptable: not the most recent, not the most active, not records[0]. The correct answer always asks for an additional identifier."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.2",
+        "section": "Ambiguous customer matching",
+        "quote": "The agent must then ask for additional identifiers: email address, phone number, order number or other information that tells the records apart. It must never pick one itself."
+      },
+      {
+        "source_id": "lesson-5.2",
+        "section": "Ambiguous customer matching",
+        "quote": "Picking the wrong customer risks a privacy violation (exposing one customer's data to another) or an incorrect action (a refund on the wrong account). Asking for clarification is the only safe response."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.2-005",
+    "domain": 5,
+    "subdomain": "5.2",
+    "task_statement": "5.2 — Design effective escalation and ambiguity resolution patterns",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A retailer's support agent resolves 54% of contacts first time against an 80% target. Reviewing a week of chats shows the pattern inverted: simple damaged-item replacements go to staff, while the polite requests for competitor price matches and out-of-window refunds are handled by the agent itself. Two engineers propose fixes in the same sprint.",
+    "question": "Which two changes address this? (Select 2)",
+    "options": {
+      "A": "Add explicit escalation criteria to the system prompt covering the three valid triggers, with few-shot examples of escalate versus resolve autonomously.",
+      "B": "Train a classifier on two years of resolved tickets to predict which conversations need a human.",
+      "C": "Route requests where the policy is silent, such as a competitor price match, to staff, and keep declining documented violations in the reply itself.",
+      "D": "Escalate automatically whenever the sentiment score of a message turns negative during the conversation.",
+      "E": "Have the agent self-report a confidence score per message and route anything below the threshold to staff."
+    },
+    "correct": [
+      "A",
+      "C"
+    ],
+    "select_n": 2,
+    "why_correct_es": "La causa raíz es una frontera de decisión borrosa, y eso se corrige en el prompt con los tres disparadores válidos y ejemplos de ambos lados. El segundo error es de criterio: un vacío de política, como el precio de la competencia, lo decide una persona, mientras que una violación documentada, como el reembolso fuera de plazo, el agente la rechaza él mismo.",
+    "why_correct_en": "The root cause is a blurry decision boundary, and that is fixed in the prompt with the three valid triggers and examples from both sides. The second error is about the criterion itself: a policy gap such as competitor pricing belongs to a person, while a documented violation such as an out-of-window refund is declined by the agent itself.",
+    "option_rationales_es": {
+      "B": "Un clasificador es un cambio arquitectónico que llega antes de haber escrito los criterios; el prompt es la primera respuesta proporcionada, y sin fronteras claras el clasificador aprende la misma ambigüedad.",
+      "D": "El sentimiento no correlaciona con la complejidad: escalaría al cliente furioso por una entrega tardía, que es el caso fácil, y mantendría la excepción de política.",
+      "E": "La confianza autodeclarada está mal calibrada justo en los casos difíciles, así que la inversión que se quiere corregir volvería a aparecer con otro nombre."
+    },
+    "option_rationales_en": {
+      "B": "A classifier is an architectural change that arrives before the criteria exist; the prompt is the proportionate first response, and without clear boundaries the classifier learns the same ambiguity.",
+      "D": "Sentiment does not correlate with complexity: it would escalate the customer furious about a late delivery, which is the easy case, and keep the policy exception.",
+      "E": "Self-reported confidence is poorly calibrated precisely on hard cases, so the inversion you are trying to correct would reappear under a different name."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si una opción propone un clasificador, análisis de sentimiento o un modelo adicional antes de escribir criterios y ejemplos en el prompt, es distractor. La optimización del prompt precede siempre al cambio arquitectónico.",
+      "tip_en": "If an option proposes a classifier, sentiment analysis or an extra model before criteria and examples are written into the prompt, it is a distractor. Prompt optimisation always precedes architectural change."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.2",
+        "section": "Explicit escalation criteria in system prompts",
+        "quote": "The most effective way to calibrate escalation is to add explicit escalation criteria with few-shot examples to the system prompt."
+      },
+      {
+        "source_id": "lesson-5.2",
+        "section": "Policy exceptions and gaps",
+        "quote": "Gaps require escalation. Violations do not. The retailer's agent declines an out-of-window refund itself and escalates the price match."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.2-006",
+    "domain": 5,
+    "subdomain": "5.2",
+    "task_statement": "5.2 — Design effective escalation and ambiguity resolution patterns",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research agent summarises filings for an equity team. Its prompt escalates any request that needs more than two tool calls, on the reasoning that long tasks are the risky ones. Analysts now receive 40% of routine multi-source summaries as \"needs human review\", each tagged \"escalated: complex task\", and the review backlog runs three days deep.",
+    "question": "Why is this rule wrong, and what should replace it?",
+    "options": {
+      "A": "The cap is too low: raise it to five tool calls so that only genuinely long tasks reach the analysts.",
+      "B": "Complexity is not one of the valid triggers; escalate on an explicit human request, a policy gap, or a demonstrated inability to make progress, and let the agent finish the tasks it can complete.",
+      "C": "Escalation should follow the agent's self-rated confidence instead, so the decision tracks how sure it is rather than how long the task runs.",
+      "D": "Escalation should fire when the retrieved sources disagree, since conflicting evidence is what makes a summary genuinely complex."
+    },
+    "correct": "B",
+    "why_correct_es": "Existen exactamente tres disparadores válidos y la complejidad no es uno de ellos: el examen lo subraya con la fórmula \"no solo los casos complejos\". Escalar todo lo largo inunda a los analistas y hunde la resolución en el primer contacto, mientras el agente podría terminar la mayoría de esas tareas.",
+    "why_correct_en": "There are exactly three valid triggers and complexity is not one of them: the guide stresses it with the phrase \"not just complex cases\". Escalating everything long drowns the analysts and sinks first-contact resolution, while the agent could have finished most of those tasks.",
+    "option_rationales_es": {
+      "A": "Ajustar el número mantiene el disparador inválido: seguiría escalando por duración y cualquier tarea larga y resoluble acabaría igualmente en la cola.",
+      "C": "La confianza autodeclarada está mal calibrada y añade un segundo proxy no fiable a un problema que se resuelve con criterios explícitos.",
+      "D": "Inventa un cuarto disparador: el desacuerdo entre fuentes es un hallazgo que el agente puede informar en su resumen, no una razón para abandonar la tarea."
+    },
+    "option_rationales_en": {
+      "A": "Tuning the number keeps the invalid trigger: it would still escalate on duration, and any long but solvable task would end up in the queue anyway.",
+      "C": "Self-reported confidence is poorly calibrated and adds a second unreliable proxy to a problem that explicit criteria already solve.",
+      "D": "It invents a fourth trigger: disagreement between sources is a finding the agent can report in its summary, not a reason to abandon the task."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Tres disparadores y solo tres: petición explícita, vacío de política e incapacidad de avanzar. Cualquier regla basada en número de pasos, duración, tono o confianza es un proxy y el examen la marca como anti-patrón.",
+      "tip_en": "Three triggers and only three: explicit request, policy gap and inability to progress. Any rule based on step count, duration, tone or confidence is a proxy, and the exam marks it as an anti-pattern."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.2 (Knowledge of)",
+        "quote": "Appropriate escalation triggers: customer requests for a human, policy exceptions/gaps (not just complex cases), and inability to make meaningful progress"
+      },
+      {
+        "source_id": "lesson-5.2",
+        "section": "The three valid escalation triggers",
+        "quote": "This trigger covers everything else, but only after a genuine attempt. \"I might not be able to handle this\" is not sufficient. The agent has to show that it tried and failed."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.2-007",
+    "domain": 5,
+    "subdomain": "5.2",
+    "task_statement": "5.2 — Design effective escalation and ambiguity resolution patterns",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A CI agent runs a migration check on every pull request. When the check fails it posts to the on-call channel a message that reads only \"migration check failed - needs a human\" and ends its run. On-call engineers open the job, re-run the command, read the same output and restart the diagnosis from zero; median time to a fix is 35 minutes.",
+    "question": "What should the escalation carry?",
+    "options": {
+      "A": "The failure category, the command it ran, the output it received, what it already retried, and the options it considered, so on-call starts from the diagnosis instead of the raw failure.",
+      "B": "A link to the CI job only, since the full log is the authoritative record and copying parts of it into the message invites drift.",
+      "C": "The last 200 lines of raw log plus the full diff, so that nothing relevant to the failure can possibly be lost.",
+      "D": "Only the failure category and the pull request number, to keep the channel readable and let on-call decide what to pull."
+    },
+    "correct": "A",
+    "why_correct_es": "La escalación por incapacidad de avanzar solo es válida después de un intento genuino, y quien recibe el caso necesita ver ese intento. El handoff estructurado lleva identificador, causa raíz y acción recomendada; sin categoría, comando, salida y reintentos, la persona repite el trabajo que el agente ya hizo.",
+    "why_correct_en": "Escalation for inability to progress is valid only after a genuine attempt, and the person receiving the case needs to see that attempt. A structured handoff carries an identifier, the root cause and a recommended action; without category, command, output and retries, the human repeats the work the agent already did.",
+    "option_rationales_es": {
+      "B": "Un enlace obliga a reconstruir el diagnóstico desde el log crudo, que es justo lo que ya hizo el agente; el handoff debe transportar la conclusión, no solo la fuente.",
+      "C": "Volcar log y diff completos es el otro extremo: entierra la causa raíz en ruido y traslada a la persona el trabajo de lectura que el agente podía haber hecho.",
+      "D": "Categoría y número de PR no dicen qué se intentó ni qué se descartó, así que on-call vuelve a empezar por el mismo sitio."
+    },
+    "option_rationales_en": {
+      "B": "A link forces the diagnosis to be rebuilt from the raw log, which is exactly what the agent already did; the handoff must carry the conclusion, not just the source.",
+      "C": "Dumping the full log and diff is the other extreme: it buries the root cause in noise and hands the human the reading work the agent could have done.",
+      "D": "Category and PR number say nothing about what was attempted or ruled out, so on-call starts again from the same place."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Un mensaje de escalación que solo dice \"necesita una persona\" no transporta estado: ni causa, ni evidencia, ni opciones. El handoff es una transferencia de contexto, no un aviso de que algo falló.",
+      "tip_en": "An escalation message that only says \"needs a human\" carries no state: no cause, no evidence, no options. A handoff is a transfer of context, not a notice that something broke."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.3 (Skills in)",
+        "quote": "Returning structured error context including failure type, what was attempted, partial results, and potential alternatives to enable coordinator recovery"
+      },
+      {
+        "source_id": "lesson-5.2",
+        "section": "The three valid escalation triggers",
+        "quote": "This trigger covers everything else, but only after a genuine attempt. \"I might not be able to handle this\" is not sufficient. The agent has to show that it tried and failed."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.2-008",
+    "domain": 5,
+    "subdomain": "5.2",
+    "task_statement": "5.2 — Design effective escalation and ambiguity resolution patterns",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer-productivity agent refactors a legacy service across a repository. Twenty minutes in, it reaches a file it cannot parse and escalates by opening a fresh ticket: it starts a new session for the human, attaches only the failing file and discards the migration plan and the 30 files it already converted. The engineer re-scopes the entire change by hand.",
+    "question": "What is wrong with this hand-off?",
+    "options": {
+      "A": "The timing: it should have waited until the run finished so that the ticket described a complete migration rather than a partial one.",
+      "B": "The trigger: it should have abandoned only once the safety iteration cap fired, so the escalation was justified by the loop's own bound.",
+      "C": "The state does not travel: the hand-off must continue from the work already done, carrying the plan, the converted files and the exact blocker, so the human resumes instead of restarting.",
+      "D": "The recipient: it should have handed the blocker to a subagent to retry the parse, since a human is never the right first escalation for a single file."
+    },
+    "correct": "C",
+    "why_correct_es": "El agente ya hizo un intento genuino y se topó con un bloqueo real, así que escalar es correcto; lo que falla es que descarta el plan y las conversiones ya hechas. Una escalación es una transferencia de estado: se continúa desde donde se llegó, y el handoff estructurado entrega causa raíz, trabajo parcial y acción recomendada.",
+    "why_correct_en": "The agent already made a genuine attempt and hit a real blocker, so escalating is correct; what fails is that it discards the plan and the conversions already done. Escalation is a transfer of state: work continues from where it stopped, and a structured handoff delivers root cause, partial work and a recommended action.",
+    "option_rationales_es": {
+      "A": "Esperar al final multiplica el trabajo perdido: el bloqueo ya se conoce y lo correcto es transferirlo en ese momento, no demorar la escalación.",
+      "B": "El cap es una red de seguridad, no un disparador; la incapacidad de avanzar ya está demostrada y no necesita que se agote un contador.",
+      "D": "Reintentar un fallo determinista de parseo no lo resuelve, y aunque se delegara, el handoff seguiría teniendo que llevar el trabajo ya hecho."
+    },
+    "option_rationales_en": {
+      "A": "Waiting until the end multiplies the work lost: the blocker is already known and the right move is to transfer it then, not to delay the escalation.",
+      "B": "The cap is a safety net, not a trigger; the inability to progress is already demonstrated and does not need a counter to run out.",
+      "D": "Retrying a deterministic parse failure does not resolve it, and even if it were delegated, the handoff would still have to carry the work already done."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Abrir una sesión nueva para la persona y adjuntar solo el archivo que falla es descartar el estado acumulado. Si la escalación no lleva el trabajo hecho, la persona paga dos veces por el mismo avance.",
+      "tip_en": "Opening a fresh session for the human and attaching only the failing file throws away the accumulated state. If the escalation does not carry the work done, the person pays twice for the same progress."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.2",
+        "section": "The three valid escalation triggers",
+        "quote": "The agent has tried and cannot advance. Perhaps tools returned errors that local retry logic cannot resolve, the case needs system access the agent lacks, or a bug needs engineering intervention."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.3 (Skills in)",
+        "quote": "Implementing local error recovery within subagents for transient failures, propagating to the coordinator only errors that cannot be resolved locally along with partial results and what was attempted"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.2-009",
+    "domain": 5,
+    "subdomain": "5.2",
+    "task_statement": "5.2 — Design effective escalation and ambiguity resolution patterns",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agentic assistant hands cases to a human queue through an escalate_case tool whose payload is two free-text fields, reason and transcript. Humans receive reasons such as \"customer unhappy, needs a human\" plus eight turns of chat; they re-read the thread to find the order id and the amount, and 30% of hand-offs are bounced back for missing data.",
+    "question": "Which two changes make the hand-off actionable? (Select 2)",
+    "options": {
+      "A": "Fill the payload from case state: account id, the root cause, the amounts and dates already established, and the recommended action.",
+      "B": "Add the trigger that fired and what the agent already attempted, so the human knows which steps not to repeat.",
+      "C": "Keep the payload minimal and let the transcript carry the context, since the human can always read the whole conversation.",
+      "D": "Send the hand-off before any investigation, so the human owns the diagnosis from the first message and nothing is pre-judged.",
+      "E": "Have the agent re-summarise the free-text reason field with more detail, up to 2,000 characters per hand-off."
+    },
+    "correct": [
+      "A",
+      "B"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Un handoff útil es estructurado y transporta evidencia: identificador, causa raíz y acción recomendada por un lado, y el disparador con lo ya intentado por el otro. Sin esos campos la persona reconstruye el caso desde el transcript y el 30% de rebotes no baja, porque el problema es el contrato del payload, no la redacción.",
+    "why_correct_en": "A useful handoff is structured and carries evidence: identifier, root cause and recommended action on one side, and the trigger plus what was already attempted on the other. Without those fields the human rebuilds the case from the transcript and the 30% bounce rate stays, because the problem is the payload contract, not the wording.",
+    "option_rationales_es": {
+      "C": "Dejar el contexto en el transcript es lo que ya ocurre: obliga a releer ocho turnos y mantiene los rebotes por datos que faltan en el payload.",
+      "D": "Escalar antes de investigar convierte cada handoff en trabajo de diagnóstico para la persona y además choca con la regla de intentar primero cuando el agente puede avanzar.",
+      "E": "Alargar el campo de texto libre es la versión prompt del mismo error: más prosa no crea campos que la cola pueda validar ni rellenar de forma fiable."
+    },
+    "option_rationales_en": {
+      "C": "Leaving the context in the transcript is what already happens: it forces eight turns to be re-read and keeps the bounces caused by data missing from the payload.",
+      "D": "Escalating before investigating turns every handoff into diagnosis work for the human and also clashes with the rule to attempt first when the agent can progress.",
+      "E": "Lengthening the free-text field is the prompt version of the same mistake: more prose creates no fields the queue can validate or fill reliably."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el handoff depende de un campo de texto libre, la cola no puede validar nada y la persona recibe prosa. La respuesta correcta amplía el contrato del payload con campos estructurados y con el intento previo.",
+      "tip_en": "If the handoff depends on a free-text field, the queue can validate nothing and the human receives prose. The correct answer extends the payload contract with structured fields and with the prior attempt."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.3 (Knowledge of)",
+        "quote": "Structured error context (failure type, attempted query, partial results, alternative approaches) as enabling intelligent coordinator recovery decisions"
+      },
+      {
+        "source_id": "lesson-5.2",
+        "section": "The three valid escalation triggers",
+        "quote": "This trigger covers everything else, but only after a genuine attempt. \"I might not be able to handle this\" is not sufficient. The agent has to show that it tried and failed."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.2-010",
+    "domain": 5,
+    "subdomain": "5.2",
+    "task_statement": "5.2 — Design effective escalation and ambiguity resolution patterns",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An invoice-extraction agent rates its own certainty from 1 to 10 per document and sends anything below 7 to a clerk. The audit shows the opposite of what was intended: it routed clean two-line invoices with a score of 5, while keeping a folded scan where two line items were merged and the total did not add up, scored 9.",
+    "question": "What does this tell you about the confidence threshold?",
+    "options": {
+      "A": "The threshold is set too high: lowering it to 5 would keep the easy invoices with the agent and shrink the queue.",
+      "B": "Self-reported confidence is poorly calibrated, so routing should follow explicit criteria in the system prompt instead of the score.",
+      "C": "The score needs a second model to verify it before routing, so that the threshold reflects an independent judgement.",
+      "D": "The agent should attach the score to every extraction so the clerk can prioritise the documents by risk."
+    },
+    "correct": "B",
+    "why_correct_es": "El modelo no sabe lo que no sabe: se muestra seguro en el caso difícil, donde fusionó dos líneas y el total no cuadra, e inseguro en el trivial. Ajustar el umbral no cambia esa calibración; lo que corrige la frontera son criterios explícitos, con ejemplos, sobre cuándo derivar y cuándo resolver.",
+    "why_correct_en": "The model does not know what it does not know: it is confident on the hard case, where it merged two lines and the total does not add up, and uncertain on the trivial one. Tuning the threshold does not change that calibration; explicit criteria with examples, on when to hand off and when to resolve, are what fix the boundary.",
+    "option_rationales_es": {
+      "A": "Bajar el umbral mantiene el mismo proxy mal calibrado y solo cambia cuántos documentos pasan; el caso fusionado seguiría llegando con nota alta.",
+      "C": "Un modelo verificador es un cambio arquitectónico que llega antes de escribir los criterios, y sigue apoyándose en una autoevaluación que ya demostró estar invertida.",
+      "D": "Adjuntar la puntuación no corrige el enrutado: la factura con líneas fusionadas seguiría yendo al empleado como documento de riesgo alto cuando el número dice 9."
+    },
+    "option_rationales_en": {
+      "A": "Lowering the threshold keeps the same badly calibrated proxy and only changes how many documents pass; the merged case would still arrive with a high score.",
+      "C": "A verifying model is an architectural change that arrives before the criteria are written, and it still leans on a self-assessment already shown to be inverted.",
+      "D": "Attaching the score does not fix the routing: the invoice with merged lines would still go to the clerk labelled high risk when the number says 9."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Autoevaluación de 1 a 10 con umbral es el segundo disparador no fiable del subdominio, junto al sentimiento. El examen describe exactamente esta inversión: escala lo fácil y se queda con lo difícil.",
+      "tip_en": "A 1-to-10 self-rating with a threshold is the second unreliable trigger of this subdomain, alongside sentiment. The exam describes exactly this inversion: it escalates the easy cases and keeps the hard ones."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.2",
+        "section": "The two unreliable triggers",
+        "quote": "LLM self-reported confidence is poorly calibrated. The model is often incorrectly confident on hard cases, because it does not know what it does not know."
+      },
+      {
+        "source_id": "lesson-5.2",
+        "section": "The two unreliable triggers",
+        "quote": "With this trigger, the retailer's agent could score the clear late delivery case low and the price match case high. It would then send the late delivery to staff and keep the price match."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

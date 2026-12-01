@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D4-4.3-001",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A bookkeeping importer asks for JSON in a text response with the line \"Reply only with a JSON object\". The handler pulls the amount with `re.search(r'\"total\"\\s*:\\s*\"?([\\d.,]+)', response.content[0].text)`. Last week the model put `line_items` before `total`, the regex matched the amount of the first line item, and 300 invoices were posted with the wrong amount.",
+    "question": "Which change removes this class of failure?",
+    "options": {
+      "A": "Anchor the regex on the first `{` of the response and parse the top-level keys by hand, so a nested `\"total\"` can no longer be matched first.",
+      "B": "Add \"put `total` last and nothing before it\" to the prompt and keep the regex as the extractor.",
+      "C": "Define an `extract_invoice` tool whose JSON schema declares `total` as a number, and read the value from the `tool_use` input instead of the text.",
+      "D": "Wrap `json.loads` in a try/except and re-request the extraction up to three times whenever parsing fails."
+    },
+    "correct": "C",
+    "why_correct_es": "El texto libre no tiene garantías estructurales: cualquier regex depende de que el modelo mantenga el mismo formato y el mismo orden de claves, y eso cambia entre respuestas. Con `tool_use` el esquema del tool restringe la forma de la respuesta y el importe llega como campo numérico, no como coincidencia de patrón.",
+    "why_correct_en": "Free text carries no structural guarantees: any regex depends on the model keeping the same formatting and key order, and both change between responses. With `tool_use` the tool schema constrains the shape of the reply and the amount arrives as a numeric field, not as a pattern match.",
+    "option_rationales_es": {
+      "A": "Anclar la regex al primer `{` sigue apostando a que el JSON sea válido y a que no aparezca otra clave `total`; el parser casero reproduce el problema con más código.",
+      "B": "Una instrucción de orden en el prompt reduce la frecuencia pero no la elimina: el modelo sigue decidiendo el formato y el código sigue leyendo prosa.",
+      "D": "Reintentar cuando falla el parseo no aporta estructura: si la respuesta vuelve con el mismo desorden, los tres intentos fallan igual."
+    },
+    "option_rationales_en": {
+      "A": "Anchoring the regex on the first `{` still bets on the JSON being valid and on no other `total` key appearing; the hand-rolled parser reproduces the problem with more code.",
+      "B": "An ordering instruction in the prompt lowers the frequency but does not remove it: the model still decides the format and the code still reads prose.",
+      "D": "Retrying when parsing fails adds no structure: if the reply comes back in the same shape, all three attempts fail the same way."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Regex sobre la respuesta del modelo para sacar campos es el anti-patrón de formato: funciona en staging y se rompe cuando cambia el orden o el anidamiento. La opción correcta mueve la extracción a un `tool_use` con esquema.",
+      "tip_en": "A regex over the model's reply to pull fields is the format anti-pattern: it works in staging and breaks when order or nesting changes. The correct option moves extraction into a `tool_use` call with a schema."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "What You Need to Know",
+        "quote": "Prompt-based JSON is plain text with no structural guarantees. The model can produce malformed JSON, and in production it periodically will."
+      },
+      {
+        "source_id": "lesson-4.3",
+        "section": "What You Need to Know",
+        "quote": "For guaranteed schema-compliant output, there is a two-tier reliability hierarchy: first`tool_use`with JSON schemas, then prompt-based JSON. With`tool_use`, the tool's JSON schema constrains the shape of what Claude returns."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.3-002",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "An invoice importer reads `purchase_order` from the extraction tool's arguments with `row[\"purchase_order\"].strip()`. The schema declares that field as `[\"string\", \"null\"]` because many receipts have no purchase order. About one row in five now raises `AttributeError: 'NoneType' object has no attribute 'strip'`, and the loader drops the whole batch.",
+    "question": "What is the correct fix?",
+    "options": {
+      "A": "Keep `purchase_order` nullable and handle `null` explicitly in the loader, recording the row as a receipt without a purchase order.",
+      "B": "Move `purchase_order` into the schema's `required` array so the field always carries a string the loader can use.",
+      "C": "Add `\"default\": \"\"` to the `purchase_order` property so a missing value arrives as an empty string.",
+      "D": "Instruct the model to write `\"unknown\"` for a missing purchase order, and teach the loader to skip that string."
+    },
+    "correct": "A",
+    "why_correct_es": "El campo es opcional porque el documento de origen no siempre lo trae, y `null` es la representación honesta de esa ausencia. El defecto está en el consumidor, que asume una cadena siempre presente: hay que ramificar por `null` en lugar de forzar al modelo a rellenar el hueco.",
+    "why_correct_en": "The field is optional because the source document does not always carry it, and `null` is the honest representation of that absence. The defect is in the consumer, which assumes a string is always present: it must branch on `null` instead of pushing the model to fill the gap.",
+    "option_rationales_es": {
+      "B": "Marcar el campo como obligatorio presiona al modelo a inventar un número de pedido plausible solo para satisfacer el esquema, que es exactamente la fabricación que se quería evitar.",
+      "C": "`default` es una anotación del esquema, no una garantía de que el campo vaya a venir relleno; el loader seguiría recibiendo `null` y el fallo continuaría.",
+      "D": "Sustituir la ausencia por una cadena centinela convierte un dato que no existe en un valor que el consumidor trata como real y contamina los registros."
+    },
+    "option_rationales_en": {
+      "B": "Marking the field as required pressures the model to invent a plausible purchase order just to satisfy the schema, which is exactly the fabrication you wanted to prevent.",
+      "C": "`default` is a schema annotation, not a guarantee that the field arrives populated; the loader would still receive `null` and the failure would continue.",
+      "D": "Replacing absence with a sentinel string turns data that does not exist into a value the consumer treats as real and pollutes the records."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Cuando el esquema declara un campo nullable y el consumidor lo trata como obligatorio, el fallo está en el consumidor. La respuesta correcta mantiene `null` y añade la rama que lo maneja.",
+      "tip_en": "When the schema declares a nullable field and the consumer treats it as mandatory, the defect sits in the consumer. The correct answer keeps `null` and adds the branch that handles it."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "Schema Design for Production",
+        "quote": "When a source document may lack some information, make the fields for that information optional or nullable. This is the primary defence against fabrication."
+      },
+      {
+        "source_id": "lesson-4.3",
+        "section": "Schema Design for Production",
+        "quote": "A required field pressures the model to produce a value even when the source has none. A nullable field lets the model honestly return`null`."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.3-003",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A document-router agent dispatches on `args[\"category\"]` with `HANDLERS[category]`. The tool schema declares that field as `{\"type\": \"string\", \"description\": \"one of invoice, receipt, contract\"}`. Production logs show `\"Invoice\"`, `\"invoice \"`, `\"expense report\"` and `\"vendor invoice\"`, and 3% of documents die on `KeyError` before routing.",
+    "question": "Which change addresses the root cause?",
+    "options": {
+      "A": "Normalise the value with `.lower().strip()` and extend the handler map with the variants observed in the logs.",
+      "B": "Add a `category_valid` boolean to the schema so the model can flag when it is unsure about the label.",
+      "C": "Give `category` a schema `default` of `\"invoice\"`, since invoices are the most common document in the intake.",
+      "D": "Declare `category` as an `enum` of the allowed values, so the schema itself limits the strings the model can return."
+    },
+    "correct": "D",
+    "why_correct_es": "Un campo de cadena libre admite cualquier redacción, y la lista de valores válidos solo existía en la descripción, que no restringe nada. Un `enum` en el esquema convierte ese contrato en algo que el modelo no puede violar, así que el router recibe siempre una de las claves que conoce.",
+    "why_correct_en": "A free string field accepts any wording, and the list of valid values existed only in the description, which constrains nothing. An `enum` in the schema turns that contract into something the model cannot violate, so the router always receives one of the keys it knows.",
+    "option_rationales_es": {
+      "A": "Normalizar y añadir sinónimos persigue variantes ya vistas; la siguiente redacción no contemplada vuelve a romper el router y la lista crece sin límite.",
+      "B": "Un booleano adicional informa de la duda pero deja pasar igualmente la cadena no reconocida, así que el `KeyError` sigue ocurriendo.",
+      "C": "Un valor por defecto no impide que el modelo envíe otra cadena; cuando lo hace, el documento se enruta como factura sin serlo."
+    },
+    "option_rationales_en": {
+      "A": "Normalising and adding synonyms chases variants already seen; the next unforeseen wording breaks the router again and the list grows without bound.",
+      "B": "An extra boolean reports the doubt but still lets the unrecognised string through, so the `KeyError` keeps happening.",
+      "C": "A default value does not stop the model from sending another string; when it does, the document is routed as an invoice without being one."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si los valores permitidos solo están descritos en prosa o en la `description`, no hay contrato. La respuesta correcta los declara como `enum` dentro del esquema.",
+      "tip_en": "If the allowed values live only in prose or in the `description`, there is no contract. The correct answer declares them as an `enum` inside the schema."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "Schema Design for Production",
+        "quote": "An enum field accepts only the values in a fixed list. Add an explicit \"unclear\" option to enum fields for genuinely unclear sources."
+      },
+      {
+        "source_id": "lesson-4.3",
+        "section": "Schema Design for Production",
+        "quote": "When the categories must be extensible, pair an \"other\" enum value with a freeform string field for the detail."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.3-004",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A shared intake mailbox receives invoices, receipts and contracts in no fixed order. The service registers three extraction tools and calls them with `tool_choice: \"auto\"`; 9% of documents come back as a prose summary with no tool call and the importer rejects them. After extraction a second request must run an enrichment step, and there the model keeps calling `extract_metadata` again instead of enriching.",
+    "question": "Which two changes fix both problems? (Select 2)",
+    "options": {
+      "A": "Send the extraction request with `tool_choice: {\"type\": \"any\"}` so a tool call is guaranteed while the model still chooses which extraction schema fits the document.",
+      "B": "Keep `auto` and add \"always answer with a tool call, never with prose\" to the system prompt, so the model stops returning summaries.",
+      "C": "Collapse the three schemas into one tool with a free-text `document_type` field, so there is only one tool to choose from.",
+      "D": "Send the enrichment request with `tool_choice: \"auto\"` or omit the parameter, because `tool_choice` applies per request and not per conversation.",
+      "E": "Force `{\"type\": \"tool\", \"name\": \"extract_metadata\"}` on every request of the conversation so the mandatory step always runs."
+    },
+    "correct": [
+      "A",
+      "D"
+    ],
+    "select_n": 2,
+    "why_correct_es": "`any` garantiza que haya llamada a herramienta y deja al modelo elegir el esquema correcto cuando el tipo de documento es desconocido. Y como `tool_choice` se aplica por petición, la petición de enriquecimiento debe volver a `auto` u omitirse; si no, el modelo sigue obligado a llamar al mismo tool.",
+    "why_correct_en": "`any` guarantees that a tool call happens and lets the model pick the right schema when the document type is unknown. And since `tool_choice` applies per request, the enrichment request must go back to `auto` or omit it; otherwise the model stays obliged to call the same tool.",
+    "option_rationales_es": {
+      "B": "Una instrucción en el prompt no garantiza nada: `auto` permite explícitamente responder en texto y el modelo lo seguirá haciendo en los documentos dudosos.",
+      "C": "Un campo de tipo libre mueve el problema al consumidor, que ya no tiene un esquema por tipo de documento y recibe estructuras distintas según el caso.",
+      "E": "Repetir la elección forzada en cada petición es lo que provoca el bucle: el modelo debe llamar otra vez a `extract_metadata` y nunca llega a enriquecer."
+    },
+    "option_rationales_en": {
+      "B": "A prompt instruction guarantees nothing: `auto` explicitly allows a text answer and the model will keep giving one on ambiguous documents.",
+      "C": "A free-text type field moves the problem to the consumer, which no longer has a per-document schema and receives different structures depending on the case.",
+      "E": "Repeating the forced choice on every request is what creates the loop: the model must call `extract_metadata` again and never reaches the enrichment."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Pedir en el prompt lo que resuelve `tool_choice` es el anti-patrón: `auto` puede no llamar al tool. Y recuerda que la elección forzada caduca con la petición; reenviarla en el turno siguiente encadena llamadas.",
+      "tip_en": "Asking in the prompt for what `tool_choice` solves is the anti-pattern: `auto` can skip the tool call. And remember the forced choice expires with the request; resending it on the next turn chains calls."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "tool_choice: The Three Modes",
+        "quote": "The model must call a tool but chooses which one. Use this when there are multiple extraction schemas (e.g.,`extract_invoice`,`extract_receipt`,`extract_contract`) and the document type is unknown"
+      },
+      {
+        "source_id": "lesson-4.3",
+        "section": "tool_choice: The Three Modes",
+        "quote": "`tool_choice`applies per request, not per conversation. After the forced call returns, send the next request with`auto`, or omit the parameter."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.3-005",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research summariser asks for a JSON object with `title`, `findings` and `confidence` in a text reply, then runs `data = json.loads(response.content[0].text)`. Between 2% and 4% of nightly runs die with `JSONDecodeError`: the reply began with `Here is the JSON:` or arrived inside a ```json fence. The suggested patch trims everything before the first `{`.",
+    "question": "Which change removes the parse failures?",
+    "options": {
+      "A": "Strip code fences and everything before the first `{` with a pre-processing regex, keeping `json.loads` as the parser.",
+      "B": "Define a tool whose JSON schema declares those three fields and read them from the `tool_use` input block, which the schema constrains.",
+      "C": "Retry the request up to three times when `json.loads` raises, and accept whichever attempt parses.",
+      "D": "Set `temperature` to 0 so the model stops adding a preamble before the JSON object."
+    },
+    "correct": "B",
+    "why_correct_es": "El fallo no es del parser sino del canal: en una respuesta de texto el modelo puede añadir prosa, vallas de código o comas finales, y ninguna limpieza previa cubre todos los casos. Con `tool_use` los argumentos los produce el esquema, así que llegan como estructura y no como texto a recortar.",
+    "why_correct_en": "The fault is not in the parser but in the channel: in a text reply the model can add prose, code fences or trailing commas, and no pre-cleaning covers every case. With `tool_use` the arguments are produced under the schema, so they arrive as structure rather than text to be trimmed.",
+    "option_rationales_es": {
+      "A": "Recortar hasta el primer `{` arregla el preámbulo y deja intactos los fallos de sintaxis, como una coma final o una clave sin comillas, que el esquema sí elimina.",
+      "C": "Reintentar gasta presupuesto y puede repetir el mismo formato defectuoso; el parseo sigue dependiendo de cómo redacte el modelo esa noche.",
+      "D": "La temperatura no controla el preámbulo; el modelo puede seguir introduciendo la respuesta en texto aunque sea más consistente."
+    },
+    "option_rationales_en": {
+      "A": "Trimming up to the first `{` fixes the preamble and leaves syntax failures untouched, such as a trailing comma or an unquoted key, which the schema does eliminate.",
+      "C": "Retrying burns budget and can reproduce the same defective shape; parsing still depends on how the model words the answer that night.",
+      "D": "Temperature does not control the preamble; the model can still introduce the reply with text even when it is more consistent."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "`json.loads` sobre la respuesta de texto es el canal equivocado, no un parser a mejorar. Si la opción correcta habla de leer los argumentos del bloque `tool_use`, es la buena.",
+      "tip_en": "`json.loads` over the text reply is the wrong channel, not a parser to improve. If the correct option talks about reading arguments from the `tool_use` block, it is the right one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "What You Need to Know",
+        "quote": "With`tool_use`, Claude replies by calling a tool. The arguments of that call fill the tool's schema."
+      },
+      {
+        "source_id": "lesson-4.3",
+        "section": "What You Need to Know",
+        "quote": "With`tool_use`, the tool's JSON schema constrains the shape of what Claude returns. This constraint eliminates syntax errors, such as missing brackets, trailing commas and unquoted keys."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.3-006",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A CI review service forces `tool_choice: {\"type\": \"tool\", \"name\": \"record_findings\"}` so the findings payload always arrives structured. After that call the pipeline asks for a short human summary, reusing the same request builder. The response always calls `record_findings` again, the summary never appears, and runs end at the loop's safety cap.",
+    "question": "What is the correct fix?",
+    "options": {
+      "A": "Remove `record_findings` from the `tools` list on the summary request so the model has no choice but to answer with text.",
+      "B": "Raise the iteration cap for the summary phase so the loop has room to reach a text answer.",
+      "C": "Send the summary request with `tool_choice: \"auto\"` or without the parameter, because the forced choice applies per request, not per conversation.",
+      "D": "Add \"do not call `record_findings` again\" to the system prompt and keep the forced choice in place."
+    },
+    "correct": "C",
+    "why_correct_es": "La elección forzada se aplica a la petición en la que se envía, no al hilo entero, pero el builder la reenvía en cada llamada y por eso el modelo sigue obligado. Al pasar a `auto` u omitir el parámetro, la petición de resumen recupera la libertad de responder en texto.",
+    "why_correct_en": "The forced choice applies to the request that carries it, not to the whole thread, but the builder resends it on every call, which is why the model stays obliged. Switching to `auto` or omitting the parameter restores the summary request's freedom to answer in text.",
+    "option_rationales_es": {
+      "A": "Quitar el tool de la lista deja una elección forzada que apunta a un tool inexistente; la petición se rechaza en lugar de producir el resumen.",
+      "B": "Subir el cap solo alarga un bucle que ya sabemos por qué no termina; el resumen no aparece por mucho margen que se le dé.",
+      "D": "Una instrucción en el prompt no puede anular `tool_choice`: mientras el parámetro esté presente, el modelo debe llamar a ese tool."
+    },
+    "option_rationales_en": {
+      "A": "Dropping the tool from the list leaves a forced choice pointing at a tool that is not there; the request is rejected instead of producing the summary.",
+      "B": "Raising the cap only stretches a loop whose cause is already known; the summary does not appear no matter how much room it gets.",
+      "D": "A prompt instruction cannot override `tool_choice`: while the parameter is present, the model must call that tool."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si un builder de peticiones arrastra `tool_choice` o una lista de tools a todos los turnos, el estado se hereda donde no toca. La respuesta correcta reajusta el control en la petición siguiente.",
+      "tip_en": "If a request builder drags `tool_choice` or a tool list into every turn, state is inherited where it does not belong. The correct answer re-sets the control on the following request."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "tool_choice: The Three Modes",
+        "quote": "`tool_choice`applies per request, not per conversation. After the forced call returns, send the next request with`auto`, or omit the parameter."
+      },
+      {
+        "source_id": "lesson-4.3",
+        "section": "tool_choice: The Three Modes",
+        "quote": "The model must call the specific named tool. Use this mode to force a mandatory first step, such as extracting metadata before the enrichment steps"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.3-007",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support-intake tool classifies attachments with `document_kind` declared as `{\"type\": \"string\", \"enum\": [\"invoice\", \"receipt\"]}`. A torn scan that could be either one reaches the queue; the model must pick a value, picks `\"invoice\"`, and the reconciliation job posts it to the wrong ledger. The team wants the model to be able to report that the scan is genuinely ambiguous.",
+    "question": "Which schema change lets the model report the ambiguity honestly?",
+    "options": {
+      "A": "Add an `\"unclear\"` value to the `enum`, so the field can express that the source does not settle the classification.",
+      "B": "Change `document_kind` to a plain string so the model can describe in its own words what the scan looks like.",
+      "C": "Make `document_kind` nullable and leave it to the model to return `null` whenever it hesitates.",
+      "D": "Add a separate `is_ambiguous` boolean and keep the two-value enum as it is."
+    },
+    "correct": "A",
+    "why_correct_es": "Un `enum` cerrado sin valor para la duda obliga al modelo a clasificar igualmente, y elegirá una de las dos categorías. Añadir `\"unclear\"` da al campo la forma de declarar la ambigüedad sin inventar una categoría y sin salirse del conjunto cerrado que el consumidor conoce.",
+    "why_correct_en": "A closed `enum` with no value for doubt forces the model to classify anyway, and it will pick one of the two categories. Adding `\"unclear\"` gives the field a way to declare the ambiguity without inventing a category and without leaving the closed set the consumer knows.",
+    "option_rationales_es": {
+      "B": "Una cadena libre elimina el conjunto cerrado y devuelve al consumidor el problema de interpretar redacciones distintas para el mismo caso.",
+      "C": "`null` confunde \"el campo no venía en el documento\" con \"el documento es ambiguo\", y deja al job de conciliación sin un caso que enrutar.",
+      "D": "El booleano añade la señal pero el modelo sigue teniendo que escribir una categoría falsa, que es la que consumen los sistemas posteriores."
+    },
+    "option_rationales_en": {
+      "B": "A free string removes the closed set and hands the consumer back the job of interpreting different wordings for the same case.",
+      "C": "`null` conflates \"the field was absent from the document\" with \"the document is ambiguous\", and leaves the reconciliation job without a case to route.",
+      "D": "The boolean adds the signal but the model still has to write a false category, and that is what downstream systems consume."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Un `enum` sin `\"unclear\"` no puede expresar la duda: el modelo está obligado a clasificar. La respuesta correcta amplía el `enum`, no lo abre a texto libre.",
+      "tip_en": "An `enum` without `\"unclear\"` cannot express doubt: the model is obliged to classify. The correct answer widens the `enum`, it does not open it to free text."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "Schema Design for Production",
+        "quote": "Otherwise the model must classify the source anyway, as with a torn scan that could be a receipt or an invoice."
+      },
+      {
+        "source_id": "lesson-4.3",
+        "section": "Schema Design for Production",
+        "quote": "An enum field accepts only the values in a fixed list. Add an explicit \"unclear\" option to enum fields for genuinely unclear sources."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.3-008",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A vendor-onboarding agent extracts from W-9 forms with a tool schema in which every field is required, including `ein` and `formation_date`. On submissions where the taxpayer left those boxes blank, the model returns nine-digit EINs that pass the format check and dates that look plausible. The system prompt already says \"never invent values\", and the agent files the invented EINs with the tax service.",
+    "question": "Which change stops the fabrication at its source?",
+    "options": {
+      "A": "Lower `temperature` to 0 so the model stops guessing when a field is missing.",
+      "B": "Add a reconciliation step that compares every extracted value against the scanned form and holds mismatches for human review.",
+      "C": "Instruct the model to return the string `N/A` for blank boxes and to keep the fields required.",
+      "D": "Make `ein` and `formation_date` optional or nullable, keeping `required` only for the fields a W-9 always carries."
+    },
+    "correct": "D",
+    "why_correct_es": "El esquema es la causa: un campo obligatorio presiona al modelo a producir un valor aunque la fuente no lo tenga, y ninguna instrucción en el prompt compite con esa restricción. Al hacer nullable los campos que el documento puede no traer, el modelo puede devolver `null` y el hueco llega como hueco.",
+    "why_correct_en": "The schema is the cause: a required field pressures the model to produce a value even when the source has none, and no prompt instruction outranks that constraint. Making nullable the fields the document may lack lets the model return `null`, and the gap arrives as a gap.",
+    "option_rationales_es": {
+      "A": "La temperatura no cambia la restricción del esquema; con un campo obligatorio el modelo sigue necesitando algún valor que poner.",
+      "B": "Validar después detecta parte del daño, pero se apoya en comparar contra el escaneo y llega cuando el valor inventado ya existe; no elimina la causa.",
+      "C": "`N/A` es una invención con otra forma: ocupa el campo con un valor que los sistemas posteriores tratan como dato y sigue sin distinguir ausencia real."
+    },
+    "option_rationales_en": {
+      "A": "Temperature does not change the schema constraint; with a required field the model still needs some value to put there.",
+      "B": "Validating afterwards catches part of the damage, but it relies on comparing against the scan and arrives once the invented value already exists; it does not remove the cause.",
+      "C": "`N/A` is an invention in another shape: it fills the field with a value downstream systems treat as data and still does not distinguish real absence."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el prompt ya prohíbe inventar y el modelo inventa igual, el problema es el `required` del esquema. La respuesta correcta afloja el esquema, no endurece la instrucción.",
+      "tip_en": "If the prompt already forbids invention and the model invents anyway, the problem is the schema's `required`. The correct answer loosens the schema, not hardens the instruction."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "Schema Design for Production",
+        "quote": "tool_use with a JSON schema stops syntax errors, not semantic ones. Optional or nullable fields stop fabrication when a source may lack information."
+      },
+      {
+        "source_id": "lesson-4.3",
+        "section": "Exam Traps",
+        "quote": "Required fields pressure the model to fabricate values when the source lacks the information. Make the fields a document may lack nullable, so the model can return null"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.3-009",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A finance team runs a strict-schema extraction tool over supplier invoices and gets perfect JSON every time. Auditors still find records where the line items do not sum to the stated total and where a due date sits in the `amount` field. Every one of those payloads validated against the schema, so the team wants to tighten the JSON schema further.",
+    "question": "Which two changes close the real gap? (Select 2)",
+    "options": {
+      "A": "Add tighter `pattern` constraints to every string property so a date can no longer be accepted in the amount field.",
+      "B": "Ask the model in the prompt to re-check its arithmetic and field placement before calling the tool.",
+      "C": "Add semantic validation after extraction: recompute the sum of `line_items` and compare it against `stated_total`, flagging mismatches instead of posting them.",
+      "D": "Go back to prompt-based JSON so the model has room to explain the numbers it extracted.",
+      "E": "Extract `calculated_total` alongside `stated_total` and check each field against its expected type and meaning, so discrepancies surface as reviewable flags."
+    },
+    "correct": [
+      "C",
+      "E"
+    ],
+    "select_n": 2,
+    "why_correct_es": "El esquema garantiza estructura, no corrección: los totales que no cuadran o un valor en el campo equivocado son errores semánticos que pasan la validación sin ruido. Hay que verificarlos con lógica propia, recalculando el total y comparando ambos valores para que la discrepancia se convierta en una señal revisable.",
+    "why_correct_en": "The schema guarantees structure, not correctness: totals that do not add up or a value in the wrong field are semantic errors that pass validation silently. They have to be checked with your own logic, recomputing the total and comparing both values so the discrepancy becomes a reviewable signal.",
+    "option_rationales_es": {
+      "A": "Endurecer patrones de cadena no distingue una fecha de un importe cuando ambos son cadenas, y no dice nada de la suma de las líneas.",
+      "B": "Pedir al modelo que revise su aritmética es una instrucción sin garantía: si el error ya está en la respuesta, el repaso puede repetirlo con la misma seguridad.",
+      "D": "Volver al JSON en texto libre cambia un problema semántico por uno de sintaxis y elimina la única garantía estructural que había."
+    },
+    "option_rationales_en": {
+      "A": "Hardening string patterns does not tell a date from an amount when both are strings, and it says nothing about the sum of the lines.",
+      "B": "Asking the model to re-check its arithmetic is an unguaranteed instruction: if the error is already in the reply, the review can repeat it with the same confidence.",
+      "D": "Going back to free-text JSON trades a semantic problem for a syntax one and removes the only structural guarantee there was."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el JSON ya es válido y los datos siguen mal, el problema es semántico y el esquema no lo cubre. La respuesta correcta añade validación propia, no más restricciones de forma.",
+      "tip_en": "If the JSON is already valid and the data is still wrong, the problem is semantic and the schema does not cover it. The correct answer adds your own validation, not more shape constraints."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "What tool_use Does NOT Prevent",
+        "quote": "`tool_use`with JSON schemas eliminates syntax errors but does not prevent semantic errors, where valid JSON holds wrong content."
+      },
+      {
+        "source_id": "lesson-4.3",
+        "section": "What tool_use Does NOT Prevent",
+        "quote": "All three kinds of error pass the schema and appear in the firm's accounting records, because the schema guarantees structure, not correctness."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.3-010",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A ledger sync extracts `issue_date` as a schema string. Source documents write dates as `03/04/2026`, `4 Mar 2026` and `2026-03-04`, and all three pass the schema. The loader parses with `datetime.strptime(value, \"%Y-%m-%d\")` and silently drops every row that does not match. An engineer proposes adding a regex `pattern` to the schema property to reject the other formats.",
+    "question": "Where do the date normalisation rules belong?",
+    "options": {
+      "A": "In the field's schema `description`, because `tool_use` enforces whatever the description says about the format.",
+      "B": "In the prompt alongside the schema, with a rule such as \"All dates in ISO 8601 format\", since the schema fixes structure while the prompt fixes formatting consistency.",
+      "C": "In a post-processing step with a best-effort date parser and a manual review queue for values it cannot read.",
+      "D": "In an enum that lists every date format seen in the source documents so the model picks the matching one."
+    },
+    "correct": "B",
+    "why_correct_es": "El esquema fija la forma, no la convención de formato: una fecha ISO y una fecha con barras son ambas cadenas válidas. La consistencia se pide en el prompt, junto al esquema, con una regla explícita como ISO 8601, y así el valor llega en el formato que el consumidor ya sabe parsear.",
+    "why_correct_en": "The schema fixes shape, not formatting convention: an ISO date and a slash-separated date are both valid strings. Consistency is requested in the prompt, alongside the schema, with an explicit rule such as ISO 8601, so the value arrives in the format the consumer already parses.",
+    "option_rationales_es": {
+      "A": "La `description` es documentación para el modelo, no una restricción que el esquema haga cumplir; apoyarse en ella deja la normalización a la interpretación.",
+      "C": "Un parser tolerante y una cola de revisión manual trasladan al consumidor un trabajo que el prompt puede evitar y no corrigen el contrato de extracción.",
+      "D": "Un `enum` de formatos no normaliza nada: sigue devolviendo cadenas en convenciones distintas y además crece con cada documento nuevo."
+    },
+    "option_rationales_en": {
+      "A": "The `description` is documentation for the model, not a constraint the schema enforces; leaning on it leaves normalisation to interpretation.",
+      "C": "A tolerant parser plus a manual review queue push onto the consumer work the prompt can avoid, and they do not correct the extraction contract.",
+      "D": "An `enum` of formats normalises nothing: it still returns strings in different conventions and grows with every new document."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "El esquema no puede imponer ISO 8601 frente a otros formatos de fecha: eso es convención, no estructura. La respuesta correcta pone la regla de formato en el prompt, junto al esquema.",
+      "tip_en": "The schema cannot impose ISO 8601 over other date formats: that is convention, not structure. The correct answer puts the format rule in the prompt, alongside the schema."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "Schema Design for Production",
+        "quote": "Put format normalisation instructions in the prompt alongside the schema. The schema enforces structure. The prompt enforces formatting consistency, such as \"All dates in ISO 8601 format\""
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 4 — Task Statement 4.3 (Skills in)",
+        "quote": "Including format normalization rules in prompts alongside strict output schemas to handle inconsistent source formatting"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

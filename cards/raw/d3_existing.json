@@ -1,0 +1,563 @@
+[
+  {
+    "id": "D3-3.2-E01",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer maintains a personal skill, /analyse-feature, that walks the whole codebase to report structure, patterns and risk. It prints hundreds of file listings and code excerpts. Nobody minds the runtime, but after the skill finishes, later answers in the same session get noticeably worse and Claude starts losing constraints set earlier in the conversation.",
+    "question": "A developer keeps invoking a skill that walks the entire codebase and prints a long dependency analysis. Even after the skill finishes, this lengthy output keeps consuming space in the main conversation for the rest of the session. What frontmatter change would keep this analysis out of the main conversation's context while still returning a summary?",
+    "options": {
+      "A": "Add argument-hint: [directory] to the skill's frontmatter, so each run takes a directory argument and scans only that part of the codebase.",
+      "B": "Add allowed-tools: Read Grep to the skill's frontmatter, so each run is restricted to read-only tools and produces a more compact analysis.",
+      "C": "Add context: fork to the skill's frontmatter, so each run executes in a subagent with a separate context window and hands back a condensed result.",
+      "D": "Add disable-model-invocation: true to the skill's frontmatter, so Claude cannot load the skill on its own and the developer runs it by hand."
+    },
+    "correct": "C",
+    "why_correct_es": "`context: fork` ejecuta la skill en un subagente con su propio contexto: el listado de archivos y los extractos se quedan dentro del fork y a la conversación principal solo vuelve un resultado condensado. Esa es la palanca que evita que la salida exploratoria siga ocupando ventana de contexto durante el resto de la sesión.",
+    "why_correct_en": "`context: fork` runs the skill in a subagent with its own context: the file listings and excerpts stay inside the fork and only a condensed result returns to the main conversation. That is the lever that stops the exploratory output from occupying context-window tokens for the rest of the session.",
+    "option_rationales_es": {
+      "A": "`argument-hint` solo cambia el texto de ayuda que aparece en autocompletado y, como mucho, acota la exploración a un directorio; no cambia dónde vive la salida de la skill, así que el análisis sigue entrando en la conversación principal.",
+      "B": "`allowed-tools: Read Grep` limita qué herramientas puede usar la skill, no cuánto texto devuelve: un análisis de solo lectura sigue imprimiendo el mismo listado largo dentro del hilo principal.",
+      "D": "`disable-model-invocation: true` solo impide que Claude cargue la skill por su cuenta; el desarrollador la sigue lanzando a mano y su salida verbosa sigue entrando en el mismo contexto."
+    },
+    "option_rationales_en": {
+      "A": "`argument-hint` only changes the hint shown during autocomplete and, at best, narrows the scan to one directory; it does not change where the skill's output lives, so the analysis still lands in the main conversation.",
+      "B": "`allowed-tools: Read Grep` limits which tools the skill may call, not how much text it returns: a read-only analysis still prints the same long listing into the main thread.",
+      "D": "`disable-model-invocation: true` only stops Claude from loading the skill on its own; the developer still runs it by hand and its verbose output still enters the same context."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el problema es que una skill verbosa contamina el contexto, la respuesta no es acotar herramientas ni argumentos, sino `context: fork`: la salida se queda en el subagente y solo vuelve el resumen.",
+      "tip_en": "If the problem is a verbose skill polluting the context, the answer is not narrowing tools or arguments but `context: fork`: the output stays in the subagent and only the summary comes back."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills Frontmatter: Optional Configuration",
+        "quote": "The verbose output stays contained in the fork, and the main conversation stays free of that output."
+      },
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills Frontmatter: Optional Configuration",
+        "quote": "Without it, skill output enters the main conversation and consumes context window tokens. For verbose skills, this extra output degrades the quality of later responses."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 7
+  },
+  {
+    "id": "D3-3.4-E02",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A platform squad is adding a third authentication provider to a checkout monolith. The work needs new session-handling logic, a change to how tokens are stored, edits at five service entry points, and a choice between two client libraries the team has never used. The architect opens the task in plan mode and the junior engineer asks why they cannot just start editing.",
+    "question": "A junior engineer asks why an architect insisted on plan mode for a task that adds a new authentication provider, when the engineer felt it could have started with direct edits right away. Investigation shows the task requires new session-handling logic, changes to token storage, updates to five different service entry points, and a decision between two competing library options. Which justification best explains the architect's choice?",
+    "options": {
+      "A": "Plan mode fits work that is already well specified, since it lets a reviewer inspect the finished changes at each service entry point before merging",
+      "B": "Plan mode fits work that cuts across many modules and hinges on an unsettled design choice, since the approach is explored and agreed before code is edited",
+      "C": "Direct execution fits work that has a clear goal, since the library choice can be settled while editing and the service entry points updated one at a time",
+      "D": "Plan mode fits work that touches security-sensitive code, since a reviewed plan is expected for authentication changes however small the task turns out to be"
+    },
+    "correct": "B",
+    "why_correct_es": "Plan mode encaja cuando hay que entender el código antes del primer cambio: varias soluciones posibles, decisiones de arquitectura y modificaciones en muchos archivos. Aquí el enfoque (qué librería, dónde vive la sesión) se explora y se acuerda antes de tocar código, que es el criterio de enfoque sin resolver, no el de dificultad.",
+    "why_correct_en": "Plan mode fits work that has to be understood before the first edit: several valid approaches, architectural decisions and multi-file changes. Here the approach (which library, where the session lives) is explored and agreed before any code is touched, which is the criterion of an unsettled approach rather than of difficulty.",
+    "option_rationales_es": {
+      "A": "Describir plan mode como una revisión del cambio ya hecho invierte la herramienta: plan mode produce un plan antes de escribir, así que no sirve para inspeccionar cambios terminados en cinco puntos de entrada.",
+      "C": "Elegir la librería mientras se edita obliga a rehacer los cinco puntos de entrada cuando la decisión cambie; es el caso que la lección llama empezar en ejecución directa y esperar a que aparezca la complejidad.",
+      "D": "Que el código sea de autenticación no decide el modo: un cambio de autenticación de una línea con causa conocida va en ejecución directa. El criterio es si el enfoque está sin resolver y cuántos módulos toca."
+    },
+    "option_rationales_en": {
+      "A": "Describing plan mode as a review of finished changes inverts the tool: plan mode produces a plan before anything is written, so it cannot inspect completed edits at five entry points.",
+      "C": "Settling the library while editing forces the five entry points to be redone when the decision changes; this is the case the lesson warns about, starting in direct execution and waiting for complexity to appear.",
+      "D": "That the code is authentication does not decide the mode: a one-line authentication change with a known cause goes to direct execution. The criterion is whether the approach is unsettled and how many modules are involved."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "No elijas modo por lo delicado ni por lo difícil: elige por ambigüedad. Si hay que decidir el enfoque o tocar muchos módulos, plan mode; si el arreglo ya se conoce, ejecución directa.",
+      "tip_en": "Do not choose a mode for how sensitive or how hard the task is: choose for ambiguity. If the approach is undecided or many modules change, plan mode; if the fix is already known, direct execution."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "Plan Mode: When to Use It",
+        "quote": "Plan mode is for complex tasks where you need to explore the codebase, evaluate multiple approaches and design a strategy before making changes."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "Direct Execution: When to Use It",
+        "quote": "A seemingly simple feature request that could be implemented three different ways and affects multiple modules suits plan mode."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 9
+  },
+  {
+    "id": "D3-3.5-E03",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A product architect wants Claude Code to build a real-time collaborative document editor for the first time. Before implementation starts they want the design questions on the table: how cache invalidation should work, how concurrent edits resolve, what happens when a client drops mid-save. Nobody on the team has shipped this kind of system before, so they do not know which questions to ask.",
+    "question": "A product architect wants Claude Code to build a real-time collaborative document editor, a domain the architect has not built in before. Before any implementation starts, the architect wants to surface cache invalidation strategy, conflict resolution approach, and failure handling considerations that might not be obvious up front. What technique should the architect use?",
+    "options": {
+      "A": "Have Claude build a minimal working collaborative editor first, then use the bugs and edge cases found in manual testing to decide the caching, conflict and failure design, revising the code as issues appear.",
+      "B": "Pick a mature, well-regarded open-source collaborative editor and have Claude replicate its architecture, then review the copied caching, conflict and failure patterns to decide which of them fit this product.",
+      "C": "Draft the full written specification yourself after researching how collaborative editors work, covering each design decision you can identify, then give it to Claude as a fixed set of instructions to implement.",
+      "D": "Give Claude a brief description of the feature and have it interview the architect with the AskUserQuestion tool about technical approach, edge cases and design tradeoffs, then write up the spec from the answers."
+    },
+    "correct": "D",
+    "why_correct_es": "En un dominio donde el equipo no tiene experiencia, el patrón de entrevista es la técnica indicada: se da un brief corto y Claude interroga al arquitecto con AskUserQuestion sobre enfoque, casos límite y compromisos, y de esas respuestas sale la especificación. Así aparecen consideraciones que el arquitecto no habría previsto.",
+    "why_correct_en": "In a domain where the team has no expertise, the interview pattern is the technique: give a short brief and let Claude question the architect through AskUserQuestion about approach, edge cases and tradeoffs, then write the spec from the answers. That surfaces considerations the architect would not have anticipated.",
+    "option_rationales_es": {
+      "A": "Construir primero y dejar que los bugs decidan convierte el diseño en prueba y error: los fallos de caché o de conflicto aparecen tarde y cada uno obliga a rehacer decisiones ya fijadas en el código.",
+      "B": "Replicar la arquitectura de otro producto importa decisiones tomadas para otros requisitos; el equipo acaba evaluando patrones ajenos en lugar de los casos límite de este editor.",
+      "C": "Escribir la especificación uno mismo exige justo el conocimiento que falta; el patrón de entrevista existe para sacar a la luz lo que el arquitecto no sabe que debe decidir."
+    },
+    "option_rationales_en": {
+      "A": "Building first and letting bugs decide turns design into trial and error: cache and conflict failures surface late, and each one forces decisions already baked into the code to be redone.",
+      "B": "Replicating another product's architecture imports decisions made for other requirements; the team ends up reviewing someone else's patterns instead of this editor's edge cases.",
+      "C": "Writing the specification yourself requires exactly the knowledge that is missing; the interview pattern exists to surface what the architect does not know they must decide."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Antes de implementar en un dominio desconocido, haz que Claude pregunte. Si las opciones empiezan a construir, copiar o escribir el documento por tu cuenta, están sustituyendo la entrevista por iteración.",
+      "tip_en": "Before implementing in an unfamiliar domain, make Claude ask. If the options start building, copying or writing the document yourself, they are replacing the interview with iteration."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "The Technique Hierarchy",
+        "quote": "In a domain where you lack expertise, have Claude ask questions before implementing. The questions reveal considerations that you would otherwise miss."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "The Technique Hierarchy",
+        "quote": "Claude might ask about cache invalidation strategies, TTL (time to live) policies, consistency requirements and failure modes."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 21
+  },
+  {
+    "id": "D3-3.4-E04",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "Two engineers disagree about how to ship a checkout change. One calls it too risky to do without a plan because it touches a database schema; the other says it is small. The change turns out to be one nullable column on one table plus the model file that reads it, with no other file affected and no open question about the approach.",
+    "question": "A senior engineer says a proposed change to the checkout service is small enough that it doesn't need plan mode, but a teammate insists it does because it touches a database schema. Investigation shows the change adds one nullable column to one table and updates one model file to read it, with no other files affected and no schema decisions still open. Who has correctly assessed the situation?",
+    "options": {
+      "A": "The teammate: schema changes alter shared data structures and are costly to undo, so this one should go through plan mode first",
+      "B": "The senior engineer: one additive column and one model update leave a single obvious implementation, so it can be executed directly",
+      "C": "Neither: the change spans database and application code, so plan mode should cover the schema step and direct execution the model file",
+      "D": "Neither: checkout is a high-stakes service, so changes to it should start in plan mode regardless of size, not direct execution"
+    },
+    "correct": "B",
+    "why_correct_es": "Un plan resuelve decisiones de diseño, y aquí no hay ninguna: una columna aditiva y un archivo de modelo dejan una única implementación obvia. El criterio de la lección es la ambigüedad, no el tamaño ni lo crítico del servicio, así que la ejecución directa es lo correcto.",
+    "why_correct_en": "A plan resolves design decisions, and there are none here: one additive column plus one model file leaves a single obvious implementation. The lesson's criterion is ambiguity, not size or how critical the service is, so direct execution is correct.",
+    "option_rationales_es": {
+      "A": "Que el cambio sea caro de deshacer no lo hace ambiguo: la reversibilidad es una propiedad del riesgo, y el modo se elige por si hay decisiones de enfoque pendientes, que aquí no hay.",
+      "C": "Dividir el trabajo entre plan mode para el esquema y ejecución directa para el modelo duplica el proceso para dos pasos que forman un solo cambio conocido; no hay estrategia que planificar.",
+      "D": "Tratar un servicio crítico como motivo automático de plan mode convierte el modo en un ritual por dominio; la lección pide elegir por ambigüedad, y un cambio de dos archivos con enfoque único no la tiene."
+    },
+    "option_rationales_en": {
+      "A": "That the change is costly to undo does not make it ambiguous: reversibility is a property of risk, and the mode is chosen by whether approach decisions are still open, which none are here.",
+      "C": "Splitting the work into plan mode for the schema and direct execution for the model duplicates the process for two steps that form one known change; there is no strategy to plan.",
+      "D": "Treating a critical service as automatic grounds for plan mode turns the mode into a domain ritual; the lesson asks you to choose by ambiguity, and a two-file change with a single approach has none."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Pregunta qué decisiones siguen abiertas antes de elegir el modo. Ni el tamaño, ni el riesgo, ni el dominio del servicio sustituyen a la ambigüedad como criterio.",
+      "tip_en": "Ask which decisions are still open before choosing a mode. Neither size, nor risk, nor the service's domain substitutes for ambiguity as the criterion."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "Direct Execution: When to Use It",
+        "quote": "A plan resolves design decisions. A simple, well-defined task has no design decisions, so planning adds nothing."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "Direct Execution: When to Use It",
+        "quote": "A difficult but well-defined bug fix (clear stack trace, single function, known cause) suits direct execution."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 27
+  },
+  {
+    "id": "D3-3.5-E05",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A developer has just generated a report-export module in Claude Code and run the test suite. Two tests fail: the summary totals print the amount with a comma decimal separator, and the Windows export path comes back without its .xlsx extension. The two defects live in different functions and neither fix changes the behaviour of the other.",
+    "question": "A test run against a newly generated report-export module in Claude Code produces two failures: a currency-formatting mismatch in the summary totals and a completely unrelated failure where the export filename generator omits the file extension on Windows paths. How should these two failures be presented to Claude for the next iteration?",
+    "options": {
+      "A": "Report each failure sequentially in its own message: first address the currency-formatting mismatch, and once confirmed fixed, the filename extension issue, because the two problems are independent.",
+      "B": "Combine both failures into a single message that shows the full test run output, noting that the currency-formatting mismatch and the filename extension omission are unrelated defects, and ask Claude to fix both.",
+      "C": "Ask Claude to evaluate the test results and fix whichever failure appears more severe first, relying on its internal judgment of the impact on report correctness without stating the exact currency mismatch or missing extension details.",
+      "D": "Withhold the filename extension failure and report only the currency-formatting mismatch as the primary defect found first, deferring the secondary extension issue to avoid distracting Claude from the more critical formatting fix."
+    },
+    "correct": "A",
+    "why_correct_es": "Los dos fallos son independientes: no comparten estado ni código, así que se arreglan de uno en uno, confirmando el primero antes de pasar al segundo. Mandarlos juntos difumina qué feedback corresponde a qué parte del módulo y hace imposible atribuir el cambio a un defecto concreto.",
+    "why_correct_en": "The two failures are independent: they share neither state nor code, so they are fixed one at a time, confirming the first before moving to the second. Sending them together blurs which feedback applies to which part of the module and makes the change impossible to attribute to a specific defect.",
+    "option_rationales_es": {
+      "B": "Un solo mensaje con los dos fallos y la salida completa es el patrón de feedback por lotes, reservado a problemas que interactúan; aquí nada acopla el formato de moneda con la extensión del nombre.",
+      "C": "Dejar que Claude elija por severidad sin darle el detalle de cada fallo elimina el feedback concreto que hace útil la iteración: sin el valor esperado y el obtenido, el modelo adivina qué corregir.",
+      "D": "Ocultar el segundo fallo para no distraer retrasa un defecto ya diagnosticado y alarga el ciclo; el orden secuencial no pide omitir información, solo no mezclarla."
+    },
+    "option_rationales_en": {
+      "B": "One message with both failures and the full output is the batch-feedback pattern, reserved for problems that interact; nothing here couples the currency format to the filename extension.",
+      "C": "Letting Claude choose by severity without the detail of each failure removes the concrete feedback that makes iteration useful: without expected and actual values, the model guesses what to fix.",
+      "D": "Withholding the second failure so it does not distract defers an already-diagnosed defect and lengthens the cycle; sequential order does not ask you to omit information, only not to mix it."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Antes de agrupar feedback, pregunta si los arreglos se tocan entre sí. Si son independientes, uno por mensaje y esperar el resultado; si interactúan, todos en el mismo mensaje.",
+      "tip_en": "Before grouping feedback, ask whether the fixes touch each other. If they are independent, one per message and wait for the result; if they interact, put them all in one message."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "Batch vs Sequential Feedback",
+        "quote": "If a naming convention issue and an indentation issue do not affect each other, fix them one at a time."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "Batch vs Sequential Feedback",
+        "quote": "Batching independent issues can confuse the model about which feedback applies to which part of the code."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 42
+  },
+  {
+    "id": "D3-3.5-E06",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A service that Claude Code has never seen has to be deployed across three regions. The architect is worried about what they have not thought of: what happens to writes during a regional outage, how state reconciles after a partition heals, which region is authoritative in a split. They want those questions raised before anyone writes configuration.",
+    "question": "Before implementing a multi-region deployment strategy for a service Claude Code has not worked on before, an architect wants to surface failure-mode considerations such as what happens during a regional outage, how state is reconciled after a network partition heals, and which region is authoritative during a split. What is the recommended way to elicit this input before implementation?",
+    "options": {
+      "A": "Give Claude a short description of the multi-region deployment goal and have it read the service's existing code and infrastructure files, then base the failover and consistency design on what it infers from them.",
+      "B": "Give Claude a short description of the multi-region deployment goal and have it draft the configuration, then run fault-injection tests in a staging environment and revise the configuration as each test exposes a gap.",
+      "C": "Give Claude a short description of the multi-region deployment goal and have it interview the architect with the AskUserQuestion tool, probing edge cases and tradeoffs in the design instead of asking obvious questions.",
+      "D": "Give Claude a short description of the multi-region deployment goal and have the architect write up the scenarios they foresee in a requirements document, then implement from that document without a question round."
+    },
+    "correct": "C",
+    "why_correct_es": "Es el patrón de entrevista: un brief corto del objetivo y Claude interroga al arquitecto con AskUserQuestion sobre casos límite y compromisos del diseño, en vez de preguntar lo obvio. Así salen a la luz consideraciones que el arquitecto no había previsto, que es justo lo que se busca antes de implementar.",
+    "why_correct_en": "This is the interview pattern: a short brief of the goal and Claude questions the architect through AskUserQuestion about edge cases and design tradeoffs instead of asking the obvious. That surfaces considerations the architect had not anticipated, which is exactly what is wanted before implementation.",
+    "option_rationales_es": {
+      "A": "Pedir a Claude que lea el código e infiera el diseño sustituye la entrevista por deducción: el código existente no dice qué debe pasar en una partición de red, y las dudas del arquitecto siguen sin exponerse.",
+      "B": "Redactar la configuración y dejar que las pruebas de inyección de fallos la corrijan es prueba y error sobre un sistema multi-región; los fallos de partición son caros y algunas decisiones quedan fijadas antes de descubrirlos.",
+      "D": "Escribir los escenarios en un documento e implementar sin ronda de preguntas deja fuera justo las consideraciones que el arquitecto no conoce; el patrón existe para descubrirlas, no para registrar las que ya se tienen."
+    },
+    "option_rationales_en": {
+      "A": "Asking Claude to read the code and infer the design replaces the interview with deduction: the existing code does not say what should happen during a network partition, and the architect's open questions stay unspoken.",
+      "B": "Drafting the configuration and letting fault-injection tests correct it is trial and error on a multi-region system; partition failures are expensive and some decisions get locked in before they are discovered.",
+      "D": "Writing the scenarios into a document and implementing without a question round leaves out precisely the considerations the architect does not know; the pattern exists to discover them, not to record the ones already held."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Cuando el dominio es nuevo y quieres destapar lo que no sabes, el orden es: brief corto, preguntas de Claude, y solo después configuración o código.",
+      "tip_en": "When the domain is new and you want to uncover what you do not know, the order is: short brief, Claude's questions, and only then configuration or code."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "Batch vs Sequential Feedback",
+        "quote": "The interview pattern is for unfamiliar domains, where the developer might miss considerations."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "Build Exercise",
+        "quote": "Claude asks 5-10 targeted questions about requirements, edge cases, and constraints you had not considered."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 44
+  },
+  {
+    "id": "D3-3.6-E07",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A platform team wraps the CLI in a GitHub Actions job that summarises every pull request. The first run produces no comment and the job sits there until the runner kills it at the timeout. The API key secret is confirmed valid and the prompt text was checked twice; the step log shows the process alive with nothing written to stdout.",
+    "question": "A platform team wraps claude inside a GitHub Actions job that fires on every pull request to summarize the diff. The first run hangs until the job times out, with no output ever written to the log. The team confirms the API key secret is valid and the prompt text is correct. What is the most likely cause of the hang?",
+    "options": {
+      "A": "The step ran claude without the -p flag, so the CLI opened its interactive session and waited for keyboard input that the runner cannot provide",
+      "B": "The runner's Node.js version is older than the CLI supports, so the process stayed running while failing to parse its own command-line arguments",
+      "C": "The checkout used a shallow fetch-depth, so the CLI could not resolve the diff against the base branch and sat scanning the git history for missing commits",
+      "D": "The workflow stored ANTHROPIC_API_KEY as a secret but never exposed it to the step, so the CLI kept retrying authentication in a loop until the timeout"
+    },
+    "correct": "A",
+    "why_correct_es": "Sin `-p` el CLI arranca en modo interactivo y se queda esperando un teclado que en un runner no existe: el proceso no termina ni escribe nada. `-p` (o `--print`) procesa el prompt, escribe el resultado en stdout y sale, que es lo que necesita un job headless.",
+    "why_correct_en": "Without `-p` the CLI starts in interactive mode and waits for a keyboard that a runner cannot provide: the process neither finishes nor writes anything. `-p` (or `--print`) processes the prompt, writes the result to stdout and exits, which is what a headless job needs.",
+    "option_rationales_es": {
+      "B": "Un Node.js viejo haría fallar el arranque con un error visible, no dejar el proceso vivo y mudo durante toda la ventana del job; la versión del runtime tampoco cambia el modo interactivo.",
+      "C": "Un fetch superficial afecta a qué commits ve `git diff` y produciría una revisión vacía o incompleta, pero el proceso terminaría; no explica un job colgado sin salida.",
+      "D": "Un reintento de autenticación deja rastro en el log y acaba en error; el síntoma documentado de un job que espera sin escribir nada es el modo interactivo, no la falta de la variable."
+    },
+    "option_rationales_en": {
+      "B": "An old Node.js would fail at startup with a visible error rather than leave the process alive and silent for the whole job window; the runtime version does not change the interactive mode either.",
+      "C": "A shallow fetch affects which commits `git diff` sees and would produce an empty or incomplete review, but the process would still exit; it does not explain a hung job with no output.",
+      "D": "An authentication retry leaves traces in the log and ends in an error; the documented symptom of a job that waits without writing anything is interactive mode, not the missing variable."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Un job de CI que se queda colgado sin escribir nada es casi siempre `-p` ausente. No inventes `CLAUDE_HEADLESS`, `--batch` ni redirecciones de stdin: no resuelven el modo interactivo.",
+      "tip_en": "A CI job that hangs without writing anything is almost always missing `-p`. Do not invent `CLAUDE_HEADLESS`, `--batch` or stdin redirection: none of them solves interactive mode."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "The -p Flag: Non-Interactive Mode",
+        "quote": "Claude Code processes the prompt, writes the result to stdout and exits, without waiting for user input."
+      },
+      {
+        "source_id": "lesson-3.6",
+        "section": "The -p Flag: Non-Interactive Mode",
+        "quote": "Without the`-p`flag, the job hangs forever. It waits for input that never arrives."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 47
+  },
+  {
+    "id": "D3-3.6-E08",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A security team runs a nightly Claude Code job on a pool of self-hosted runners. Two of them were configured by different people: one has an extra MCP server in a shared .mcp.json, another has a hook left behind in a teammate's ~/.claude. The job must behave the same wherever it lands, whatever is on disk.",
+    "question": "A security team wants a nightly Claude Code job to behave identically no matter which self-hosted runner picks it up, without being affected by a stray MCP server defined in one runner's shared .mcp.json or a hook left in a teammate's ~/.claude directory. Which combination of choices best achieves this reproducibility goal?",
+    "options": {
+      "A": "Run claude -p and pass --disallowedTools naming the MCP tools plus --output-format json; this blocks calls to those tools and returns a structured result that can be diffed between two runs of the job.",
+      "B": "Run claude -p and pass --strict-mcp-config with --mcp-config pointing to a committed server file; this restricts the job to the MCP servers listed there and applies the same tool set on each runner.",
+      "C": "Run claude --bare -p and pass --settings with a committed config file plus --append-system-prompt with the job instructions; this mode skips loading hooks, MCP servers, skills and CLAUDE.md files from disk.",
+      "D": "Run claude -p and pass --settings with a committed file defining the approved hooks, plus --mcp-config with the approved servers; this applies one fixed, version-controlled configuration to the job on each runner."
+    },
+    "correct": "C",
+    "why_correct_es": "`--bare` es el modo mínimo: omite el autodescubrimiento de hooks, skills, plugins, servidores MCP, memoria automática y CLAUDE.md, así que ninguna configuración suelta en disco puede alterar la ejecución. Solo se aplica lo que se pasa explícitamente con `--settings` y `--append-system-prompt`.",
+    "why_correct_en": "`--bare` is minimal mode: it skips auto-discovery of hooks, skills, plugins, MCP servers, auto memory and CLAUDE.md, so no stray configuration on disk can change the run. Only what is passed explicitly with `--settings` and `--append-system-prompt` applies.",
+    "option_rationales_es": {
+      "A": "`--disallowedTools` bloquea herramientas concretas, pero el resto del descubrimiento sigue activo: hooks, skills y CLAUDE.md de cada runner se cargan igual y el comportamiento diverge por todo lo que no se vetó.",
+      "B": "`--strict-mcp-config` fija solo los servidores MCP; los hooks de `~/.claude` y los CLAUDE.md de cada runner siguen entrando, así que esta bandera por sí sola no da reproducibilidad.",
+      "D": "Un `--settings` versionado fija los hooks, pero sin `--bare` el resto del autodescubrimiento continúa, incluido el `.mcp.json` compartido del runner que debía quedar fuera."
+    },
+    "option_rationales_en": {
+      "A": "`--disallowedTools` blocks specific tools, but the rest of discovery still runs: hooks, skills and CLAUDE.md on each runner load anyway, and behaviour diverges through everything that was not denylisted.",
+      "B": "`--strict-mcp-config` pins only the MCP servers; hooks in `~/.claude` and each runner's CLAUDE.md still load, so this flag alone does not deliver reproducibility.",
+      "D": "A version-controlled `--settings` file pins the hooks, but without `--bare` the rest of auto-discovery continues, including the shared `.mcp.json` on the runner that was supposed to be excluded."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el objetivo es que la ejecución no dependa de lo que haya en disco, hay que cortar el descubrimiento, no enumerar lo prohibido: `--bare` más la configuración pasada explícitamente.",
+      "tip_en": "If the goal is a run that does not depend on what is on disk, cut discovery rather than enumerating what is banned: `--bare` plus explicitly passed configuration."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "CLI Flags Reference",
+        "quote": "`--bare`is minimal mode. It skips auto-discovery of hooks, skills, plugins, MCP servers, auto memory and CLAUDE.md, so scripted calls start faster."
+      },
+      {
+        "source_id": "lesson-3.6",
+        "section": "CLI Flags Reference",
+        "quote": "Use it for a fast, predictable scripted run that needs no project configuration."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 49
+  },
+  {
+    "id": "D3-3.1-E09",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A company is rolling Claude Code out to every engineering team. Compliance wants one security baseline — no transcript leaves the network, no tool writes outside the workspace — delivered on every machine and in every repository, and it must not be possible for a developer or a team's repo settings to switch it off.",
+    "question": "An architect is designing a configuration strategy for a company rolling out Claude Code to all engineering teams. They need security and compliance instructions that every developer receives on every machine, in every repository, and that individual developers or teams cannot disable through their own settings. Which approach satisfies this requirement?",
+    "options": {
+      "A": "Commit a CLAUDE.md file to the root of each repository, as source control ensures every team member receives the same project-level instructions.",
+      "B": "Populate each developer's personal ~/.claude/CLAUDE.md via a one-time onboarding script, which developers can then edit as needed.",
+      "C": "Deploy a managed-settings.json file to the system directory (e.g., /etc/claude-code/ on Linux) using the organization's configuration management system, as it enforces policies that override developer and project settings.",
+      "D": "Place a CLAUDE.local.md at the root of each repository, distributed by an onboarding script and added to .gitignore to prevent accidental commits."
+    },
+    "correct": "C",
+    "why_correct_es": "Solo la política gestionada se aplica por encima de todo: `settings.json` tiene una cadena de precedencia estricta (managed > local > project > user) y la gestionada gana siempre. Desplegar `managed-settings.json` con la herramienta de gestión de configuración de la organización es la única vía que ni el usuario ni el repositorio pueden sobrescribir.",
+    "why_correct_en": "Only managed policy sits above everything: `settings.json` has a strict precedence chain (managed > local > project > user) and managed always wins. Deploying `managed-settings.json` with the organisation's configuration-management tool is the only route that neither a user nor a repository can override.",
+    "option_rationales_es": {
+      "A": "Un `CLAUDE.md` en la raíz del repositorio se concatena con el resto y no tiene precedencia garantizada: sirve para convenciones del equipo, no para una regla que debe imponerse aunque alguien la contradiga.",
+      "B": "El `~/.claude/CLAUDE.md` es personal, no está versionado y el propio desarrollador puede editarlo; además nunca llega a quien no ejecutó el script de alta.",
+      "D": "Un `CLAUDE.local.md` distribuido por script y añadido a `.gitignore` es el nivel local: queda por debajo de la política gestionada, depende de que cada repo lo tenga y cualquiera puede cambiarlo."
+    },
+    "option_rationales_en": {
+      "A": "A `CLAUDE.md` at the repository root is concatenated with the rest and has no guaranteed precedence: it suits team conventions, not a rule that must hold even when someone contradicts it.",
+      "B": "`~/.claude/CLAUDE.md` is personal, is not version-controlled and the developer can edit it; it also never reaches anyone who did not run the onboarding script.",
+      "D": "A `CLAUDE.local.md` shipped by script and gitignored is the local level: it sits below managed policy, depends on every repository having it, and anyone can change it."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Cuando una regla no puede desactivarse, no la escribas en ningún `CLAUDE.md`: usa la política gestionada de `settings.json`, que gana sobre local, proyecto y usuario.",
+      "tip_en": "When a rule must not be switchable off, do not write it in any `CLAUDE.md`: use the managed policy in `settings.json`, which beats local, project and user settings."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "Loading Order and Conflict Handling",
+        "quote": "`settings.json` has a strict precedence chain (managed policy > local > project > user, with managed always winning)."
+      },
+      {
+        "source_id": "lesson-3.1",
+        "section": "Loading Order and Conflict Handling",
+        "quote": "Settings rules are enforced by the client regardless of what Claude decides to do."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 52
+  },
+  {
+    "id": "D3-3.6-E10",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A GitHub Actions workflow reviews pull requests in two steps: the first `claude -p` call posts a review, and a later step asks a follow-up question about that same review. Several pull requests are reviewed in parallel jobs on the same runner pool, so the second call must attach to its own job's conversation and never to whichever transcript happens to be newest.",
+    "question": "A GitHub Actions PR-review workflow starts a review, then needs to ask a follow-up question in a second claude -p invocation later in the same job while explicitly targeting the same conversation (in case multiple reviews run concurrently on different PRs in parallel jobs). What is the correct approach?",
+    "options": {
+      "A": "Add --no-session-persistence to both calls, keeping each job's session isolated from the reviews running in other jobs",
+      "B": "Resend the first call's full prompt plus its review output in the second call, so the follow-up starts with the same context",
+      "C": "Read session_id from the first call's --output-format json output and give it to the second call via --resume, loading that transcript",
+      "D": "Add --continue to the second call, reopening the most recently updated stored conversation and continuing from its transcript"
+    },
+    "correct": "C",
+    "why_correct_es": "`--resume <session_id>` apunta a una sesión concreta: se lee el `session_id` del envelope de `--output-format json` de la primera llamada y se pasa a la segunda. Es la única opción segura cuando varios jobs en paralelo escriben conversaciones en la misma máquina.",
+    "why_correct_en": "`--resume <session_id>` targets one specific session: read the `session_id` from the first call's `--output-format json` envelope and pass it to the second. That is the only safe option when several parallel jobs write conversations on the same machine.",
+    "option_rationales_es": {
+      "A": "`--no-session-persistence` hace lo contrario de lo pedido: impide guardar la conversación, así que no queda transcripción a la que volver en la segunda llamada.",
+      "B": "Reenviar el prompt y la salida anteriores reconstruye el contexto a mano y arrastra el texto de la revisión como datos, no como historial; además crece con cada seguimiento y no es la misma conversación.",
+      "D": "`--continue` reabre la conversación modificada más recientemente, que con varias revisiones en paralelo puede ser la de otro job: es exactamente la ambigüedad que hay que evitar."
+    },
+    "option_rationales_en": {
+      "A": "`--no-session-persistence` does the opposite of what is asked: it prevents the conversation from being stored, so there is no transcript for the second call to return to.",
+      "B": "Resending the earlier prompt and output rebuilds the context by hand and carries the review text as data rather than history; it also grows with each follow-up and is not the same conversation.",
+      "D": "`--continue` reopens the most recently updated conversation, which with several parallel reviews may belong to another job: that is exactly the ambiguity to avoid."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Para continuar una conversación concreta, captura el `session_id` y usa `--resume`; deja `--continue` para cuando solo exista una sesión en ese directorio.",
+      "tip_en": "To continue one specific conversation, capture the `session_id` and use `--resume`; leave `--continue` for when only one session exists in that directory."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "CLI Flags Reference",
+        "quote": "`-c`/`--continue`resumes the most recent conversation in the current directory, and`-r`/`--resume <id|name>`resumes a specific session."
+      },
+      {
+        "source_id": "lesson-3.6",
+        "section": "Structured Output for CI",
+        "quote": "The envelope holds result text, session ID, and cost and usage metadata."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 53
+  },
+  {
+    "id": "D3-3.4-E11",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "An architect is scoping a legacy authentication cleanup. Phase one means reading several dozen files to map how the flow works; phase two is a one-field addition to a single config file once the investigation says where it belongs. The repository is large, and last time the discovery dumps pushed the session close to its context limit before any edit was made.",
+    "question": "An architect is planning a task that involves both a broad investigation phase, reading dozens of files to understand a legacy authentication flow, and a narrow implementation phase, adding one new field to a single config file once the investigation clarifies where it belongs. How should this task be structured for the best balance of thoroughness and context efficiency?",
+    "options": {
+      "A": "Run the investigation in plan mode in the main conversation, then keep plan mode on and review a written plan before applying the one-field config edit",
+      "B": "Send the investigation to an Explore subagent that returns a summary, then make the config edit directly in the main conversation using the findings",
+      "C": "Read the files directly in the main conversation so the full detail stays visible, then make the config edit directly in the same conversation",
+      "D": "Send the investigation to an Explore subagent that returns its findings, then have the same subagent make the config edit in its own context"
+    },
+    "correct": "B",
+    "why_correct_es": "Es el patrón híbrido: la investigación verbosa va a un subagente Explore que devuelve un resumen y deja el contexto principal libre, y el cambio pequeño y ya definido se hace directamente en la conversación principal con esos hallazgos.",
+    "why_correct_en": "This is the hybrid pattern: the verbose investigation goes to an Explore subagent that returns a summary and keeps the main context free, and the small, already-defined edit is made directly in the main conversation using those findings.",
+    "option_rationales_es": {
+      "A": "Mantener plan mode encendido para un cambio de un campo añade un plan que ya no decide nada: la investigación ya dijo dónde va y la edición no tiene enfoques alternativos.",
+      "C": "Leer los archivos en la conversación principal es justo lo que llenó el contexto la vez anterior: el listado y los extractos se quedan en el hilo y compiten con el trabajo de implementación.",
+      "D": "Dejar que el mismo subagente haga la edición en su contexto pierde el aislamiento: la implementación necesita el contexto principal que ya tiene los hallazgos resumidos, y el subagente arrastra toda la exploración."
+    },
+    "option_rationales_en": {
+      "A": "Keeping plan mode on for a one-field change adds a plan that no longer decides anything: the investigation already said where it goes and the edit has no alternative approaches.",
+      "C": "Reading the files in the main conversation is exactly what filled the context last time: the listing and excerpts stay in the thread and compete with the implementation work.",
+      "D": "Having the same subagent make the edit in its own context loses the isolation: the implementation needs the main context that holds the summarised findings, and the subagent drags the whole exploration along."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Separa por fase: descubrimiento verboso en un subagente Explore con resumen de vuelta, implementación pequeña en el hilo principal. No metas la exploración en el contexto donde vas a trabajar.",
+      "tip_en": "Separate by phase: verbose discovery in an Explore subagent that returns a summary, the small implementation in the main thread. Do not put the exploration into the context where you will work."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "The Explore Subagent",
+        "quote": "The Explore subagent keeps verbose discovery output out of the main conversation. On multi-phase tasks, exploring produces file listings, dependency graphs, code excerpts and analysis notes."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "The Explore Subagent",
+        "quote": "Use the Explore subagent when discovery is verbose but implementation needs focused context."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 55
+  }
+]

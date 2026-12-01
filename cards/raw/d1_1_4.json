@@ -1,0 +1,380 @@
+[
+  {
+    "id": "D1-1.4-001",
+    "domain": 1,
+    "subdomain": "1.4",
+    "task_statement": "1.4 — Implement multi-step workflows with enforcement and handoff patterns",
+    "type": "scenario_mcq",
+    "scenario": "An online clothing retailer's support agent must verify a customer's identity before every refund. An audit of 4,000 refunds found 3.1% processed without a verified customer. The team added three few-shot examples of the correct sequence and rewrote the system prompt to say the model MUST verify first; the next audit still showed 1.4% unverified refunds. The product lead now wants a design that cannot miss.",
+    "question": "Which change actually removes the residual failure mode?",
+    "options": {
+      "A": "Set temperature to 0 on every turn of a refund conversation and add a negative example showing an unverified refund being rejected, so the model never reproduces that trajectory.",
+      "B": "Require the model to state in its reasoning that identity was verified before calling process_refund, and reject any refund call whose preceding text omits that step.",
+      "C": "Gate process_refund in code so the call is blocked unless session state holds a verified customer ID returned by get_customer, and return a structured reason explaining the missing prerequisite.",
+      "D": "Run a nightly audit that flags any refund without a preceding get_customer call, then replay those conversations through the stricter prompt to recover the missed cases."
+    },
+    "correct": "C",
+    "why_correct_es": "Un gate en código comprueba el estado real de la sesión antes de dejar ejecutar la herramienta, así que el cumplimiento deja de depender de la probabilidad del modelo. El prompt puede quedarse como guía, pero ya no es el mecanismo que garantiza el orden.",
+    "why_correct_en": "A gate in code checks the real session state before letting the tool execute, so compliance no longer depends on the LLM's probability. The prompt can stay as guidance, but it is no longer the mechanism that guarantees ordering.",
+    "option_rationales_es": {
+      "A": "Bajar la temperatura reduce la variabilidad del muestreo, no la elimina: sigue siendo una instrucción del prompt y el modelo puede saltarse el paso en cualquier ejecución.",
+      "B": "Pedir razonamiento añade otra salida que redacta el propio modelo; si el modelo cree que verificó, el filtro acepta la llamada igual y el fallo persiste.",
+      "D": "La auditoría detecta el fallo cuando el reembolso ya se ejecutó, y reejecutar con un prompt más estricto vuelve a confiar en la probabilidad."
+    },
+    "option_rationales_en": {
+      "A": "Lowering temperature reduces sampling variability, it does not remove it: this is still a prompt instruction and the assistant can skip the step on any given run.",
+      "B": "Asking for reasoning adds another output written by the assistant itself; if the assistant believes it verified, the filter accepts the call anyway and the failure persists.",
+      "D": "The audit catches the failure only after the refund has already executed, and replaying with a stricter prompt once again relies on probability."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la opción vive dentro del prompt (few-shot, temperatura, razonamiento, auditoría posterior), reduce o detecta el fallo pero no lo elimina: la respuesta correcta bloquea en código.",
+      "tip_en": "If the option lives inside the prompt (few-shot, temperature, reasoning, a later audit), it reduces or detects the failure but does not remove it: the correct answer blocks in code."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.4",
+        "section": "Prompt Guidance Versus Programmatic Enforcement",
+        "quote": "A stronger system prompt, firmer instructions and few-shot examples (examples that show the correct workflow) all improve accuracy. None of them gives a deterministic guarantee."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.4-002",
+    "domain": 1,
+    "subdomain": "1.4",
+    "task_statement": "1.4 — Implement multi-step workflows with enforcement and handoff patterns",
+    "type": "scenario_mcq",
+    "scenario": "A prerequisite gate on process_refund reads tool_input[\"identity_verified\"] and allows the call when it is true. In a post-incident review it emerged that a refund ran on an account whose owner had never been verified: the model had set the flag itself because the system prompt told it to set the flag after verifying. Leadership asks why the gate did not stop it.",
+    "question": "What is the defect in this gate?",
+    "options": {
+      "A": "The gate trusts a value the model can assert; it must instead read the verified customer ID recorded from get_customer's own result and compare it with the customer_id in the refund call.",
+      "B": "The flag should be declared in the tool schema as a required boolean defaulting to false, so the model cannot omit it and the server can rely on the field being present.",
+      "C": "The gate needs a second hook on get_customer that marks the session as verified, so that process_refund can check that the marking happened before the refund call.",
+      "D": "The flag should be defined as a policy in the system prompt rather than as a tool argument, so the model only sets it after it has actually completed verification."
+    },
+    "correct": "A",
+    "why_correct_es": "Un flag que rellena el modelo es una afirmación, no una prueba, y el schema solo garantiza que el campo existe y es booleano. El gate debe leer el resultado real de get_customer y comparar ese ID con el que viaja en el reembolso.",
+    "why_correct_en": "A flag the assistant fills in is an assertion, not evidence, and the schema only guarantees that the field exists and is boolean. The gate must read the real result of get_customer and compare that ID with the one carried on the refund.",
+    "option_rationales_es": {
+      "B": "Marcar el campo como obligatorio en el schema solo impide omitirlo; el modelo puede enviarlo en true sin haber verificado nada.",
+      "C": "Un segundo hook confirma que get_customer se llamó, no que el ID usado en el reembolso sea el que se verificó.",
+      "D": "Mover la regla al system prompt la devuelve al terreno probabilístico: el modelo seguirá decidiendo cuándo pone el flag."
+    },
+    "option_rationales_en": {
+      "B": "Marking the field as required in the schema only prevents omitting it; the assistant can still send it as true without having verified anything.",
+      "C": "A second hook confirms that get_customer was called, not that the ID used on the refund is the one that was verified.",
+      "D": "Moving the rule into the system prompt puts it back in probabilistic territory: the assistant will still decide when to set the flag."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el gate confía en un valor que escribe el modelo (flag, booleano, status 'verified'), está validando la forma y no el hecho. La prueba tiene que venir del resultado de la herramienta prerrequisito.",
+      "tip_en": "If the gate trusts a value written by the assistant (a flag, a boolean, a 'verified' status), it is validating the shape and not the fact. The evidence has to come from the result of the prerequisite tool."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.4",
+        "section": "Prompt Guidance Versus Programmatic Enforcement",
+        "quote": "A prerequisite gate is a programmatic check that blocks a tool from executing until a prior condition is met."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.4-003",
+    "domain": 1,
+    "subdomain": "1.4",
+    "task_statement": "1.4 — Implement multi-step workflows with enforcement and handoff patterns",
+    "type": "scenario_mcq",
+    "scenario": "A support agent handling a 1,240 EUR dispute finds a gap: the partial-refund policy says nothing about requests made after 90 days. It escalates by posting 'Escalating to a human agent — customer wants a refund that policy does not cover.' The human queue has no access to the conversation transcript and a six-minute budget per case, and the refund cannot be issued until someone decides.",
+    "question": "What must the escalation hand off to be usable?",
+    "options": {
+      "A": "The full conversation transcript attached to the ticket, so the human can reconstruct everything the agent saw and reach an independent decision.",
+      "B": "A structured record with the verified customer ID, order reference, root cause of the dispute, refund amount, the policy clause that blocks it, and a recommended action.",
+      "C": "The agent's self-reported confidence in its assessment plus a one-line summary of the customer's last message, so the human can triage by urgency.",
+      "D": "The session identifier and a pointer to the agent's reasoning trace, so the human can resume the session and continue where the agent stopped."
+    },
+    "correct": "B",
+    "why_correct_es": "Quien recibe el caso no tiene el transcript, así que el handoff tiene que llevar los datos en campos explícitos: ID verificado, pedido, causa raíz, importe, cláusula y acción recomendada. Sin eso el humano reinicia la investigación y el cliente repite todo.",
+    "why_correct_en": "The person who receives the case does not have the transcript, so the handoff has to carry the data in explicit fields: verified ID, order, root cause, amount, policy clause and recommended action. Without that the human restarts the investigation and the customer repeats everything.",
+    "option_rationales_es": {
+      "A": "Adjuntar el transcript entero traslada al humano el trabajo de interpretar y no destila causa raíz ni acción recomendada; además suele desbordar el ticket y el límite de tiempo.",
+      "C": "La confianza autodeclarada no es un indicador fiable y el último mensaje no contiene ni el importe ni la política que bloquea el caso.",
+      "D": "Un puntero a la sesión supone que el humano puede abrirla y leerla, y el enunciado dice justo lo contrario: no tiene acceso al transcript."
+    },
+    "option_rationales_en": {
+      "A": "Attaching the whole transcript hands the human the work of interpreting it and distills neither root cause nor recommended action; it also tends to overflow the ticket and the time limit.",
+      "C": "Self-reported confidence is not a reliable indicator, and the last message contains neither the amount nor the policy that blocks the case.",
+      "D": "A pointer to the session assumes the human can open it and read it, and the scenario says exactly the opposite: the human has no access to the transcript."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Handoff a humano = campos estructurados (ID, causa, importe, acción). Si la opción pasa el transcript crudo, un resumen vago o un puntero a la sesión, está asumiendo que el humano hereda el contexto.",
+      "tip_en": "Handoff to a human = structured fields (ID, cause, amount, action). If the option passes the raw transcript, a vague summary or a pointer to the session, it is assuming the human inherits the context."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.4: Skills",
+        "quote": "Compiling structured handoff summaries (customer ID, root cause, refund amount, recommended\naction) when escalating to human agents who lack access to the conversation transcript"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.4-004",
+    "domain": 1,
+    "subdomain": "1.4",
+    "task_statement": "1.4 — Implement multi-step workflows with enforcement and handoff patterns",
+    "type": "scenario_mcq",
+    "scenario": "A coordinator has a PreToolUse gate that blocks process_refund above 500 EUR until verification is recorded, and it fires correctly on every refund it handles. Refunds are in practice executed by a billing-specialist subagent that also has process_refund in its allowed tools. A quarterly audit found eleven large refunds that ran with no verification and no gate event at all.",
+    "question": "Which change closes this gap for every current and future caller, with no second place to keep in sync?",
+    "options": {
+      "A": "Add the verification rule to the billing-specialist's system prompt, since subagents do not see the coordinator's hooks and must be told to check identity themselves.",
+      "B": "Register the same gate a second time on the billing-specialist's AgentDefinition, so both the coordinator and the subagent enforce the prerequisite locally.",
+      "C": "Attach a PostToolUse hook to the billing-specialist that records every refund it executes and raises an alert when the record lacks a verified customer ID.",
+      "D": "Enforce the prerequisite inside process_refund itself, at the tool or server layer, so any caller is blocked until verification is present in state."
+    },
+    "correct": "D",
+    "why_correct_es": "La comprobación tiene que estar donde ocurre el efecto: un gate que vive solo en el coordinador lo esquiva cualquier otro invocador, y aquí el invocador real era el subagente. Ponerlo en la implementación de la herramienta cubre a todos los llamadores presentes y futuros.",
+    "why_correct_en": "The check has to sit where the effect happens: a gate that lives only in the coordinator is bypassed by any other caller, and here the real caller was the subagent. Putting it in the tool implementation covers every present and future caller.",
+    "option_rationales_es": {
+      "A": "Una instrucción en el prompt del subagente vuelve a ser probabilística, y ese es justo el camino por el que ya se colaron los reembolsos.",
+      "B": "Duplicar el registro funciona hasta que alguien añade un subagente nuevo o edita una de las dos copias: la garantía depende de mantener dos configuraciones sincronizadas.",
+      "C": "Un hook PostToolUse se ejecuta después: registra o alerta sobre un reembolso que ya salió, pero no lo impide."
+    },
+    "option_rationales_en": {
+      "A": "An instruction in the subagent's prompt is probabilistic again, and that is precisely the path the refunds already slipped through.",
+      "B": "Duplicating the registration works until someone adds a new subagent or edits one of the two copies: the guarantee depends on keeping two configurations in sync.",
+      "C": "A PostToolUse hook runs afterwards: it records or alerts on a refund that has already gone out, but it does not prevent it."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Pregunta dónde puede invocarse la herramienta. Si la respuesta es 'solo en este agente', el gate de ese agente es evitable: hay que moverlo al punto donde el efecto ocurre.",
+      "tip_en": "Ask where the tool can be invoked. If the answer is 'only in this agent', that agent's gate is avoidable: it has to move to the point where the effect happens."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.4",
+        "section": "Prompt Guidance Versus Programmatic Enforcement",
+        "quote": "Programmatic enforcement sets it in code: hooks, prerequisite gates or code-level checks that block downstream tools (the tools that run later) until their prerequisites complete."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.4-005",
+    "domain": 1,
+    "subdomain": "1.4",
+    "task_statement": "1.4 — Implement multi-step workflows with enforcement and handoff patterns",
+    "type": "scenario_mcq",
+    "scenario": "After a costly payout error, a claims team put programmatic gates on every step of its workflow: summarising the claim, choosing a reply tone, formatting the response and issuing the payout. p95 latency rose 40%, and three cases stalled for hours because a formatting gate rejected a reply that was merely unpolished. The architect is asked to redesign the gating policy.",
+    "question": "Which gating policy is correct?",
+    "options": {
+      "A": "Gate only steps whose failure is irreversible or financially consequential, such as identity checks and payouts, and leave reversible presentation choices ungated.",
+      "B": "Keep gates on every step but make them asynchronous, so they log violations for later review instead of blocking the workflow at any point.",
+      "C": "Replace the per-step gates with a single gate at the end of the workflow that validates the whole case before the claim is submitted.",
+      "D": "Keep gates on every step but add an override that lets the model proceed after two blocked attempts, so cases cannot stall indefinitely."
+    },
+    "correct": "A",
+    "why_correct_es": "El coste del gate se compara con el coste del error: el pago es irreversible y justifica el bloqueo, mientras que el formato es reversible y barato de corregir. Gatear todo añade latencia y puntos de fallo sin proteger nada.",
+    "why_correct_en": "The cost of the gate is weighed against the cost of the error: the payment is irreversible and justifies blocking, whereas formatting is reversible and cheap to fix. Gating everything adds latency and failure points without protecting anything.",
+    "option_rationales_es": {
+      "B": "Un gate asíncrono que solo registra incumplimientos deja de bloquear; para los pasos irreversibles eso elimina justo la garantía que se buscaba.",
+      "C": "Validar solo al final llega tarde: el pago ya se ejecutó y el caso no se puede deshacer, solo rechazar.",
+      "D": "Permitir continuar tras dos bloqueos es un fail-open: convierte la política en una sugerencia después de un número fijo de intentos."
+    },
+    "option_rationales_en": {
+      "B": "An asynchronous gate that only records violations stops blocking; for irreversible steps that removes exactly the guarantee that was wanted.",
+      "C": "Validating only at the end comes too late: the payment has already executed and the case cannot be undone, only rejected.",
+      "D": "Letting the workflow continue after two blocks is a fail-open: it turns the policy into a suggestion after a fixed number of attempts."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Gatea lo irreversible y caro (dinero, identidad, envíos); lo cosmético y reversible no necesita bloqueo. Si la opción gatea todo o valida solo al final, elige mal el punto de control.",
+      "tip_en": "Gate what is irreversible and expensive (money, identity, shipments); cosmetic and reversible choices need no block. If the option gates everything or validates only at the end, it picks the wrong control point."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.4",
+        "section": "Prompt Guidance Versus Programmatic Enforcement",
+        "quote": "The agent also chooses the layout of its replies. A mistake in the layout costs nothing."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.4-006",
+    "domain": 1,
+    "subdomain": "1.4",
+    "task_statement": "1.4 — Implement multi-step workflows with enforcement and handoff patterns",
+    "type": "scenario_mcq",
+    "scenario": "A three-stage pipeline extracts claims (subagent emits JSON with claim, source_url and page), verifies them, then publishes. Stage 1's prompt says to return valid JSON matching the schema. About 2% of runs crash stage 3 on a missing page field or a page sent as a string. The team's proposed fix is to add 'be careful to always include page as an integer' to stage 1's prompt.",
+    "question": "What should change instead?",
+    "options": {
+      "A": "Have stage 3 coerce types and fill missing fields with defaults so an imperfect payload never crashes the pipeline downstream.",
+      "B": "Ask stage 1 to self-review its own JSON against the schema and return it only after the checklist passes, which removes malformed payloads at the source.",
+      "C": "Catch the stage-3 exception and re-run stage 1 with the error appended to its prompt, letting the model repair its own output when something is wrong.",
+      "D": "Parse and validate stage 1's output against the schema at the boundary, and on failure re-invoke stage 1 with the specific validation errors before stage 2 consumes it."
+    },
+    "correct": "D",
+    "why_correct_es": "El contrato entre etapas solo existe si alguien lo valida en código al cruzar la frontera. Validar en la frontera y, si falla, re-invocar la etapa con los errores concretos impide que un payload roto llegue a la etapa siguiente.",
+    "why_correct_en": "The contract between stages only exists if someone validates it in code at the boundary. Validating at the boundary and, on failure, re-invoking the stage with the specific errors prevents a broken payload from reaching the next stage.",
+    "option_rationales_es": {
+      "A": "Rellenar huecos y convertir tipos transforma un fallo de contrato en datos inventados: la etapa 3 publica atribuciones falsas sin avisar a nadie.",
+      "B": "Una checklist en el prompt es otra instrucción probabilística; el modelo puede creer que cumplió y seguir emitiendo el campo mal.",
+      "C": "Reejecutar la etapa sin comprobar el contrato repite el error a ciegas y puede entrar en un bucle de reintentos que nunca converge."
+    },
+    "option_rationales_en": {
+      "A": "Filling gaps and coercing types turns a contract failure into invented data: stage 3 publishes false attributions without warning anyone.",
+      "B": "A checklist in the prompt is another probabilistic instruction; the assistant can believe it complied and keep emitting the field wrong.",
+      "C": "Re-running the stage without checking the contract repeats the error blindly and can enter a retry loop that never converges."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Entre etapas, 'el prompt pide JSON válido' no es validación: es una instrucción. Busca parse y schema check en el código de la frontera, con re-invocación dirigida por los errores.",
+      "tip_en": "Between stages, 'the prompt asks for valid JSON' is not validation: it is an instruction. Look for a parse and schema check in the boundary code, with re-invocation driven by the errors."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.4",
+        "section": "Prompt Guidance Versus Programmatic Enforcement",
+        "quote": "A prompt instruction works most of the time, perhaps in 90-95% of cases. It still has a non-zero failure rate, because the model is probabilistic."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.4-007",
+    "domain": 1,
+    "subdomain": "1.4",
+    "task_statement": "1.4 — Implement multi-step workflows with enforcement and handoff patterns",
+    "type": "scenario_mcq",
+    "scenario": "A refund cap of 500 EUR is written in three places: the system prompt, the process_refund tool description, and a constant in the PreToolUse hook. When compliance lowered the cap to 250 EUR, an engineer updated the prompt and the tool description and shipped. Six weeks later an audit found 37 refunds between 250 and 500 EUR that the agent had auto-approved.",
+    "question": "What is the root cause and the correct fix?",
+    "options": {
+      "A": "The model ignored the updated prose; the new figure must also be added to the few-shot examples so both the prompt and the demonstrations carry the current threshold.",
+      "B": "The threshold was duplicated and only the prose copies were updated, so the hook kept applying 500; the policy must live in one source that the gate reads, with prompt and description derived from it.",
+      "C": "The hook compared against the amount the model passed instead of the amount returned by lookup_order, so a stale argument let larger refunds through under the old limit.",
+      "D": "The constant should be replaced by a policy_version argument that the model supplies on each call, so the policy can change without redeploying the service."
+    },
+    "correct": "B",
+    "why_correct_es": "El umbral estaba triplicado y solo se actualizaron las copias en prosa, así que el gate siguió aplicando 500. La política debe vivir en una única fuente que lea el código, y los textos del prompt y de la herramienta generarse desde ella para que no puedan divergir.",
+    "why_correct_en": "The threshold was triplicated and only the prose copies were updated, so the gate kept applying 500. The policy must live in a single source that the code reads, and the prompt and tool text generated from it so they cannot drift apart.",
+    "option_rationales_es": {
+      "A": "Añadir la cifra nueva a los ejemplos no ataca la causa: siguen existiendo varias copias del umbral y volverán a desincronizarse en el próximo cambio.",
+      "C": "Usar el importe de lookup_order mejora la procedencia, pero no explica ni corrige que el umbral esté duplicado en tres sitios.",
+      "D": "Dejar que el modelo envíe policy_version le entrega al componente probabilístico la decisión de qué política aplicar."
+    },
+    "option_rationales_en": {
+      "A": "Adding the new figure to the examples does not attack the cause: several copies of the threshold still exist and will fall out of sync again on the next change.",
+      "C": "Using the amount from lookup_order improves provenance, but it neither explains nor fixes the threshold being duplicated in three places.",
+      "D": "Letting the assistant send policy_version hands the probabilistic component the decision of which policy to apply."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el mismo número aparece en prompt, descripción y hook, pregúntate cuál es la fuente única. Las copias en prosa siempre se quedan atrás en el siguiente cambio de política.",
+      "tip_en": "If the same number appears in the prompt, the description and the hook, ask which one is the single source. The prose copies always lag behind on the next policy change."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.4: Knowledge of",
+        "quote": "When deterministic compliance is required (e.g., identity veriﬁcation before ﬁnancial operations),\nprompt instructions alone have a non-zero failure rate"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.4-008",
+    "domain": 1,
+    "subdomain": "1.4",
+    "task_statement": "1.4 — Implement multi-step workflows with enforcement and handoff patterns",
+    "type": "scenario_mcq",
+    "scenario": "A gate blocks process_refund until a verified customer ID exists. Support agents complained about stuck cases — gift recipients, shared accounts — so an engineer added a rule: after three blocked attempts on the same order, allow the refund and tag the case 'verification waived'. Waivers reached 6% of refunds, and two of them were later confirmed as fraud.",
+    "question": "What is wrong, and what should happen after repeated blocks?",
+    "options": {
+      "A": "The waiver is fine in principle but needs justification: require the model to state a reason for waiving, and log that reason for QA review while the refund proceeds.",
+      "B": "The attempt counter should be scoped to the session rather than the order, so a customer who reopens the conversation is not penalised for earlier blocked attempts.",
+      "C": "A gate must never turn repeated attempts into permission; after N blocks it should keep holding the refund and emit a structured handoff for human approval instead of allowing it.",
+      "D": "The waiver should depend on amount rather than attempt count: small refunds can be auto-waived, while refunds above the approval threshold stay blocked."
+    },
+    "correct": "C",
+    "why_correct_es": "Un contador de intentos no es una verificación: el gate debe seguir bloqueando y, cuando el caso no se puede resolver, emitir un handoff estructurado para aprobación humana. Convertir N bloqueos en permiso es un fail-open sobre una operación irreversible.",
+    "why_correct_en": "An attempt counter is not a verification: the gate must keep blocking and, when the case cannot be resolved, emit a structured handoff for human approval. Turning N blocks into permission is a fail-open on an irreversible operation.",
+    "option_rationales_es": {
+      "A": "Pedir una razón y registrarla añade trazabilidad a un reembolso no verificado; el dinero sale igual y la revisión llega después del daño.",
+      "B": "Reiniciar el contador por sesión hace el waiver aún más fácil de alcanzar: basta con abrir una conversación nueva.",
+      "D": "Umbralar el waiver por importe convierte los reembolsos pequeños en fraude gratis; el requisito de identidad no depende del importe."
+    },
+    "option_rationales_en": {
+      "A": "Asking for a reason and logging it adds traceability to an unverified refund; the money leaves anyway and the review arrives after the damage.",
+      "B": "Resetting the counter per session makes the waiver even easier to reach: opening a new conversation is enough.",
+      "D": "Thresholding the waiver by amount turns small refunds into free fraud; the identity requirement does not depend on the amount."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Cualquier diseño que tras X intentos 'deje pasar' es fail-open. La salida correcta de un bloqueo repetido es retener y escalar, nunca permitir.",
+      "tip_en": "Any design that 'lets it through' after X attempts is fail-open. The correct exit from a repeated block is to hold and escalate, never to allow."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.4: Skills",
+        "quote": "Implementing programmatic prerequisites that block downstream tool calls until prerequisite steps\nhave completed (e.g., blocking process_refund until get_customer has returned a veriﬁed customer\nID)"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.4-009",
+    "domain": 1,
+    "subdomain": "1.4",
+    "task_statement": "1.4 — Implement multi-step workflows with enforcement and handoff patterns",
+    "type": "scenario_mcq",
+    "scenario": "A workflow escalated a 1,240 EUR refund to a human reviewer, who replied in the shared chat: 'Checked with the customer, approved — go ahead.' The workflow resumed and the gate blocked the refund because the workflow state contained no approval record. An engineer proposes that the agent set approved=true once it reads that message, so manually approved cases can proceed.",
+    "question": "What is the correct design for the approval path?",
+    "options": {
+      "A": "The human's decision should be written into workflow state as a structured approval record — approver, order, amount — that the gate reads; the chat message alone must not authorise the tool call.",
+      "B": "The gate should allow the call whenever the most recent message in the conversation contains an approval phrase such as 'approved' or 'go ahead'.",
+      "C": "The agent should set approved=true after confirming with the human in conversation, since it is the only component that reads the chat and knows an approval happened.",
+      "D": "The workflow should restart from the identity-verification step after approval, so the gate sees a fresh verification and then permits the refund."
+    },
+    "correct": "A",
+    "why_correct_es": "La aprobación tiene que ser un artefacto que el código pueda leer: quién aprobó, qué pedido y qué importe. Si solo existe como mensaje de chat, el gate no puede distinguir una autorización real de una frase cualquiera, y el registro estructurado además deja rastro auditable.",
+    "why_correct_en": "The approval has to be an artifact the code can read: who approved, which order and which amount. If it exists only as a chat message, the gate cannot tell a real authorisation from any stray sentence, and the structured record also leaves an auditable trail.",
+    "option_rationales_es": {
+      "B": "Buscar una palabra de aprobación en el último mensaje permite que cualquier texto, incluso uno escrito por el cliente, autorice el pago.",
+      "C": "Que el modelo ponga approved=true tras hablar con el humano vuelve a delegar la autorización en el componente probabilístico, que es lo que el gate existía para evitar.",
+      "D": "Reiniciar la verificación no aporta la aprobación: el gate sigue sin un registro de quién autorizó el importe y el caso puede quedar en bucle."
+    },
+    "option_rationales_en": {
+      "B": "Searching for an approval word in the last message lets any text, even one written by the customer, authorise the payment.",
+      "C": "Having the assistant set approved=true after talking to the human delegates authorisation back to the probabilistic component, which is exactly what the gate existed to prevent.",
+      "D": "Restarting verification does not supply the approval: the gate still has no record of who authorised the amount and the case can end up in a loop."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Una aprobación humana que solo vive en el chat no es estado. Si el gate no puede leerla, no autoriza: exige que la decisión se escriba como registro estructurado.",
+      "tip_en": "A human approval that lives only in the chat is not state. If the gate cannot read it, it does not authorise: require the decision to be written as a structured record."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.4: Knowledge of",
+        "quote": "Structured handoff protocols for mid-process escalation that include customer details, root cause\nanalysis, and recommended actions"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

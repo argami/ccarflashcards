@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D2-2.2-001",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A telecom support agent answers billing questions over MCP. Its process_refund tool returns `{\"isError\": true, \"content\": [{\"type\": \"text\", \"text\": \"Refund exceeds policy limit\"}], \"structuredContent\": {\"errorCategory\": \"business\", \"isRetryable\": false}}`. The host appends that content text to the conversation as an ordinary tool_result, and the agent tells the customer the refund is on its way.",
+    "question": "Which change makes the agent act on the failure instead of reporting success?",
+    "options": {
+      "A": "Prefix the text with `Error:` before appending it, so the model can tell failed calls from successful ones by reading the message.",
+      "B": "Inspect `isError` on every result and, when it is true, route the payload into the failure path with its `errorCategory` and `isRetryable` instead of logging it as a success.",
+      "C": "Have the tool return `isError: false` and keep the policy detail in `structuredContent`, so the agent always receives a normal result.",
+      "D": "Keep `isError` false and move the failure detail into an extra top-level field of the result, so nothing in `content` looks like a success message."
+    },
+    "correct": "B",
+    "why_correct_es": "`isError` es la señal que declara que la ejecución falló; mientras el host la ignore, el texto del error se lee como un resultado normal y el agente razona sobre un éxito que no ocurrió. Hay que ramificar por `isError` y entregar la categoría y el flag de reintento para que el modelo decida la recuperación.",
+    "why_correct_en": "`isError` is the signal that declares the execution failed; while the host ignores it, the error text is read as a normal result and the agent reasons over a success that never happened. You must branch on `isError` and hand over the category and retry flag so the model can decide the recovery.",
+    "option_rationales_es": {
+      "A": "Prefijar el texto deja la decisión en una heurística de cadenas: el agente sigue sin una señal de fallo y cualquier mensaje legítimo con esa palabra altera la lectura.",
+      "C": "Marcar como éxito un fallo de política es exactamente lo que provoca la respuesta incorrecta al cliente; `isError: false` solo es válido cuando la consulta funcionó y no hubo coincidencias.",
+      "D": "Un campo inventado junto a `isError` no lo lee el modelo ni lo transporta el host: el resultado sigue declarando éxito y el detalle queda fuera del canal que el agente consume."
+    },
+    "option_rationales_en": {
+      "A": "Prefixing the text leaves the decision to a string heuristic: the agent still gets no failure signal, and any legitimate message containing that word changes the reading.",
+      "C": "Marking a policy failure as success is exactly what produces the wrong answer to the customer; `isError: false` is valid only when the query ran and found no matches.",
+      "D": "An invented field next to `isError` is read neither by the model nor by the host: the result still declares success and the detail stays outside the channel the agent consumes."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el host solo copia `content` y nunca mira `isError`, el fallo se convierte en observación exitosa. La respuesta correcta siempre ramifica por el flag y pasa los metadatos de error.",
+      "tip_en": "If the host only copies `content` and never looks at `isError`, the failure becomes a successful observation. The correct answer always branches on the flag and forwards the error metadata."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "What You Need to Know",
+        "quote": "The MCP protocol provides the `isError` flag to report the failure to the agent. When the tool sets `isError`, the model knows that the execution failed."
+      },
+      {
+        "source_id": "lesson-2.2",
+        "section": "Two Error Layers",
+        "quote": "The server returns a normal result with `isError: true` and the detail in `content`. The model reads the result and decides what to do next."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.2-002",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An invoice-extraction service funnels every MCP tool failure through one handler that returns `errorCategory: \"transient\"` and `isRetryable: true`. In a single day it used that shape for a rejected date format, an expired API key and an invoice above the approval cap; the agent retried each three times with backoff before giving up.",
+    "question": "What is the defect in this error handling?",
+    "options": {
+      "A": "The backoff is too short for a rate-limited dependency, so the retries run out before the upstream service recovers.",
+      "B": "Transient errors need a numeric HTTP status in the payload so the host can decide whether a retry is worth attempting.",
+      "C": "The handler should return a JSON-RPC protocol error for every failure, because the model cannot act on a tool result.",
+      "D": "It collapses four distinct categories into one: only genuine transient failures are retryable, while validation, business and permission failures each need their own recovery action."
+    },
+    "correct": "D",
+    "why_correct_es": "Transitorio, validación, negocio y permiso exigen recuperaciones distintas: reintentar, corregir la entrada, buscar una vía alternativa o usar otro principal. Etiquetar todo como transitorio hace que el agente reintente fallos que nunca se resolverán solos y pierda el contexto de qué había que cambiar.",
+    "why_correct_en": "Transient, validation, business and permission failures each need a different recovery: retry, correct the input, take an alternative path, or use another principal. Labelling everything transient makes the agent retry failures that will never resolve on their own and loses the context of what had to change.",
+    "option_rationales_es": {
+      "A": "Ajustar el backoff solo mejora el caso transitorio y deja intacto el problema: una clave caducada o un límite de política no se arreglan esperando más.",
+      "B": "Un código HTTP describe el transporte, no la categoría de recuperación; el agente necesita saber si el envío puede repetirse y qué hacer si no.",
+      "C": "Un error de protocolo implica que la llamada se construyó mal y no produce resultado de herramienta; usarlo para fallos internos deja al modelo sin nada sobre lo que razonar."
+    },
+    "option_rationales_en": {
+      "A": "Tuning the backoff only improves the transient case and leaves the real problem untouched: an expired key or a policy limit does not heal by waiting longer.",
+      "B": "An HTTP status describes the transport, not the recovery category; the agent needs to know whether the call can be resent and what to do when it cannot.",
+      "C": "A protocol error means the call itself was built incorrectly and produces no tool result; using it for internal failures leaves the model with nothing to reason about."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Cuando un único handler devuelve siempre la misma categoría, la recuperación se degrada a reintentar todo. La respuesta correcta reparte las cuatro categorías y reserva `isRetryable: true` para la transitoria.",
+      "tip_en": "When a single handler always returns the same category, recovery degrades into retrying everything. The correct answer splits the four categories and reserves `isRetryable: true` for the transient one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "What isRetryable Signals",
+        "quote": "`isRetryable` answers one narrow question: will resending this exact request work? Only transient errors get `true`, because the call was valid and the system was briefly unavailable."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.2 (Knowledge of)",
+        "quote": "The distinction between transient errors (timeouts, service unavailability), validation errors (invalid input), business errors (policy violations), and permission errors"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.2-003",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A code-review MCP server raises a Python exception when the git provider answers 404 for a branch. The MCP framework converts it into a JSON-RPC error with a stack trace, the host logs it, and the agent's turn ends with an empty message. Reviewers see pipeline runs that stop without a finding or an explanation.",
+    "question": "Where should this failure be reported?",
+    "options": {
+      "A": "As a tool execution result with `isError: true` plus `errorCategory`, `isRetryable` and a description the model can act on; a thrown exception is a protocol-level fault, not a tool outcome.",
+      "B": "As a JSON-RPC error carrying a custom numeric code per failure kind, since codes are the machine-readable channel in MCP.",
+      "C": "As a successful result whose text explains the 404, because the agent will read the message and decide on its own what to do.",
+      "D": "As a host-level exception that aborts the run and alerts the pipeline owner, so the model never reasons about infrastructure faults."
+    },
+    "correct": "A",
+    "why_correct_es": "La herramienta existía, la petición estaba bien formada y la ejecución empezó: el fallo ocurrió dentro de la herramienta, así que corresponde un resultado con `isError: true` y metadatos. Lanzar una excepción lo convierte en error de protocolo, y el modelo se queda sin resultado y sin nada que razonar.",
+    "why_correct_en": "The tool existed, the request was well formed and execution started: the failure happened inside the tool, so it belongs in a result with `isError: true` and metadata. Throwing turns it into a protocol error, and the model is left with no result and nothing to reason about.",
+    "option_rationales_es": {
+      "B": "Un código propio sigue siendo un error de protocolo: no hay resultado de herramienta y el agente no puede leer la categoría ni el flag de reintento.",
+      "C": "Ocultar el 404 como éxito impide cualquier recuperación y además hace que el agente trate una consulta fallida como información válida.",
+      "D": "Abortar el run por un fallo recuperable convierte un reintento trivial en una interrupción del pipeline y descarta el trabajo ya hecho."
+    },
+    "option_rationales_en": {
+      "B": "A custom code is still a protocol error: there is no tool result, and the agent can read neither the category nor the retry flag.",
+      "C": "Hiding the 404 as success blocks any recovery and makes the agent treat a failed lookup as valid information.",
+      "D": "Aborting the run on a recoverable failure turns a trivial retry into a pipeline interruption and throws away work already done."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Excepción lanzada, stack trace o `-32603` significan fallo en la capa equivocada: el modelo nunca vio un resultado. La respuesta correcta devuelve un `CallToolResult` con `isError: true` y metadatos.",
+      "tip_en": "A thrown exception, a stack trace or `-32603` means the failure sits in the wrong layer: the model never saw a result. The correct answer returns a `CallToolResult` with `isError: true` and metadata."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "Two Error Layers",
+        "quote": "**Tool execution errors** are results. The tool was found, the request was well formed and the tool ran."
+      },
+      {
+        "source_id": "lesson-2.2",
+        "section": "Two Error Layers",
+        "quote": "A protocol error means that the call was built incorrectly. Fix it in the tool schema or the client, not in the agent's recovery loop."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.2-004",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research agent calls an MCP search tool. When the account's monthly query budget is exhausted the tool returns `isError: true` with `errorCategory: \"business\"`, `isRetryable: false` and a description naming the quota. The loop ignores the flag, retries every failure three times with exponential backoff, and adds about 40 seconds to each affected run.",
+    "question": "What should the loop do with this response?",
+    "options": {
+      "A": "Retry with a longer backoff, because quota counters are eventually consistent and the budget may free up between attempts.",
+      "B": "Retry once with fewer results requested, since a smaller page may fit into the remaining budget.",
+      "C": "Stop retrying this call and take the alternative path named in the description, such as reporting the quota and returning the sources already gathered.",
+      "D": "Convert the response into a protocol error so the coordinator, rather than the agent, owns the decision."
+    },
+    "correct": "C",
+    "why_correct_es": "Un error de negocio tiene `isRetryable: false` porque la misma violación de política se aplica en cada intento: reintentar nunca lo resuelve. El agente debe cambiar de camino, y la descripción le dice cuál, normalmente informar del límite y devolver lo que ya tenía.",
+    "why_correct_en": "A business error carries `isRetryable: false` because the same policy violation applies on every attempt: retrying never resolves it. The agent has to take a different path, and the description says which one, usually reporting the limit and returning what it already had.",
+    "option_rationales_es": {
+      "A": "La consistencia eventual del contador no cambia que el límite mensual ya está agotado; esperar más solo alarga el run y vuelve a fallar.",
+      "B": "Pedir menos resultados sigue consumiendo cuota y no elimina la violación de política, así que la llamada falla igual.",
+      "D": "Reetiquetar el fallo como error de protocolo no aporta información de recuperación y borra la categoría y la descripción que el agente necesita."
+    },
+    "option_rationales_en": {
+      "A": "Eventual consistency of the counter does not change the fact that the monthly limit is already spent; waiting longer only stretches the run and fails again.",
+      "B": "Requesting fewer results still consumes quota and does not remove the policy violation, so the call fails the same way.",
+      "D": "Relabelling the failure as a protocol error adds no recovery information and erases the category and description the agent needs."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Backoff ante `isRetryable: false` es el anti-patrón clásico: el flag responde si reenviar esta llamada puede funcionar. Si la categoría es business o permission, la ruta es otra, no otro intento.",
+      "tip_en": "Backoff against `isRetryable: false` is the classic anti-pattern: the flag answers whether resending this call can work. If the category is business or permission, the route is another path, not another attempt."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "The Four Error Categories",
+        "quote": "Business errors have `isRetryable: false` because the same policy violation applies every time. So a retry never resolves a business error."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.2 (Knowledge of)",
+        "quote": "The difference between retryable and non-retryable errors, and how returning structured metadata prevents wasted retry attempts"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.2-005",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer-productivity agent calls run_migration on an MCP server. Every failure, from a refused database connection to a malformed migration id, comes back as `{\"isError\": true, \"content\": [{\"type\": \"text\", \"text\": \"Operation failed\"}]}`. The agent alternates between retrying blindly and apologising to the user.",
+    "question": "Which two changes give the agent enough information to recover? (Select 2)",
+    "options": {
+      "A": "Set `isError: true` and add `structuredContent` with `errorCategory`, `isRetryable` and a description naming which dependency or argument failed.",
+      "B": "Make the description state the value that was received and the expected format or limit, so the agent knows whether to correct the call or escalate.",
+      "C": "Raise the server log level to debug and return the log path, so the model can read the server logs on its next turn.",
+      "D": "Add a numeric `errorCode` per failure and let the host branch on it, keeping the message generic for security.",
+      "E": "Retry every failure twice inside the tool before returning, so only persistent problems reach the model."
+    },
+    "correct": [
+      "A",
+      "B"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Un mensaje como \"Operation failed\" no dice qué falló, si conviene reintentar ni qué probar en su lugar, así que el agente no puede decidir. Los metadatos estructurados aportan la categoría y el flag de reintento, y una descripción concreta con el valor recibido y el formato esperado convierte el error en una acción posible.",
+    "why_correct_en": "A message such as \"Operation failed\" says nothing about what broke, whether to retry, or what to try instead, so the agent cannot decide. The structured metadata supplies the category and the retry flag, and a concrete description with the received value and the expected format turns the error into a possible action.",
+    "option_rationales_es": {
+      "C": "El modelo no puede leer logs del servidor: devolver una ruta es una instrucción que no puede ejecutar y mantiene el error fuera del resultado.",
+      "D": "Un código numérico que solo interpreta el host no ayuda al agente a elegir la recuperación, y el mensaje genérico sigue sin explicar nada.",
+      "E": "Reintentar dentro de la herramienta oculta el fallo y multiplica la latencia; el agente necesita saber que falló para decidir, no que se le esconda."
+    },
+    "option_rationales_en": {
+      "C": "The model cannot read server logs: returning a path is an instruction it cannot execute and keeps the error outside the result.",
+      "D": "A numeric code that only the host interprets does not help the agent choose a recovery, and the generic message still explains nothing.",
+      "E": "Retrying inside the tool hides the failure and multiplies latency; the agent needs to know that it failed in order to decide, not to have it concealed."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Pedirle al modelo que \\\"lea los logs\\\" o que adivine con el texto es trasladar al prompt lo que debe resolver el contrato del resultado. La respuesta correcta añade `structuredContent` y una descripción accionable.",
+      "tip_en": "Telling the model to \\\"read the logs\\\" or to guess from the text pushes onto the prompt what the result contract must solve. The correct answer adds `structuredContent` and an actionable description."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "What You Need to Know",
+        "quote": "It says nothing about what went wrong, whether to retry, or what to try instead."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.2 (Skills in)",
+        "quote": "Returning structured error metadata including errorCategory (transient/validation/permission), isRetryable boolean, and human-readable descriptions"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.2-006",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A customer-lookup MCP tool returns `[]` both when the directory query times out and when no account matches the email. For nobody@example.com the agent retried three times and then escalated to a human; analysis shows the directory had answered normally in 12 ms with zero matches.",
+    "question": "Which response design removes this wasted effort?",
+    "options": {
+      "A": "Return `isError: true` for every empty array and let the agent infer from context whether the customer exists.",
+      "B": "Return `isError: false` with `resultCount: 0` when the query ran and found nothing, and `isError: true` with `errorCategory: \"transient\"` when the source could not be reached.",
+      "C": "Return a protocol error when the directory times out, so the host retries the transport instead of the agent.",
+      "D": "Return `isError: false` in both cases and put the timeout detail in the text, because an empty result is not an error."
+    },
+    "correct": "B",
+    "why_correct_es": "Un resultado vacío válido es una consulta exitosa sin coincidencias y no debe reintentarse; un fallo de acceso significa que la consulta no llegó a ejecutarse y sí exige una decisión de reintento. La respuesta tiene que separar ambos casos en la estructura, no en el texto.",
+    "why_correct_en": "A valid empty result is a successful query with no matches and must not be retried; an access failure means the query never ran and does require a retry decision. The response has to separate the two in its structure, not in its text.",
+    "option_rationales_es": {
+      "A": "Marcar todo vacío como error convierte cada búsqueda sin coincidencias en un fallo y produce exactamente los reintentos y escalados que se quieren evitar.",
+      "C": "El timeout es un fallo de ejecución de la herramienta, no una petición mal construida; como error de protocolo el modelo se queda sin resultado.",
+      "D": "Dejar el timeout como éxito esconde que la consulta no se ejecutó y hace que el agente trate la falta de datos como un hecho verificado."
+    },
+    "option_rationales_en": {
+      "A": "Marking every empty array as an error turns each search without matches into a failure and produces exactly the retries and escalations you want to avoid.",
+      "C": "The timeout is a tool execution failure, not a malformed request; as a protocol error the model is left without a result.",
+      "D": "Leaving the timeout as success hides that the query never ran and makes the agent treat missing data as a verified fact."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "La trampa canónica del dominio: `[]` no distingue \\\"no hay coincidencias\\\" de \\\"no pude consultar\\\". La respuesta correcta usa `isError` y `resultCount: 0` frente a `isError: true` con categoría transitoria.",
+      "tip_en": "The canonical trap of this domain: `[]` does not distinguish \\\"no matches\\\" from \\\"could not query\\\". The correct answer uses `isError` plus `resultCount: 0` versus `isError: true` with a transient category."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "Access Failure vs Valid Empty Result",
+        "quote": "A tool should distinguish the two. An access failure needs a retry decision. A valid empty result is a successful query with no matches."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.2 (Skills in)",
+        "quote": "Distinguishing between access failures (needing retry decisions) and valid empty results (representing successful queries with no matches)"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.2-007",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support agent submits get_order with `order-abc`. The tool returns `isError: true`, `errorCategory: \"validation\"`, `isRetryable: false` and a description giving the required format `#NNNNN`. The agent closes the ticket with \"I am unable to look up that order\".",
+    "question": "What does `isRetryable: false` mean for this agent?",
+    "options": {
+      "A": "Do not resend this exact call; correct the argument from the description and issue a new call, since the agent can fix a validation failure unaided.",
+      "B": "Abandon the task, because a non-retryable error means no further attempt can succeed.",
+      "C": "Escalate to a human, because changing the arguments is outside the agent's authority.",
+      "D": "Retry with the same arguments after a delay, since the flag refers to the network call rather than to the payload."
+    },
+    "correct": "A",
+    "why_correct_es": "`isRetryable` responde solo si reenviar esta misma llamada puede funcionar. En validación la respuesta es no porque la entrada debe cambiar primero, y la categoría indica qué hacer: corregir el formato y volver a llamar. `false` no significa detener la tarea.",
+    "why_correct_en": "`isRetryable` answers only whether resending this same call can work. For validation the answer is no because the input must change first, and the category says what to do: fix the format and call again. `false` does not mean stop the task.",
+    "option_rationales_es": {
+      "B": "Leer `false` como abandono es el error más caro: el agente puede resolver una validación por sí solo y aquí tiene la descripción con el formato exacto.",
+      "C": "Escalar un formato incorrecto gasta una persona en un problema que el agente corrige en el siguiente turno; la escalación es para negocio y permiso.",
+      "D": "Reintentar con los mismos argumentos falla siempre el mismo chequeo de formato; el flag no describe la red sino la llamada tal como se envió."
+    },
+    "option_rationales_en": {
+      "B": "Reading `false` as abandonment is the costliest mistake: the agent can resolve a validation failure on its own and here it even has the exact format in the description.",
+      "C": "Escalating an incorrect format spends a person on a problem the agent fixes on its next turn; escalation is for business and permission failures.",
+      "D": "Retrying with the same arguments fails the same format check every time; the flag does not describe the network but the call as it was sent."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el agente se rinde ante `isRetryable: false`, confunde \\\"no reenviar esta llamada\\\" con \\\"no hacer nada\\\". La correcta corrige la entrada y vuelve a llamar.",
+      "tip_en": "If the agent gives up on `isRetryable: false`, it confuses \\\"do not resend this call\\\" with \\\"do nothing\\\". The correct one fixes the input and calls again."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "What isRetryable Signals",
+        "quote": "The agent alone can recover from a validation error. Business and permission errors are not recoverable by the agent alone. A policy limit applies however the agent words the request."
+      },
+      {
+        "source_id": "lesson-2.2",
+        "section": "Exam Traps",
+        "quote": "A malformed order ID fails the same check every time, so validation is isRetryable: false. The agent recovers by correcting the input and issuing a new call, which errorCategory conveys."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.2-008",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "An engineer sets `isRetryable: true` on validation errors, reasoning that the agent can recover from them. A CI agent then resends the same malformed commit SHA up to ten times per run, waiting 30 seconds between attempts, and the pipeline takes five extra minutes to fail.",
+    "question": "Why is `isRetryable: true` wrong here, and what should the response carry instead?",
+    "options": {
+      "A": "It is only a naming problem: renaming the field to `canRecover` would make the retries correct.",
+      "B": "The retries are acceptable but too numerous; capping them at three would fix the pipeline cost.",
+      "C": "`isRetryable` answers whether resending the identical call can work, and a malformed SHA fails the same check every time; the response needs `isRetryable: false` plus a description telling the agent how to reformat the value.",
+      "D": "Validation errors should be protocol errors instead, so the transport layer owns any retry rather than the agent."
+    },
+    "correct": "C",
+    "why_correct_es": "El flag pregunta por el reenvío idéntico, no por la capacidad de recuperación del agente: un SHA mal formado falla el mismo chequeo siempre. Debe ir `isRetryable: false`, y la descripción es la que explica cómo corregir el valor y volver a llamar.",
+    "why_correct_en": "The flag asks about an identical resend, not about the agent's ability to recover: a malformed SHA fails the same check every time. It must be `isRetryable: false`, and the description is what explains how to correct the value and call again.",
+    "option_rationales_es": {
+      "A": "Renombrar el campo no cambia la semántica: seguiría diciendo que reenviar la misma llamada funciona, y no funciona.",
+      "B": "Bajar el número de intentos reduce el coste pero mantiene el reintento inútil: los tres también fallan por el mismo formato.",
+      "D": "Convertirlo en error de protocolo elimina el resultado y la descripción, y el agente pierde justo la información que necesita para corregir la entrada."
+    },
+    "option_rationales_en": {
+      "A": "Renaming the field does not change its meaning: it would still say that resending the same call works, and it does not.",
+      "B": "Lowering the number of attempts cuts the cost but keeps the useless retry: all three fail for the same format reason.",
+      "D": "Turning it into a protocol error removes the result and the description, and the agent loses exactly the information it needs to correct the input."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "El razonamiento \\\"el agente puede recuperarse, así que es retryable\\\" confunde recuperación con reenvío. La respuesta correcta separa ambas: `false` para reenviar, `errorCategory` para qué hacer.",
+      "tip_en": "The reasoning \\\"the agent can recover, so it is retryable\\\" confuses recovery with resending. The correct answer separates them: `false` for resending, `errorCategory` for what to do instead."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "What isRetryable Signals",
+        "quote": "Read `isRetryable` to decide whether to resend the call without changes. Then read `errorCategory` to decide what to do when you cannot resend it."
+      },
+      {
+        "source_id": "lesson-2.2",
+        "section": "Exam Traps",
+        "quote": "A malformed order ID fails the same check every time, so validation is isRetryable: false. The agent recovers by correcting the input and issuing a new call, which errorCategory conveys."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.2-009",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A coordinator agent fans out to four subagents that search patents, arXiv, news and filing sources. One source times out; its handler catches the error and returns `{\"isError\": false, \"content\": [], \"structuredContent\": {\"resultCount\": 0}}`. The coordinator reports \"no prior art found\" and an analyst files a clearance opinion on that basis.",
+    "question": "Which two changes fix error handling across the agents? (Select 2)",
+    "options": {
+      "A": "Have the subagent restart the whole five-source search when one source times out, so a single slow source cannot lose the run.",
+      "B": "Return `isError: true` with `errorCategory`, `isRetryable` and the attempted query when a source cannot be reached, so the coordinator can tell a failed search from an empty one.",
+      "C": "Let each subagent escalate directly to the human analyst, bypassing the coordinator, so failures are never lost.",
+      "D": "Have the coordinator repeat the full fan-out whenever any subagent returns an empty list.",
+      "E": "Report partial results together with what was attempted, so the coordinator can decide using the sources that answered."
+    },
+    "correct": [
+      "B",
+      "E"
+    ],
+    "select_n": 2,
+    "why_correct_es": "La recuperación es local y la propagación selectiva: el subagente reintenta lo transitorio y, si no lo resuelve, informa con contexto. Para que el coordinador decida sin datos falsos necesita saber que la búsqueda falló, qué intentó y qué resultados parciales existen.",
+    "why_correct_en": "Recovery is local and propagation is selective: the subagent retries transient failures and, if it cannot resolve them, reports with context. For the coordinator to decide without false data, it needs to know that the search failed, what was attempted and which partial results exist.",
+    "option_rationales_es": {
+      "A": "Repetir todo el abanico por un timeout multiplica el coste y sigue sin distinguir el fallo del vacío; el reintento local cubre ese caso con una sola fuente.",
+      "C": "Saltarse al coordinador rompe el reparto de responsabilidades y deja al analista cuatro flujos de error sin agregar.",
+      "D": "Repetir el fan-out ante una lista vacía confunde \\\"sin coincidencias\\\" con \\\"fallo\\\" y vuelve a producir el mismo vacío."
+    },
+    "option_rationales_en": {
+      "A": "Repeating the whole fan-out for one timeout multiplies cost and still does not separate failure from emptiness; local retry covers that case for a single source.",
+      "C": "Skipping the coordinator breaks the division of responsibility and leaves the analyst with four unaggregated error streams.",
+      "D": "Repeating the fan-out on an empty list confuses \\\"no matches\\\" with \\\"failure\\\" and produces the same empty answer again."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Un subagente que devuelve vacío como éxito rompe el hub-and-spoke: el coordinador no puede distinguir \\\"no hay datos\\\" de \\\"no pude buscar\\\". La correcta propaga el fallo con categoría y resultados parciales.",
+      "tip_en": "A subagent returning emptiness as success breaks the hub-and-spoke: the coordinator cannot tell \\\"no data\\\" from \\\"could not search\\\". The correct answer propagates the failure with category and partial results."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "Error Propagation in Multi-Agent Systems",
+        "quote": "This principle prevents two anti-patterns: silently suppressing errors by returning empty results as success, and ending an entire workflow on a single failure."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.2 (Skills in)",
+        "quote": "Implementing local error recovery within subagents for transient failures, propagating to the coordinator only errors that cannot be resolved locally along with partial results and what was attempted"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.2-010",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A travel-booking MCP server returns `{\"jsonrpc\": \"2.0\", \"id\": 7, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"Access denied\"}], \"isError\": true, \"errorCategory\": \"permission\", \"isRetryable\": false}}`, with the category next to `isError` in the result object. The host forwards only `content` and `isError`, so the agent never learns that the booking API needs a different service account and keeps retrying with the same credentials.",
+    "question": "Where should the category and the retry flag go?",
+    "options": {
+      "A": "At the top level of the JSON-RPC response, beside `result`, so the host can read them before parsing the result body.",
+      "B": "In the `content` text only, since the model reads text and structured fields add nothing for recovery.",
+      "C": "In a separate notification sent after the failed call, so the metadata does not change the shape of the result.",
+      "D": "Inside `structuredContent` of the result, which is where structured data belongs; the category and retry flag are an application convention layered on the `CallToolResult` envelope, not envelope fields."
+    },
+    "correct": "D",
+    "why_correct_es": "El sobre del protocolo, `CallToolResult`, solo define `content`, `structuredContent` e `isError`. `errorCategory`, `isRetryable` y `description` son una convención de la aplicación y su sitio es `structuredContent`, el campo destinado a datos estructurados que el host puede reenviar al modelo.",
+    "why_correct_en": "The protocol envelope, `CallToolResult`, defines only `content`, `structuredContent` and `isError`. `errorCategory`, `isRetryable` and `description` are an application convention and belong in `structuredContent`, the field meant for structured data that the host can forward to the model.",
+    "option_rationales_es": {
+      "A": "Fuera de `result` los campos no forman parte del resultado de la herramienta y el host, que valida contra el sobre, los descarta.",
+      "B": "Dejar los metadatos solo en texto obliga al modelo a interpretar lenguaje natural y pierde el flag booleano que decide el reintento.",
+      "C": "Una notificación aparte no está ligada a la llamada fallida y el agente no puede emparejarla con el resultado que acaba de recibir."
+    },
+    "option_rationales_en": {
+      "A": "Outside `result` the fields are not part of the tool result, and the host, which validates against the envelope, discards them.",
+      "B": "Leaving the metadata only in text forces the model to interpret natural language and loses the boolean flag that decides the retry.",
+      "C": "A separate notification is not tied to the failed call, and the agent cannot pair it with the result it just received."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si los metadatos de error van fuera de `structuredContent`, el host los tira al validar el sobre. La respuesta correcta los coloca en `structuredContent` y recuerda que `CallToolResult` solo define `content`, `structuredContent` e `isError`.",
+      "tip_en": "If the error metadata sits outside `structuredContent`, the host drops it while validating the envelope. The correct answer places it in `structuredContent` and recalls that `CallToolResult` defines only `content`, `structuredContent` and `isError`."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "The Four Error Categories",
+        "quote": "The fields `errorCategory`, `isRetryable` and `description` are an application-level convention, not part of the MCP envelope."
+      },
+      {
+        "source_id": "lesson-2.2",
+        "section": "The Four Error Categories",
+        "quote": "The envelope is the protocol's `CallToolResult`, which defines only `content`, `structuredContent` and `isError`."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  }
+]

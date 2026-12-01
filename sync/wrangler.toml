@@ -1,0 +1,56 @@
+name = "ccarf-sync"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# Flashcards (mazos): `npx wrangler kv namespace create CCARF_KV` imprime el id.
+[[kv_namespaces]]
+binding = "CCARF_KV"
+id = "6cbdb0e210324f1499cc5abac52b461b"
+
+# Partidas del RPG: D1 (SQLite). 100.000 filas escritas al dia en el plan
+# gratuito, frente a las 1.000 escrituras diarias de KV para toda la cuenta.
+# `npx wrangler d1 create ccarf-rpg` imprime el database_id.
+[[d1_databases]]
+binding = "RPG_DB"
+database_name = "ccarf-rpg"
+database_id = "b294309a-e619-4885-9fa4-336a99a7a019"
+
+# Mazos de las flashcards: D1 aparte del RPG, con su propio cupo y su propia
+# poda. 100.000 filas escritas al dia en el plan gratuito frente a las 1.000
+# escrituras diarias de KV para toda la cuenta.
+# `npx wrangler d1 create ccarf-cards` imprime el database_id.
+[[d1_databases]]
+binding = "CARDS_DB"
+database_name = "ccarf-cards"
+database_id = "819a5b07-ba30-4b3a-9f00-59aaafdd70c3"
+
+# Namespace del RPG: queda solo como respaldo de la mudanza a D1.
+# `npx wrangler kv namespace create CCARF_RPG_KV` imprime el id.
+[[kv_namespaces]]
+binding = "CCARF_RPG_KV"
+id = "6a9de6e503384f5db2589c03a8a1698d"
+
+# Analítica: un punto por operación de sync (código hasheado, nunca en claro).
+# ACTIVAR cuando la cuenta tenga Analytics Engine habilitado (deploy falla con
+# código 10089 si el binding existe y el producto no está habilitado).
+[[analytics_engine_datasets]]
+binding = "AE"
+dataset = "ccarf_sync"
+
+# Presencia del RPG: una sala (Durable Object) por zona.
+[[durable_objects.bindings]]
+name = "REINO"
+class_name = "Reino"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Reino"]
+
+[vars]
+# Cuenta de Cloudflare (Dashboard → cualquier zona → Account ID).
+CF_ACCOUNT = "f175941fbba4019838a2d55db28298e6"
+# La clave del panel /stats?k=... NO va aquí: es un secreto del Worker.
+#   npx wrangler secret put STATS_KEY
+
+# El token de solo lectura de analítica va como secreto, nunca en este archivo:
+#   npx wrangler secret put CF_AE_TOKEN

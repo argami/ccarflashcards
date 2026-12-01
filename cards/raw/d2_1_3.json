@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D2-2.3-001",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A subscription retailer runs one \"ops copilot\" that handles refunds, address changes, order lookups, subscription pauses and fourteen further jobs, all from a single tool array of 18 entries. In the four weeks since the last four tools shipped, calls to the wrong tool rose from 3% to 19% of turns and agents burn two extra turns recovering. The team's plan is to rewrite all 18 descriptions to be longer and more explicit.",
+    "question": "Which change actually restores reliable tool selection?",
+    "options": {
+      "A": "Rewrite all 18 tool descriptions with richer examples and boundaries, since selection errors are always a description-quality problem.",
+      "B": "Split the copilot into role-scoped agents, each holding only the 4-5 tools its job needs, with the coordinator holding none of the domain tools.",
+      "C": "Keep the 18 tools but add a keyword pre-router that picks the tool from the customer's message before the model sees it.",
+      "D": "Keep the 18 tools and set `tool_choice` to force the most frequent tool on the first turn, so the common case never misroutes."
+    },
+    "correct": "B",
+    "why_correct_es": "El número de herramientas es la variable que degrada la selección: con 18 opciones la complejidad de decisión crece y ninguna calidad de descripción la compensa. Repartir por rol en conjuntos de 4-5 herramientas, con el coordinador sin herramientas de dominio, ataca la causa y es exactamente el reparto del ejemplo del examen.",
+    "why_correct_en": "Tool count is the variable that degrades selection: with 18 options decision complexity grows and no description quality compensates for it. Splitting by role into 4-5 tool sets, with the coordinator holding no domain tools, attacks the cause and is exactly the distribution in the exam's example.",
+    "option_rationales_es": {
+      "A": "Reescribir 18 descripciones deja la decisión igual de compleja: el arreglo de descripciones vale cuando el conjunto es pequeño y dos herramientas se leen parecidas, no a este tamaño.",
+      "C": "Un pre-router por palabras clave sustituye el juicio del modelo por reglas frágiles y añade infraestructura; el problema es la arquitectura del conjunto de herramientas, no la falta de un clasificador.",
+      "D": "Forzar una herramienta concreta en el primer turno hace que los casos restantes sigan eligiendo entre 18 y además impide responder sin llamar a una herramienta."
+    },
+    "option_rationales_en": {
+      "A": "Rewriting 18 descriptions leaves the decision just as complex: the description fix applies when the set is small and two tools read alike, not at this size.",
+      "C": "A keyword pre-router replaces the model's judgement with brittle rules and adds infrastructure; the problem is the toolset architecture, not the absence of a classifier.",
+      "D": "Forcing one named tool on the first turn leaves every other case still choosing among 18 and also blocks answering without calling a tool."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Cuenta las herramientas antes de elegir el arreglo: 18 frente a 4-5 significa partir por rol, no reescribir descripciones. Si la opción correcta habla de conjuntos pequeños por rol, es la buena.",
+      "tip_en": "Count the tools before choosing the fix: 18 against 4-5 means split by role, not rewrite descriptions. If the correct option talks about small role-scoped sets, it is the right one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "The Tool Overload Problem",
+        "quote": "When you give a single agent 18 tools, the agent selects tools less reliably. Every additional tool makes the decision more complex, so error rates increase as the toolkit grows."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.3 (Knowledge of)",
+        "quote": "The principle that giving an agent access to too many tools (e.g., 18 instead of 4-5) degrades tool selection reliability by increasing decision complexity"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.3-002",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A pull-request review agent runs on every push in CI. Because the team wanted a comment on every PR, the request sets `tool_choice` to `{\"type\": \"tool\", \"name\": \"post_review_comment\"}` on every turn. On clean diffs the agent now posts \"No issues found\" comments, it can no longer pull the failing test log before commenting, and reviewers are muting the bot.",
+    "question": "Which configuration change is correct?",
+    "options": {
+      "A": "Keep the forced selection and add a system-prompt rule telling the agent to skip the comment when the diff is clean.",
+      "B": "Force `get_test_log` on the first turn and `post_review_comment` on the second, keeping forced selection on every turn afterwards.",
+      "C": "Switch every turn to `{\"type\": \"any\"}` so the agent must still call some tool and never returns plain text.",
+      "D": "Use `{\"type\": \"auto\"}` on normal turns so the agent decides between a comment, another tool or a text answer, and reserve forced selection for a genuinely mandatory step."
+    },
+    "correct": "D",
+    "why_correct_es": "`auto` es el modo por defecto precisamente porque hay turnos en los que la respuesta correcta es texto o es otra herramienta. La selección forzada existe para garantizar un paso obligatorio del flujo, no para asegurar que siempre se publique algo; usarla en todos los turnos elimina la decisión del modelo.",
+    "why_correct_en": "`auto` is the default precisely because some turns should end in text or in a different tool. Forced selection exists to guarantee a mandatory workflow step, not to guarantee that something is always published; using it on every turn removes the model's decision.",
+    "option_rationales_es": {
+      "A": "Añadir una instrucción de omisión deja el flujo controlado por el prompt mientras la configuración sigue forzando la herramienta; el modelo no puede dejar de llamarla, solo puede llamarla y disculparse.",
+      "B": "Encadenar dos fuerzas convierte el flujo en una secuencia fija y sigue impidiendo que el agente decida cuándo terminar, además de obligar a leer el log en diffs triviales.",
+      "C": "`any` garantiza una llamada a herramienta pero no cuál, así que el agente puede seguir publicando comentarios vacíos o gastar el turno en otra herramienta en lugar de responder."
+    },
+    "option_rationales_en": {
+      "A": "Adding a skip instruction leaves the flow governed by the prompt while the configuration still forces the tool; the model cannot stop calling it, it can only call it and apologise.",
+      "B": "Chaining two forced calls turns the flow into a fixed sequence and still prevents the agent from deciding when to finish, while also reading logs on trivial diffs.",
+      "C": "`any` guarantees a tool call but not which one, so the agent can keep posting empty comments or spend the turn on another tool instead of answering."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Selección forzada es para el paso obligatorio, no para el turno normal. Si el escenario describe un agente que no puede responder en texto ni elegir otra herramienta, el arreglo es volver a `auto`.",
+      "tip_en": "Forced selection is for the mandatory step, not for the normal turn. If the scenario describes an agent that can neither answer in text nor choose another tool, the fix is going back to `auto`."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "Forced selection",
+        "quote": "Forced selection enforces the order of the workflow. Enrichment tools add further detail to the metadata."
+      },
+      {
+        "source_id": "lesson-2.3",
+        "section": "\"auto\" (default)",
+        "quote": "The model decides whether to call a tool or return text. Use it for general operation, where the model needs flexibility to respond conversationally when no tool call is appropriate."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.3-003",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A synthesis agent in a research pipeline gets a scoped `verify_fact` tool so it can check dates and figures without a coordinator round trip. The engineer writes the request as an array of claims with `\"maxItems\": 1` and `\"strict\": true` to enforce one claim per call. In staging every call returns a 400 error and the agent falls back to plain text.",
+    "question": "Which schema change makes \"one claim per call\" actually enforceable?",
+    "options": {
+      "A": "Declare `claim` as a single string plus `source_id` with a `pattern`, set `additionalProperties: false`, and enforce the per-report check count in the code that runs the tool.",
+      "B": "Keep the array of claims and drop `strict: true`, so the API stops rejecting `maxItems` and the model can be told to send one element.",
+      "C": "Keep the array with `maxItems: 1` and add a pre-flight validator that rejects any request carrying more than one claim.",
+      "D": "Split the tool into `verify_date`, `verify_figure` and `verify_name`, each with its own single-value schema."
+    },
+    "correct": "A",
+    "why_correct_es": "El límite debe estar en la estructura del esquema: un campo string es una afirmación por llamada por construcción, y `additionalProperties: false` impide añadir campos. Strict tool use acepta `pattern` y `enum` pero rechaza `maxItems` con un 400, así que el cupo por informe va en el código de la herramienta.",
+    "why_correct_en": "The limit has to live in the structure of the schema: a string field is one claim per call by construction, and `additionalProperties: false` blocks extra fields. Strict tool use accepts `pattern` and `enum` but rejects `maxItems` with a 400, so the per-report quota belongs in the tool's own code.",
+    "option_rationales_es": {
+      "B": "Quitar `strict` elimina la garantía de que la entrada cumpla el esquema y deja el límite en manos del modelo; el 400 desaparece porque ya no hay validación estricta, no porque el límite exista.",
+      "C": "Un validador previo es código que rechaza después de que el modelo ya construyó la llamada inválida: el límite sigue sin estar en el esquema y el fallo se convierte en un error de ejecución.",
+      "D": "Tres herramientas nuevas multiplican las opciones del agente y ninguna impide enviar dos fechas en una llamada; el problema es la forma del campo, no la variedad de tipos."
+    },
+    "option_rationales_en": {
+      "B": "Dropping `strict` removes the guarantee that input matches the schema and leaves the limit to the model; the 400 disappears because strict validation is gone, not because the limit exists.",
+      "C": "A pre-flight validator is code that rejects after the model has already built the invalid call: the limit is still not in the schema and the failure becomes a runtime error.",
+      "D": "Three new tools multiply the agent's choices and none of them prevents two dates in one call; the problem is the shape of the field, not the variety of types."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Strict tool use acepta `enum`, `pattern` y `minItems` 0 o 1, y rechaza `maxItems`, `maxLength`, `minimum` y `maximum` con 400. Un límite que el esquema no puede expresar se implementa en el código.",
+      "tip_en": "Strict tool use accepts `enum`, `pattern` and `minItems` of 0 or 1, and rejects `maxItems`, `maxLength`, `minimum` and `maximum` with a 400. A limit the schema cannot express is implemented in code."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "Scoped Cross-Role Tools",
+        "quote": "So \"one claim per call\" is a single string field, not an array with `maxItems: 1`. A limit that the schema cannot express belongs in the code that runs the tool."
+      },
+      {
+        "source_id": "lesson-2.3",
+        "section": "Scoped Cross-Role Tools",
+        "quote": "The API rejects `maxItems`, `maxLength`, `minimum` and `maximum` with a 400 error when the API receives the schema unchanged."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.3-004",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A report-writing subagent inside an internal analytics product holds `write_file` and a shell tool because it needs to persist its draft. Audit logs show it rewrote `config/prod.yaml` while \"tidying up\" and once ran `git clean -fd` in the repo root. The team's fix is a system-prompt paragraph forbidding writes outside `/reports`.",
+    "question": "Which change enforces the restriction the prompt only asks for?",
+    "options": {
+      "A": "Keep both tools and add the prohibition as the first line of the system prompt, repeated at the end for emphasis.",
+      "B": "Keep `write_file` and have the coordinator diff every write afterwards, reverting any path outside `/reports`.",
+      "C": "Replace both tools with a `write_report_section` tool that accepts only a section id and body, writes under `/reports`, and rejects any path argument outright.",
+      "D": "Mount the workspace read-only for the subagent and let the coordinator perform every write the report needs."
+    },
+    "correct": "C",
+    "why_correct_es": "La restricción tiene que estar en la herramienta, no en el prompt: si el esquema no acepta una ruta, el agente no puede escribir fuera de `/reports`. Es privilegio mínimo aplicado al diseño de herramientas, y el propósito de la herramienta queda explícito en su descripción.",
+    "why_correct_en": "The restriction has to live in the tool, not the prompt: if the schema takes no path, the agent cannot write outside `/reports`. That is least privilege applied to tool design, and the tool's purpose becomes explicit in its description.",
+    "option_rationales_es": {
+      "A": "Un prompt es una petición, no un control: el modelo puede cumplirlo casi siempre y aun así borrar un fichero de configuración una vez, que es exactamente lo que ya ocurrió.",
+      "B": "Revisar después convierte cada escritura en un viaje de ida y vuelta y actúa cuando el daño ya está hecho; el subagente sigue teniendo la capacidad que no necesita.",
+      "D": "Quitar la escritura y centralizarla en el coordinador elimina el riesgo pero añade un round trip por sección y contradice el patrón de herramientas de dominio en el agente que produce el contenido."
+    },
+    "option_rationales_en": {
+      "A": "A prompt is a request, not a control: the model can comply almost always and still delete a config file once, which is exactly what already happened.",
+      "B": "Reviewing afterwards turns every write into a round trip and acts after the damage is done; the subagent still holds the capability it does not need.",
+      "D": "Removing writing and centralising it in the coordinator kills the risk but adds one round trip per section and contradicts the pattern of domain tools living in the agent that produces the content."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el arreglo propuesto es una frase en el system prompt que prohíbe algo, sospecha: el examen quiere la restricción dentro del esquema de la herramienta (sin campo de ruta, con validación, con `enum`).",
+      "tip_en": "If the proposed fix is a sentence in the system prompt forbidding something, be suspicious: the exam wants the restriction inside the tool schema (no path field, validation, `enum`)."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "Replacing Generic Tools with Constrained Alternatives",
+        "quote": "Giving the agent `load_document` applies least privilege to tool design. Each tool does exactly what the agent needs and nothing more."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.3 (Skills in)",
+        "quote": "Replacing generic tools with constrained alternatives (e.g., replacing fetch_url with load_document that validates document URLs)"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.3-005",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "In a multi-agent research system the synthesis agent returns control to the coordinator for every fact it wants to check. Telemetry shows 85% of those checks are a single date or figure confirmed against a source already in the context, each costing 2-3 round trips and pushing p95 latency up by 40%. No claim may reach the report unconfirmed.",
+    "question": "Which change is the most effective fix?",
+    "options": {
+      "A": "Add a verification cache in front of the coordinator so repeated lookups of the same figure return instantly.",
+      "B": "Give the synthesis agent a scoped `verify_fact` tool that accepts one claim and one existing source id for simple checks, and keep routing complex verifications through the coordinator.",
+      "C": "Allow the synthesis agent to publish simple claims without verification, keeping verification only for figures that drive the headline conclusion.",
+      "D": "Increase the coordinator's concurrency so it clears the verification queue faster and absorbs the extra round trips."
+    },
+    "correct": "B",
+    "why_correct_es": "La herramienta transversal con alcance limitado elimina el viaje de ida y vuelta en el 85% de los casos sin dar acceso a búsquedas: el esquema solo admite una afirmación y un `source_id` ya recogido. Los casos complejos, el 15% restante, siguen pasando por el coordinador, así que se mantiene el privilegio mínimo.",
+    "why_correct_en": "The scoped cross-role tool removes the round trip for the 85% case without granting search: the schema accepts only one claim and an already-collected `source_id`. Complex cases, the remaining 15%, still go through the coordinator, so least privilege holds.",
+    "option_rationales_es": {
+      "A": "Una caché acelera las repeticiones y deja intacto el coste de la primera consulta de cada afirmación, que es la mayoría; el viaje de ida y vuelta sigue ahí para cada hecho nuevo.",
+      "C": "Publicar afirmaciones sin confirmar rompe el requisito explícito del escenario y cambia el problema de latencia por uno de corrección.",
+      "D": "Más paralelismo en el coordinador procesa la cola más rápido pero no reduce el número de saltos por petición ni la latencia que cada uno añade."
+    },
+    "option_rationales_en": {
+      "A": "A cache speeds up repeats and leaves the first lookup of each claim untouched, which is the majority; the round trip remains for every new fact.",
+      "C": "Publishing unconfirmed claims breaks the scenario's explicit requirement and trades a latency problem for a correctness one.",
+      "D": "More concurrency in the coordinator drains the queue faster but does not reduce the number of hops per request or the latency each one adds."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Si el 85% de las peticiones son consultas simples y todas pasan por el coordinador, la respuesta es una herramienta transversal con alcance limitado en el agente que las origina, no caché ni más paralelismo.",
+      "tip_en": "If 85% of requests are simple lookups and all of them go through the coordinator, the answer is a scoped cross-role tool on the agent that issues them, not a cache or more parallelism."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "Scoped Cross-Role Tools",
+        "quote": "A scoped cross-role tool is a constrained version of the capability. The agent that needs the capability gets this tool directly."
+      },
+      {
+        "source_id": "lesson-2.3",
+        "section": "In the exam",
+        "quote": "In that question, the synthesis agent sends every fact verification through the coordinator, and 85% of them are simple lookups."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.3-006",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A document analysis agent connects to a statistics server holding 22 tools: three query tools, one per data source, and nineteen transformations such as `pivot_table`, `calculate_percentile` and `normalise_currency`. It picks the wrong transformation in a third of calls. An engineer moved the transformations onto a second MCP server so the agent would see a shorter list; misrouting did not change.",
+    "question": "What is the correct fix for the nineteen transformations?",
+    "options": {
+      "A": "Rewrite the nineteen transformation descriptions so each one states its inputs, outputs and a boundary against its nearest neighbour.",
+      "B": "Rename the tools on the second server with distinct prefixes so the model can tell the two groups apart.",
+      "C": "Route every transformation request through the coordinator, which selects the right tool from the full list.",
+      "D": "Consolidate them into one `transform_data` tool whose `transform_type` enum names the operation to apply."
+    },
+    "correct": "D",
+    "why_correct_es": "Las diecinueve transformaciones comparten forma, datos de entrada, una operación y datos de salida, así que la solución es un único tool parametrizado: cada transformación pasa a ser un valor de `enum` dentro de una llamada. El agente elige entre cuatro herramientas en lugar de diecinueve casi idénticas y no gana ninguna capacidad nueva.",
+    "why_correct_en": "The nineteen transformations share one shape, data in, an operation, data out, so the solution is a single parameterised tool: each transformation becomes an `enum` value inside one call. The agent chooses among four tools instead of nineteen near-identical ones and gains no new capability.",
+    "option_rationales_es": {
+      "A": "A este tamaño las descripciones no arreglan la selección: reescribir diecinueve textos deja la decisión igual de difícil, y ese arreglo pertenece al caso de un conjunto pequeño con dos herramientas parecidas.",
+      "B": "Renombrar no reduce el número de herramientas que ve el modelo; el cliente entrega todas las herramientas de todos los servidores como una lista plana, con el nombre del servidor como prefijo.",
+      "C": "Enviar cada transformación al coordinador añade 2-3 saltos por llamada y le da el mismo problema de selección a otro agente, además de sacar del agente la operación que su rol sí necesita."
+    },
+    "option_rationales_en": {
+      "A": "At this size descriptions do not fix selection: rewriting nineteen texts leaves the decision just as hard, and that fix belongs to the case of a small set with two similar tools.",
+      "B": "Renaming does not reduce the number of tools the model sees; the client hands over every tool from every server as one flat list, with the server name as a prefix.",
+      "C": "Sending every transformation to the coordinator adds 2-3 hops per call and gives the same selection problem to another agent, while taking the operation the role does need out of the agent."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Si las herramientas son variaciones de un mismo trabajo con la misma forma, consolida en una sola con un parámetro `enum`. Mover herramientas a otro servidor MCP no reduce nada: la lista sigue siendo plana.",
+      "tip_en": "If the tools are variations on one job sharing one shape, consolidate into a single tool with an `enum` parameter. Moving tools onto another MCP server reduces nothing: the list stays flat."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "Consolidating Near-Duplicate Tools",
+        "quote": "The 19 transformations share a shape: data in, an operation, data out. So combine them into one tool whose parameter names the operation:"
+      },
+      {
+        "source_id": "lesson-2.3",
+        "section": "Consolidating Near-Duplicate Tools",
+        "quote": "Moving tools onto a second MCP server is no fix. A client gives the model every tool from every connected server as one flat list."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.3-007",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A document analysis agent has one extraction schema per document type: research paper, news article and government report. The document type is unknown when the request is built, so all three tools are offered with the default `tool_choice`. About 12% of documents come back as \"Here is the information I found: ...\" and the downstream parser throws on prose. The proposed fix is a system-prompt line telling the model to answer only in JSON.",
+    "question": "Which configuration guarantees structured output for every document?",
+    "options": {
+      "A": "Raise `max_tokens` and set temperature to 0 so the model stops truncating and stays on format.",
+      "B": "Offer only the three extraction tools in that request and set `tool_choice` to `{\"type\": \"any\"}` so the model must pick one schema and emit a tool call.",
+      "C": "Keep `auto` and add the JSON-only instruction to the system prompt, plus a retry when the parser fails.",
+      "D": "Force `extract_metadata` as the first call on every document and run extraction in the following turn."
+    },
+    "correct": "B",
+    "why_correct_es": "`any` obliga al modelo a llamar a una herramienta, y como solo se ofrecen los tres esquemas de extracción, la llamada tiene que ser una de ellas: nunca devuelve texto conversacional. La garantía viene del parámetro de la API, no de cómo redacte el modelo.",
+    "why_correct_en": "`any` forces the model to call a tool, and since only the three extraction schemas are offered, the call has to be one of them: it never returns conversational text. The guarantee comes from the API parameter, not from how the model words its reply.",
+    "option_rationales_es": {
+      "A": "Temperatura y longitud no cambian la decisión entre responder en texto o llamar a una herramienta; el modo por defecto sigue permitiendo prosa.",
+      "C": "Una instrucción de prompt reduce la frecuencia del fallo pero no la elimina: el 12% restante sigue llegando al parser y el reintento duplica coste y latencia.",
+      "D": "Forzar `extract_metadata` garantiza el paso de metadatos, no la extracción: el documento sigue sin esquema asignado y los metadatos no sustituyen al contenido estructurado."
+    },
+    "option_rationales_en": {
+      "A": "Temperature and length do not change the decision between answering in text and calling a tool; the default mode still permits prose.",
+      "C": "A prompt instruction reduces how often the failure happens but does not remove it: the remaining 12% still reaches the parser and the retry doubles cost and latency.",
+      "D": "Forcing `extract_metadata` guarantees the metadata step, not extraction: the document still has no schema assigned and metadata is no substitute for structured content."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Cuando se exige salida estructurada y hay varios esquemas posibles, la respuesta es `{\"type\": \"any\"}`. Pedir JSON en el prompt es el distractor clásico.",
+      "tip_en": "When structured output is required and several schemas are possible, the answer is `{\"type\": \"any\"}`. Asking for JSON in the prompt is the classic distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "\"any\"",
+        "quote": "The model must call a tool but chooses which one. Use it when you need guaranteed structured output from one of multiple schemas."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.3 (Skills in)",
+        "quote": "Setting tool_choice: \"any\" to guarantee the model calls a tool rather than returning conversational text"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.3-008",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "select_n": 2,
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer-productivity platform runs a coordinator plus three subagents (code review, documentation, release notes). A review of 500 runs found two leaks: the code-review agent holds `deploy_staging` and has deployed on its own initiative twice, and the documentation agent holds `search_web` and re-searches subjects the review agent already fetched, adding twelve duplicate searches per report.",
+    "question": "Which two changes restore role scoping? (Select 2)",
+    "options": {
+      "A": "Remove `deploy_staging` from the code-review agent and let deploy intents return to the coordinator, which holds the tools for actions no single role owns.",
+      "B": "Merge the three subagents into one agent holding the union of their tools so no capability has to cross a role boundary.",
+      "C": "Keep `search_web` on the documentation agent but add a prompt line telling it to prefer the findings it already received.",
+      "D": "Replace the documentation agent's `search_web` with a scoped tool that takes a source id from the collected findings and returns that source's text.",
+      "E": "Move the duplicated tools onto a second MCP server so each subagent only sees the tools registered on its own server."
+    },
+    "correct": [
+      "A",
+      "D"
+    ],
+    "why_correct_es": "Las dos fugas son herramientas fuera de la especialización del agente: desplegar no pertenece a revisión de código y buscar no pertenece a documentación que ya recibe hallazgos. Quitar la capacidad en el primer caso y sustituirla por una alternativa con alcance limitado en el segundo devuelve a cada rol solo lo que su trabajo necesita.",
+    "why_correct_en": "Both leaks are tools outside the agent's specialisation: deploying is not code review, and searching is not documentation work that already receives findings. Removing the capability in the first case and replacing it with a constrained alternative in the second leaves each role with only what its job needs.",
+    "option_rationales_es": {
+      "B": "Un agente con la unión de las herramientas reproduce el problema de sobrecarga que el reparto por rol existe para evitar, y multiplica el riesgo de que cada tarea use la herramienta de otra.",
+      "C": "Una línea de prompt no impide que el agente busque: mientras `search_web` esté en su conjunto, la búsqueda duplicada sigue siendo una acción disponible y barata.",
+      "E": "Separar por servidor no cambia lo que ve el modelo: el cliente entrega todas las herramientas de todos los servidores conectados como una lista plana, así que la duplicación persiste."
+    },
+    "option_rationales_en": {
+      "B": "One agent holding the union of the tools recreates the overload problem role splitting exists to prevent, and multiplies the risk of each task reaching for another role's tool.",
+      "C": "A prompt line does not stop the agent from searching: while `search_web` sits in its set, the duplicate search remains an available and cheap action.",
+      "E": "Splitting by server does not change what the model sees: the client hands over every tool from every connected server as one flat list, so the duplication persists."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Cuenta dos cosas en cada herramienta: cantidad y relevancia. Un agente con herramientas fuera de su especialización las usa; la solución es quitarlas o sustituirlas por variantes con alcance limitado.",
+      "tip_en": "Check two things per tool: count and relevance. An agent holding tools outside its specialisation uses them; the fix is to remove them or replace them with scoped variants."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "The Tool Overload Problem",
+        "quote": "An agent that has tools outside its specialisation tends to misuse them. For example, if the synthesis agent has web search tools, it may run its own searches instead of writing from the findings that it received."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.3 (Knowledge of)",
+        "quote": "Why agents with tools outside their specialization tend to misuse them (e.g., a synthesis agent attempting web searches)"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.3-009",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A synthesis agent writes reports from findings the web-search agent collected. Someone also left `search_web` in its toolset \"for gaps\". In the last sprint, 30% of published reports cite sources no agent ever fetched, and the average report carries twelve searches that duplicate work already in its context.",
+    "question": "Which change is correct?",
+    "options": {
+      "A": "Keep `search_web` but require the synthesis agent to log each query so the coordinator can de-duplicate searches across reports.",
+      "B": "Keep `search_web` and rewrite its description to say that findings already in context should be preferred over new searches.",
+      "C": "Remove `search_web` from the synthesis agent; when a gap is real, it returns control to the coordinator, which dispatches the search agent and passes the findings back.",
+      "D": "Give the synthesis agent the full web-search toolset, so it never has to hand work back to the coordinator for a source it needs."
+    },
+    "correct": "C",
+    "why_correct_es": "Un agente con herramientas fuera de su especialización las usa: buscar es del agente de búsqueda y redactar es de síntesis. Quitar `search_web` del conjunto elimina la duplicación y las citas de fuentes que nadie recuperó, y el coordinador sigue siendo el camino para los huecos reales.",
+    "why_correct_en": "An agent holding tools outside its specialisation uses them: searching belongs to the search agent and writing belongs to synthesis. Removing `search_web` from the set eliminates the duplicate work and the citations to sources nobody retrieved, while the coordinator remains the route for real gaps.",
+    "option_rationales_es": {
+      "A": "Registrar consultas documenta el problema sin impedirlo, y la de-duplicación posterior no evita que la síntesis siga inventando fuentes ni que el contexto se llene de resultados repetidos.",
+      "B": "La relevancia de una herramienta no se arregla con su descripción: mientras el agente pueda buscar, la búsqueda seguirá siendo una acción disponible y a menudo más barata que pedir ayuda.",
+      "D": "Ampliar el conjunto empeora las dos métricas: más herramientas en un agente y más trabajo que su rol no debería hacer, con el mismo riesgo de citar fuentes no recuperadas."
+    },
+    "option_rationales_en": {
+      "A": "Logging queries documents the problem without preventing it, and downstream de-duplication still lets synthesis invent sources and fill its context with repeated results.",
+      "B": "A tool's relevance is not fixed by its description: while the agent can search, searching stays an available action and is often cheaper than asking for help.",
+      "D": "Widening the set worsens both metrics: more tools on one agent and more work its role should not do, with the same risk of citing sources nobody retrieved."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "La relevancia pesa tanto como el número. Si un agente tiene la herramienta de otro rol, la usará y duplicará trabajo: el arreglo es quitarla, no describirla mejor.",
+      "tip_en": "Relevance weighs as much as count. If an agent holds another role's tool it will use it and duplicate work: the fix is to remove it, not to describe it better."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "The Tool Overload Problem",
+        "quote": "For the same reason, the web search agent has no document analysis tools. Each agent gets only the tools that its defined role needs."
+      },
+      {
+        "source_id": "lesson-2.3",
+        "section": "The Tool Overload Problem",
+        "quote": "The relevance of the tools matters as much as their number."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.3-010",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "select_n": 2,
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A platform team is setting `tool_choice` per workflow. The onboarding assistant must call `extract_metadata` before any enrichment tool can run. The invoice pipeline offers three extraction schemas because the document type is unknown, and a tool call is mandatory there. The FAQ assistant answers in prose and only occasionally needs `lookup_policy`.",
+    "question": "Which two `tool_choice` configurations match their workflow requirement? (Select 2)",
+    "options": {
+      "A": "FAQ assistant: `{\"type\": \"any\"}` so every answer is backed by a tool call and never drifts into prose.",
+      "B": "Onboarding assistant, first turn: `{\"type\": \"tool\", \"name\": \"extract_metadata\"}`, then `{\"type\": \"auto\"}` on the follow-up turns.",
+      "C": "Invoice pipeline: forced selection of the schema guessed from the filename extension, so no turn is wasted choosing.",
+      "D": "Invoice pipeline: `{\"type\": \"any\"}` with only the three extraction tools offered, so the model must emit one of the schemas.",
+      "E": "Onboarding assistant: `{\"type\": \"auto\"}` plus a prompt line asking it to begin with `extract_metadata`."
+    },
+    "correct": [
+      "B",
+      "D"
+    ],
+    "why_correct_es": "La selección forzada existe para garantizar un paso obligatorio y su orden, y después se vuelve a `auto`; `any` existe para garantizar una llamada a herramienta cuando hay varios esquemas válidos y el tipo es desconocido. Cada modo cubre un requisito distinto y ninguno de los dos se sustituye con instrucciones.",
+    "why_correct_en": "Forced selection exists to guarantee one mandatory step and its order, then you go back to `auto`; `any` exists to guarantee a tool call when several valid schemas exist and the type is unknown. Each mode covers a different requirement and neither can be replaced by instructions.",
+    "option_rationales_es": {
+      "A": "El asistente de FAQ debe poder responder en texto; `any` le obliga a llamar a una herramienta en cada turno, incluso cuando la respuesta correcta es conversacional.",
+      "C": "Adivinar el esquema por la extensión del fichero sustituye la decisión del modelo por una heurística y fuerza el esquema equivocado cuando el nombre engaña; justo el caso en el que `any` está pensado.",
+      "E": "`auto` con una petición en el prompt no garantiza el orden: el modelo puede empezar por una herramienta de enriquecimiento si le parece razonable, que es lo que hay que impedir."
+    },
+    "option_rationales_en": {
+      "A": "The FAQ assistant must be able to answer in text; `any` forces a tool call on every turn, even when the correct response is conversational.",
+      "C": "Guessing the schema from the file extension replaces the model's decision with a heuristic and forces the wrong schema when the name misleads; precisely the case `any` is meant for.",
+      "E": "`auto` with a prompt request does not guarantee order: the model may open with an enrichment tool if that looks reasonable, which is what must be prevented."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Tres modos, tres trabajos: `auto` para el turno normal, `any` para garantizar una llamada cuando hay varios esquemas, forzada para un paso concreto y obligatorio. Elegir el modo por comodidad en lugar de por requisito es el fallo.",
+      "tip_en": "Three modes, three jobs: `auto` for the normal turn, `any` to guarantee a call among several schemas, forced selection for one specific mandatory step. Picking a mode for convenience rather than requirement is the failure."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "The tool_choice Configuration",
+        "quote": "The `tool_choice` parameter controls how the model interacts with the tools available. Each of its three settings has its own job."
+      },
+      {
+        "source_id": "lesson-2.3",
+        "section": "Forced selection",
+        "quote": "The model must call one specific named tool. Use it to enforce a mandatory first step: the model cannot skip or reorder the required operation."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

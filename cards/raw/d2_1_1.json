@@ -1,0 +1,506 @@
+[
+  {
+    "id": "D2-2.1-001",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A subscription-box retailer runs a support agent with two tools: `get_customer` (\"Retrieves customer information\") and `lookup_order` (\"Retrieves order details\"). Audit logs show 22% of \"where is my box\" messages routed to `get_customer`, and the agent needs two extra turns to recover. Both tools accept identifiers that look alike at a glance.",
+    "question": "Which change is the correct first step to stop the misrouting?",
+    "options": {
+      "A": "Add five to eight few-shot examples to the system prompt showing order-status questions routed to `lookup_order`.",
+      "B": "Rewrite both descriptions with the identifier formats each accepts, the fields each returns, example queries it handles, and an explicit \"Do NOT use for order queries\" boundary against the sibling tool.",
+      "C": "Insert a pre-turn router that scans the user message for words such as \"order\", \"box\" or \"tracking\" and preselects `lookup_order`.",
+      "D": "Merge the two tools into one `lookup_entity` that accepts any identifier and decides internally which backend to query."
+    },
+    "correct": "B",
+    "why_correct_es": "Las descripciones son el mecanismo con el que el modelo elige herramienta, así que cuando dos herramientas son indistinguibles el arreglo va ahí y en ningún otro sitio. Declarar identificadores aceptados, campos devueltos, ejemplos y una frontera explícita frente a la herramienta hermana da al modelo lo necesario para separar las dos peticiones, con un esfuerzo mínimo.",
+    "why_correct_en": "Descriptions are the mechanism the model uses to pick a tool, so when two tools are indistinguishable the fix belongs there and nowhere else. Stating accepted identifiers, returned fields, example queries and an explicit boundary against the sibling tool gives the model what it needs to separate the two requests, at minimal effort.",
+    "option_rationales_es": {
+      "A": "Los ejemplos few-shot añaden coste en tokens sin tocar la causa: el modelo sigue sin tener en las descripciones nada que diferencie una herramienta de la otra.",
+      "C": "Un clasificador de enrutado por palabras clave es la primera respuesta sobreingenierizada: se salta la comprensión del lenguaje del modelo y añade infraestructura antes de haber probado el arreglo barato.",
+      "D": "Consolidar es una decisión de arquitectura válida a largo plazo, pero cuesta mucho más esfuerzo que reescribir dos descripciones y el examen favorece el primer paso de bajo coste y gran efecto."
+    },
+    "option_rationales_en": {
+      "A": "Few-shot examples add token overhead without touching the cause: the descriptions still contain nothing that separates one tool from the other.",
+      "C": "A keyword routing classifier is an over-engineered first response: it bypasses the model's language understanding and adds infrastructure before the cheap fix has been tried.",
+      "D": "Consolidation is a valid long-term architectural choice, but it costs far more effort than rewriting two descriptions and the exam favours the low-effort first step with a large effect."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Si dos herramientas tienen descripciones de una línea y el escenario pregunta por el primer paso, la respuesta es ampliar las descripciones, no añadir ejemplos ni código de enrutado. Ese es el patrón que el examen repite en la pregunta de muestra 2.",
+      "tip_en": "If two tools carry one-line descriptions and the scenario asks for the first step, the answer is expanding the descriptions, not adding examples or routing code. That is the pattern the exam repeats in sample Question 2."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "What You Need to Know",
+        "quote": "Minimal descriptions, such as \"Retrieves customer information\", give the model no way to distinguish overlapping tools."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.1 (Knowledge of)",
+        "quote": "The importance of including input formats, example queries, edge cases, and boundary explanations in tool descriptions"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.1-002",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "An internal developer-platform agent ships one tool, `repo_tool: \"Handles repository requests\"`, which creates branches, runs test suites and merges pull requests. Asked \"which tests failed on main?\", the agent called it and the tool created a branch and merged it. Engineers keep appending prose to that single description to cover the three behaviours.",
+    "question": "Which redesign removes the ambiguity at the interface?",
+    "options": {
+      "A": "Keep `repo_tool` and add a required `mode` parameter with the values \"branch\", \"test\" and \"merge\", documenting each mode inside the same description.",
+      "B": "Put a dispatcher in the agent loop that reads the user message and calls the right internal function before the tool list reaches Claude.",
+      "C": "Rename it to `do_repo_thing` and extend the description to list every operation it can perform, so the model sees the full capability set.",
+      "D": "Split it into `create_branch`, `run_test_suite` and `merge_pull_request`, each described in terms of the inputs it takes, the result it returns and the precondition it needs."
+    },
+    "correct": "D",
+    "why_correct_es": "Una herramienta genérica con responsabilidades amplias crea ambigüedad porque su descripción encaja con muchas peticiones. Dividirla en herramientas específicas, cada una con su contrato de entrada y salida, hace que el modelo pueda emparejar la necesidad del usuario con una única descripción estrecha.",
+    "why_correct_en": "A generic tool with broad responsibilities creates ambiguity because its description fits many requests. Splitting it into purpose-specific tools, each with its own input and output contract, lets the model match the user's need against one narrow description.",
+    "option_rationales_es": {
+      "A": "Un parámetro de despacho mantiene las tres responsabilidades detrás de una sola descripción amplia: el modelo tiene que inferir el valor y la descripción no puede declarar precondiciones ni devoluciones distintas por operación.",
+      "B": "Mover el enrutado al código duplica una decisión que corresponde al modelo y le oculta las herramientas, así que el agente deja de poder elegir en función del contexto.",
+      "C": "Un nombre más vago y una descripción más larga ensanchan la misma superficie genérica en lugar de estrecharla, que es justo lo que causa el fallo."
+    },
+    "option_rationales_en": {
+      "A": "A dispatch parameter keeps all three responsibilities behind one broad description: the model has to infer the value and the description cannot state per-operation preconditions or returns.",
+      "B": "Moving routing into code duplicates a decision that belongs to the model and hides the tools from it, so the agent can no longer choose from the conversation.",
+      "C": "A vaguer name and a longer description widen the same generic surface instead of narrowing it, which is exactly what produces the failure."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Cuando una herramienta \"hace tres cosas\" y su descripción es un verbo genérico, la respuesta es dividirla en herramientas con contrato propio. Añadir modos, renombrar o describir mejor la misma herramienta deja la causa intacta.",
+      "tip_en": "When one tool does three jobs and its description is a generic verb, the answer is to split it into tools with their own contracts. Adding modes, renaming or describing the same tool better leaves the cause untouched."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "Tool Splitting",
+        "quote": "Generic tools with broad responsibilities create ambiguity, because a broad description fits many requests. Split them into purpose-specific tools with defined input and output contracts."
+      },
+      {
+        "source_id": "lesson-2.1",
+        "section": "Tool Splitting",
+        "quote": "Each resulting tool does one narrow, clearly described job the model can match to the user's need."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.1-003",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research agent has `search_web` and `search_paper_index`. Both descriptions were rewritten to production grade, with formats, examples and a boundary line, and reviewed by two engineers; 40% of literature-review queries still hit `search_web` first. The system prompt still contains the sentence \"Always check the web for the latest coverage before answering.\"",
+    "question": "What explains the remaining misrouting?",
+    "options": {
+      "A": "A keyword-sensitive instruction in the system prompt creates a tool association that overrides the descriptions; rephrase it so it states the requirement without naming web coverage.",
+      "B": "The rewritten descriptions are now too long to compare; cut both back to a single sentence each.",
+      "C": "Tool selection is cached for the session; force a fresh conversation per query so the tool list is read again.",
+      "D": "Literature queries need worked examples; add three few-shot pairs that show `search_paper_index` being chosen."
+    },
+    "correct": "A",
+    "why_correct_es": "Las instrucciones del system prompt sensibles a palabras clave pueden crear asociaciones de herramienta no deseadas que se imponen a descripciones bien escritas. Si las descripciones ya son correctas, el siguiente sitio donde mirar es el prompt, y hay que reformular la frase para que no nombre un canal concreto.",
+    "why_correct_en": "Keyword-sensitive instructions in the system prompt can create unintended tool associations that override well-written descriptions. If the descriptions are already correct, the next place to look is the prompt, and the sentence has to be rephrased so it does not name one channel.",
+    "option_rationales_es": {
+      "B": "Las descripciones fueron revisadas y describen bien la tarea; acortarlas no elimina una instrucción del prompt que empuja hacia `search_web`.",
+      "C": "No existe tal caché de selección por sesión: la lista de herramientas se reevalúa en cada turno con el contexto que le das.",
+      "D": "Los ejemplos few-shot se suman a la instrucción conflictiva en vez de neutralizarla, y añaden coste en tokens al problema."
+    },
+    "option_rationales_en": {
+      "B": "The descriptions were reviewed and describe the task correctly; shortening them does not remove a prompt instruction that pushes toward `search_web`.",
+      "C": "There is no per-session selection cache: the tool list is evaluated again on every turn from the context you send.",
+      "D": "Few-shot examples pile onto the conflicting instruction instead of neutralising it, and add token overhead to the problem."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el escenario dice que las descripciones ya son correctas y el fallo persiste, busca en el system prompt una frase con palabras que coincidan con una herramienta. Ese conflicto es el fallo sutil que el examen prueba.",
+      "tip_en": "If the scenario says the descriptions are already correct and the failure persists, look in the system prompt for a sentence whose words match one tool. That conflict is the subtle failure mode the exam tests."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "System Prompt Interactions",
+        "quote": "Keyword-sensitive instructions in system prompts can create unintended tool associations that override well-written descriptions."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.1 (Knowledge of)",
+        "quote": "The impact of system prompt wording on tool selection: keyword-sensitive instructions can create unintended tool associations"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.1-004",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agentic document platform exposes a single tool, `analyze_document: \"Analyzes a document and returns the analysis\"`. It is called as `{\"doc\": \"...\", \"what\": \"summary\"}` and internally extracts data points, writes summaries and checks claims against sources. Extraction on 80-page contracts times out, and the same `what` value returns different shapes depending on which internal path ran.",
+    "question": "Which two changes repair the interface? (Select 2)",
+    "options": {
+      "A": "Keep the single tool and add \"summary\", \"extraction\" and \"verification\" as documented enum values of the `what` parameter.",
+      "B": "Add three few-shot examples that show which `what` value fits each kind of request.",
+      "C": "Split the tool into `extract_data_points`, `summarize_content` and `verify_claim_against_source`, each with its own input and output contract.",
+      "D": "Raise the tool timeout to 300 seconds so long contracts can finish inside the generic tool.",
+      "E": "Describe each new tool with the inputs it takes, what it returns, and when to use a sibling instead."
+    },
+    "correct": ["C", "E"],
+    "select_n": 2,
+    "why_correct_es": "Una herramienta genérica que hace tres cosas se arregla dividiéndola en herramientas específicas con contratos de entrada y salida definidos, y cada una necesita una descripción que diga qué acepta, qué devuelve y cuándo usar la hermana. Sin la segunda mitad, el modelo sigue sin poder separar tres vecinas parecidas.",
+    "why_correct_en": "A generic tool that does three jobs is fixed by splitting it into purpose-specific tools with defined input and output contracts, and each one needs a description stating what it accepts, what it returns and when to use a sibling. Without the second half, the model still cannot separate three similar neighbours.",
+    "option_rationales_es": {
+      "A": "Un valor de despacho mantiene las tres responsabilidades detrás de una descripción amplia y deja la forma de la respuesta dependiendo de un valor que el modelo debe adivinar.",
+      "B": "Los ejemplos no arreglan un contrato que cambia según la ruta interna: siguen sin existir salidas declaradas por operación.",
+      "D": "Subir el timeout esconde el desajuste entre la extracción de contratos largos y un punto de entrada genérico que además hace resumen y verificación."
+    },
+    "option_rationales_en": {
+      "A": "A dispatch value keeps the three responsibilities behind one broad description and leaves the response shape depending on a value the model has to guess.",
+      "B": "Examples do not fix a contract that changes with the internal path: there are still no per-operation declared outputs.",
+      "D": "Raising the timeout hides the mismatch between long-contract extraction and a generic entry point that also does summarisation and verification."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "La división sola no basta en un ítem multi: la pareja correcta es dividir la herramienta genérica y dar a cada nueva herramienta su descripción con contrato y frontera. Cualquier opción que conserve la herramienta única es distractor.",
+      "tip_en": "Splitting alone is not enough in a multi item: the correct pair is splitting the generic tool and giving each new tool a description with its contract and boundary. Any option that keeps the single tool is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.1 (Skills in)",
+        "quote": "Splitting generic tools into purpose-speciﬁc tools with deﬁned input/output contracts (e.g., splitting a generic analyze_document into extract_data_points, summarize_content, and verify_claim_against_source)"
+      },
+      {
+        "source_id": "lesson-2.1",
+        "section": "Tool Splitting",
+        "quote": "Generic tools with broad responsibilities create ambiguity, because a broad description fits many requests. Split them into purpose-specific tools with defined input and output contracts."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.1-005",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An invoice extraction agent calls `get_record` with `{\"id\": \"...\", \"date\": \"...\", \"type\": \"...\"}` and the description reads only \"Retrieves a record\". Half the callers put the customer id in `id`, the agent puts the purchase-order number there, and `type` sometimes holds \"invoice\" and sometimes \"INV\". Runs return the wrong record or a 404 that the agent retries with the identical payload.",
+    "question": "Which change removes the ambiguity where it originates?",
+    "options": {
+      "A": "Retry on 404 with the same `id` but `type` set to \"any\", so an unrecognised type cannot block retrieval.",
+      "B": "Rename the tool to `get_data`, since the tool name is what the model reads first, and keep the three parameters as they are.",
+      "C": "Replace the parameters with `invoice_number` (format INV-NNNNN) and `issued_on` (ISO-8601 date), drop the free-form `type`, and state each accepted format in the description.",
+      "D": "Document in the system prompt that `id` means the purchase-order number and leave the schema untouched."
+    },
+    "correct": "C",
+    "why_correct_es": "El contrato de una herramienta dice qué acepta y qué devuelve, y eso vive en el nombre de los parámetros y en sus formatos, no en la prosa que rodea la llamada. Renombrar `id` a `invoice_number` con su formato y eliminar el campo libre `type` hace imposible la confusión que hoy produce registros equivocados.",
+    "why_correct_en": "A tool contract states what it accepts and what it returns, and that lives in the parameter names and their formats, not in prose around the call. Renaming `id` to `invoice_number` with an explicit format and dropping the free-form `type` makes the confusion that produces wrong records impossible.",
+    "option_rationales_es": {
+      "A": "Reintentar con el mismo `id` ambiguo repite la confusión y convierte un error de contrato en tráfico extra contra el backend.",
+      "B": "Cambiar solo el nombre de la herramienta deja los parámetros ambiguos intactos, que es donde se origina el fallo.",
+      "D": "Una nota en el system prompt no alcanza al esquema: el modelo sigue viendo `id` sin formato y otros clientes siguen pasando identificadores de cliente."
+    },
+    "option_rationales_en": {
+      "A": "Retrying with the same ambiguous `id` repeats the confusion and turns a contract error into extra traffic against the backend.",
+      "B": "Changing only the tool name leaves the ambiguous parameters untouched, and that is where the failure originates.",
+      "D": "A note in the system prompt does not reach the schema: the model still sees `id` with no format and other clients still pass customer identifiers."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el escenario describe parámetros con nombres genéricos (`id`, `date`, `type`) y llamadas que devuelven el registro equivocado, el arreglo está en el nombre y el formato del parámetro, no en reintentos ni en prosa del prompt.",
+      "tip_en": "If the scenario shows generic parameter names (`id`, `date`, `type`) and calls returning the wrong record, the fix sits in the parameter name and format, not in retries or prompt prose."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "What Makes a Good Tool Description",
+        "quote": "The second version states explicitly how the tools differ: which identifiers each tool accepts, what each tool returns, and when not to use each tool."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.1 (Skills in)",
+        "quote": "Writing tool descriptions that clearly differentiate each tool's purpose, expected inputs, outputs, and when to use it versus similar alternatives"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.1-006",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A CI review agent files findings with `file_issue`, whose `severity` field is typed as a free-form string described only as \"severity of the finding\". Over one week Claude emitted \"high-ish\", \"BLOCKER!\" and \"high\" for comparable defects; the triage board rejected 15% of issues and the agent re-filed them under new wording.",
+    "question": "What is the correct fix?",
+    "options": {
+      "A": "Declare `severity` as an enum of \"critical\", \"high\", \"medium\" and \"low\" in the schema and list the same four values in the description.",
+      "B": "Normalise the value in code: map any string containing \"high\" or \"blocker\" to high and everything else to medium.",
+      "C": "Add \"Use only critical, high, medium or low\" to the system prompt and keep the parameter free-form.",
+      "D": "Make `severity` optional and let the triage board infer it from the title whenever the value cannot be parsed."
+    },
+    "correct": "A",
+    "why_correct_es": "La descripción de una herramienta debe declarar los tipos, formatos y restricciones de sus entradas. Un enum en el esquema convierte la restricción en algo que la API impone, y repetir los mismos valores en la descripción le dice al modelo qué conjunto cerrado tiene delante antes de escribir.",
+    "why_correct_en": "A tool description must state the data types, formats and constraints of its inputs. An enum in the schema turns the constraint into something the API enforces, and repeating the same values in the description tells the model which closed set it is writing into.",
+    "option_rationales_es": {
+      "B": "Normalizar en código acepta la entrada inválida y sigue dejando que el modelo adivine: \"high-ish\" no debería existir en el esquema.",
+      "C": "Una instrucción en el prompt no restringe el esquema; la herramienta sigue aceptando cualquier cadena y el fallo vuelve cuando el modelo interpreta otra formulación.",
+      "D": "Hacer el campo opcional traslada la decisión a un sistema posterior y descarta el juicio del modelo en lugar de acotarlo en el contrato."
+    },
+    "option_rationales_en": {
+      "B": "Normalising in code accepts the invalid input and still leaves the model guessing: \"high-ish\" should not exist in the schema at all.",
+      "C": "A prompt instruction does not constrain the schema; the tool still accepts any string and the failure returns the moment the model words it differently.",
+      "D": "Making the field optional pushes the decision to a downstream system and discards the model's judgement instead of bounding it in the contract."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Campo de texto libre más instrucción en el prompt es el anti-patrón: la restricción pertenece al esquema como enum. Si la opción correcta nombra el enum y repite los valores en la descripción, es la buena.",
+      "tip_en": "A free-form field plus a prompt instruction is the anti-pattern: the constraint belongs in the schema as an enum. If the correct option names the enum and repeats the values in the description, it is the right one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "What Makes a Good Tool Description",
+        "quote": "data types, formats, constraints, and required versus optional fields"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.1 (Knowledge of)",
+        "quote": "The importance of including input formats, example queries, edge cases, and boundary explanations in tool descriptions"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.1-007",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support agent has `issue_refund: \"Issues a refund for an order\"`. It is called for an order shipped 45 days ago and for a gift card already redeemed; the implementation raises `ValueError` because policy allows refunds only on unshipped orders or within 30 days. The agent retries twice with smaller amounts before escalating to a human.",
+    "question": "What belongs in the interface so the agent stops attempting impossible calls?",
+    "options": {
+      "A": "Catch the exception in the handler and return an empty result, so the loop continues without surfacing the policy.",
+      "B": "Make `amount` a required parameter and let the tool derive eligibility from the requested amount.",
+      "C": "Put the policy window in code comments next to the validation and leave the description as it is.",
+      "D": "State the precondition in the description, along with what the tool returns for an ineligible order, and mirror it in the schema as documented eligibility fields."
+    },
+    "correct": "D",
+    "why_correct_es": "Una descripción que solo cubre el camino feliz oculta la precondición, y el modelo no puede saber que la llamada es imposible hasta que falla. Declarar en la descripción qué casos no cubre la herramienta, y qué devuelve cuando están fuera de rango, es lo que evita los reintentos a ciegas.",
+    "why_correct_en": "A description that covers only the happy path hides the precondition, and the model cannot know the call is impossible until it fails. Stating in the description which cases the tool does not cover, and what it returns when inputs are outside range, is what prevents blind retries.",
+    "option_rationales_es": {
+      "A": "Devolver un resultado vacío convierte un rechazo de política en una respuesta silenciosa y el agente comunica al cliente algo que no ocurrió.",
+      "B": "El importe no determina la elegibilidad: la condición es el estado del pedido y la antigüedad, así que el modelo seguiría intentando devoluciones no elegibles con importes válidos.",
+      "C": "Los comentarios del código no llegan al modelo; si la precondición no está en la descripción ni en el esquema, sigue siendo invisible."
+    },
+    "option_rationales_en": {
+      "A": "Returning an empty result turns a policy rejection into a silent answer and the agent tells the customer something that did not happen.",
+      "B": "The amount does not determine eligibility: the condition is order state and age, so the model would keep attempting ineligible refunds with valid amounts.",
+      "C": "Code comments never reach the model; if the precondition is neither in the description nor in the schema it stays invisible."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si la herramienta revienta con ValueError por una regla de negocio y la descripción no la menciona, falta la precondición y los casos límite. La respuesta correcta los declara en la descripción; atrapar la excepción es el distractor clásico.",
+      "tip_en": "If the tool throws ValueError for a business rule the description never mentions, the precondition and edge cases are missing. The correct answer declares them in the description; swallowing the exception is the classic distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "What Makes a Good Tool Description",
+        "quote": "what the tool does not do, and what happens when inputs are outside expected ranges"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.1 (Skills in)",
+        "quote": "Writing tool descriptions that clearly differentiate each tool's purpose, expected inputs, outputs, and when to use it versus similar alternatives"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.1-008",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support agent must choose between `check_refund_policy` and `check_warranty_policy`. Each carries a one-line description and 30% of policy questions pick the wrong one, even though both backends return clearly labelled results. The team's proposal is to append six few-shot input-output pairs to the system prompt.",
+    "question": "What should you do instead?",
+    "options": {
+      "A": "Ship the six few-shot pairs, since a demonstrated routing decision is the most direct signal for tool selection.",
+      "B": "Expand each description with the questions it handles well, the identifiers it needs, and the boundary against the other policy tool.",
+      "C": "Consolidate both into `check_policy` with a `policy_type` parameter, since two similar tools will always confuse the model.",
+      "D": "Repeat the tool list inside the user message on every turn, so the two names sit next to the question."
+    },
+    "correct": "B",
+    "why_correct_es": "Los ejemplos few-shot añaden coste en tokens sin corregir la raíz: el modelo se confunde porque las descripciones no diferencian las herramientas. Ampliarlas con casos de uso, entradas y frontera resuelve la selección sin tocar la arquitectura.",
+    "why_correct_en": "Few-shot examples add token overhead without fixing the root cause: the model is confused because the descriptions do not differentiate the tools. Expanding them with use cases, inputs and a boundary settles selection without any architectural change.",
+    "option_rationales_es": {
+      "A": "Seis pares de ejemplo cuestan tokens en cada turno y dejan la causa intacta: las descripciones siguen sin decir en qué se diferencian.",
+      "C": "Consolidar es una opción de arquitectura válida a largo plazo, pero exige más esfuerzo que ampliar dos descripciones y no es el primer paso que el examen premia.",
+      "D": "Repetir la lista de herramientas no añade información discriminante; el modelo ya las ve, lo que le falta es saber cuál encaja."
+    },
+    "option_rationales_en": {
+      "A": "Six example pairs cost tokens on every turn and leave the cause intact: the descriptions still do not say how the tools differ.",
+      "C": "Consolidation is a valid long-term architectural option, but it needs more effort than expanding two descriptions and is not the first step the exam rewards.",
+      "D": "Repeating the tool list adds no discriminating information; the model already sees the tools, what it lacks is which one fits."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Cuando la propuesta del equipo es \"añadir ejemplos al prompt\" y las descripciones son de una línea, la respuesta es ampliar las descripciones. Few-shot trata el síntoma y el examen lo marca como trampa.",
+      "tip_en": "When the team's proposal is \"add examples to the prompt\" and the descriptions are one line, the answer is expanding the descriptions. Few-shot treats the symptom and the exam flags it as a trap."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "Exam Traps",
+        "quote": "Few-shot examples add token overhead without addressing the root cause. The model is confused because descriptions do not differentiate the tools, so fix the descriptions first."
+      },
+      {
+        "source_id": "lesson-2.1",
+        "section": "What You Need to Know",
+        "quote": "Tool descriptions are the primary mechanism LLMs use for tool selection. Given a set of tools, the model reads the tool descriptions to decide which tool to call."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.1-009",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer-tooling MCP server exposes `get_info` and `get_details`, both described as \"Gets information about the record\". The two implementations are correct and stable, but engineers pick the wrong one in about 30% of sessions and then retry with the other name, doubling the latency of every lookup.",
+    "question": "Which two changes remove the overlap? (Select 2)",
+    "options": {
+      "A": "Rename them to `get_customer` and `lookup_order`, so each name states the entity it targets.",
+      "B": "Put a routing classifier in front of the turn that picks between the two names from the user's wording.",
+      "C": "Merge both into `get_entity` with a required `entity_type` parameter and one shared description.",
+      "D": "Rewrite each description with the identifiers it accepts, the fields it returns, and an explicit boundary against the sibling.",
+      "E": "Add one few-shot example per tool to the system prompt so both names appear in a worked context."
+    },
+    "correct": ["A", "D"],
+    "select_n": 2,
+    "why_correct_es": "Cuando dos herramientas tienen nombres confusamente parecidos, renombrarlas arregla el solapamiento en la interfaz, y acompañar el nombre nuevo con la descripción de producción completa lo cierra. Nombres que dicen a qué entidad apuntan más descripciones con identificadores, devoluciones y frontera eliminan la ambigüedad sin tocar la implementación.",
+    "why_correct_en": "When two tools have confusingly similar names, renaming fixes the overlap at the interface level, and pairing the new name with the production-grade description closes it. Names that state which entity they target plus descriptions carrying identifiers, returns and a boundary remove the ambiguity without touching the implementation.",
+    "option_rationales_es": {
+      "B": "Un clasificador de enrutado se salta la comprensión del modelo y añade infraestructura a un problema que se resuelve en dos cadenas de texto.",
+      "C": "Fusionar crea una herramienta más genérica con un parámetro de despacho, justo el patrón que produce ambigüedad en lugar de eliminarla.",
+      "E": "Los ejemplos few-shot no cambian los nombres ni las descripciones, así que el solapamiento sigue intacto y solo añade tokens."
+    },
+    "option_rationales_en": {
+      "B": "A routing classifier bypasses the model's understanding and adds infrastructure to a problem that two strings of text can settle.",
+      "C": "Merging creates a more generic tool with a dispatch parameter, exactly the pattern that produces ambiguity instead of removing it.",
+      "E": "Few-shot examples change neither the names nor the descriptions, so the overlap stays intact and the only addition is tokens."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Solapamiento por nombres parecidos más implementación estable equivale a renombrar y reescribir descripciones, sin tocar código. Fusionar o añadir un clasificador son las dos salidas caras que el examen descarta.",
+      "tip_en": "Overlap from similar names plus a stable implementation means rename and rewrite descriptions, with no code change. Merging or adding a classifier are the two expensive detours the exam rules out."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "Tool Renaming for Clarity",
+        "quote": "When two tools have confusingly similar names, renaming fixes the overlap at the interface level."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 2 — Task Statement 2.1 (Skills in)",
+        "quote": "Renaming tools and updating descriptions to eliminate functional overlap (e.g., renaming analyze_content to extract_web_results with a web-speciﬁc description)"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D2-2.1-010",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agentic tool platform grew one agent's toolkit from 5 to 18 tools as teams added calendar, ticketing, CRM and billing endpoints. Tool-selection accuracy fell from 94% to 71% while every individual description stayed accurate. The proposed plan is a two-week rewrite of all 18 descriptions to production grade, keeping every tool available to that agent.",
+    "question": "What is the right diagnosis and next step?",
+    "options": {
+      "A": "Run the rewrite: description quality drives selection, so 18 production-grade descriptions will restore accuracy.",
+      "B": "Add one few-shot example per tool to the prompt, so the model can match each of the 18 to its request.",
+      "C": "Treat toolkit size as the cause: 18 tools raise decision complexity, so curate that agent's tool set down to the 4-5 it needs before touching descriptions.",
+      "D": "Rename all 18 tools so each name encodes its purpose, keeping the full set available to the agent."
+    },
+    "correct": "C",
+    "why_correct_es": "Reescribir descripciones es el arreglo cuando la herramienta es viable en número y el modelo no distingue dos parecidas; no es el arreglo cuando el problema es el propio conjunto. Con 18 herramientas la selección se degrada porque cada herramienta extra hace más compleja la decisión, así que primero se reduce el conjunto por agente.",
+    "why_correct_en": "Rewriting descriptions is the fix when the toolkit is workable in size and the model cannot tell two tools apart; it is not the fix when the toolkit itself is the problem. With 18 tools selection degrades because every extra tool makes the decision more complex, so the per-agent set gets reduced first.",
+    "option_rationales_es": {
+      "A": "Reescribir 18 descripciones no cambia la complejidad de decidir entre 18 opciones; el enunciado ya dice que cada descripción individual es correcta.",
+      "B": "Dieciocho ejemplos añaden coste en tokens y no reducen el espacio de decisión, que es la causa declarada.",
+      "D": "Renombrar mejora la legibilidad pero mantiene las 18 opciones disponibles para el agente, así que la degradación por número persiste."
+    },
+    "option_rationales_en": {
+      "A": "Rewriting 18 descriptions does not change the complexity of choosing among 18 options; the scenario already says every individual description is accurate.",
+      "B": "Eighteen examples add token overhead and do not shrink the decision space, which is the stated cause.",
+      "D": "Renaming improves readability but keeps all 18 options available to the agent, so the degradation from count persists."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Antes de tocar descripciones, diagnostica el caso: pocas herramientas que no se distinguen piden mejores descripciones; muchas herramientas piden recortar el conjunto por agente. Confundir los dos casos es el fallo que el examen prueba.",
+      "tip_en": "Before touching descriptions, diagnose the case: a workable number of tools that cannot be told apart calls for better descriptions; many tools call for trimming the per-agent set. Confusing the two cases is the failure the exam tests."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "Key Concept",
+        "quote": "They are not the fix when the toolkit itself is the problem. With a large tool set, selection degrades because every additional tool makes the decision more complex."
+      },
+      {
+        "source_id": "lesson-2.1",
+        "section": "Key Concept",
+        "quote": "Rewriting 18 descriptions does not change that complexity. First, diagnose which case you face."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  }
+]

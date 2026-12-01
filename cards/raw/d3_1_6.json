@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D3-3.6-001",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "The insurance company's website repository gains a review step: a pipeline job that runs `claude \"Analyse this pull request for security issues\"` whenever a PR opens. The first run sat for six hours until the runner cancelled it, and the job log ends with the process waiting on standard input. Nothing in the repository changed during those six hours.",
+    "question": "Which change makes the step finish on its own?",
+    "options": {
+      "A": "Kill the process after ten minutes with `timeout 600 claude ...`, so the pipeline reports a failure instead of waiting for the runner's limit.",
+      "B": "Export `CLAUDE_HEADLESS=true` in the step's `env` block, the variable that tells Claude Code that no terminal is attached.",
+      "C": "Invoke it as `claude -p \"Analyse this pull request for security issues\"`, so Claude Code processes the prompt, writes to stdout and exits.",
+      "D": "Append `< /dev/null` to the command, so the process reads end-of-file instead of blocking on a terminal that is not there."
+    },
+    "correct": "C",
+    "why_correct_es": "El modo print es lo que convierte a Claude Code en un comando de pipeline: con `-p` procesa el prompt, escribe el resultado en stdout y termina sin esperar entrada. Sin ese flag el proceso se queda bloqueado leyendo stdin y ningún otro ajuste del job lo desbloquea.",
+    "why_correct_en": "Print mode is what turns Claude Code into a pipeline command: with `-p` it processes the prompt, writes the result to stdout and exits without waiting for input. Without that flag the process stays blocked reading stdin, and no other job setting unblocks it.",
+    "option_rationales_es": {
+      "A": "Un timeout solo cambia el síntoma: el job sigue esperando entrada y ahora falla a los diez minutos en vez de terminar; el pipeline nunca llega a producir una revisión.",
+      "B": "`CLAUDE_HEADLESS` no existe; es un nombre inventado que el CLI ignora, así que el proceso arranca en modo interactivo exactamente igual.",
+      "D": "Redirigir stdin es un truco de Unix que no cambia el modo del CLI: Claude Code no entra en modo print por recibir EOF, y el examen descarta esta opción de forma explícita."
+    },
+    "option_rationales_en": {
+      "A": "A timeout only changes the symptom: the job still waits for input and now fails after ten minutes instead of finishing; the pipeline never produces a review.",
+      "B": "`CLAUDE_HEADLESS` does not exist; it is an invented name that the CLI ignores, so the process starts in interactive mode exactly as before.",
+      "D": "Redirecting stdin is a Unix workaround that does not change the CLI's mode: Claude Code does not enter print mode because it receives EOF, and the exam rules this option out explicitly."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el log dice que el proceso espera entrada, la respuesta es `-p`. Cualquier variable de entorno inventada, `--batch` o redirección de stdin es el distractor; el enunciado lo dice casi literalmente.",
+      "tip_en": "If the log says the process is waiting for input, the answer is `-p`. Any invented environment variable, `--batch` or stdin redirection is the distractor; the stem says so almost literally."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "The -p Flag: Non-Interactive Mode",
+        "quote": "A CI pipeline has no keyboard. Without the`-p`flag, the job hangs forever. It waits for input that never arrives."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 — Task Statement 3.6 (Knowledge of)",
+        "quote": "The -p (or --print) ﬂag for running Claude Code in non-interactive mode in automated pipelines"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.6-002",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A platform team replaces its homemade review script with `anthropics/claude-code-action@v1` on `pull_request: [opened, synchronize]`. The workflow passes `anthropic_api_key` and a `claude_args` string containing `--append-system-prompt` and `--max-turns 10`, but no `prompt`. Every run turns green in about eight seconds and no review comment appears; the log shows the action idle, waiting for a mention.",
+    "question": "Which input makes the action review the PR on every push instead of idling?",
+    "options": {
+      "A": "Set the `prompt` input to the review instruction; with a `prompt` the action runs in automation mode on whatever event started the workflow.",
+      "B": "Add `.claude/CLAUDE.md` with the review criteria, since CLAUDE.md is the mechanism that supplies the missing instruction.",
+      "C": "Set the `mode` input to `automation`, the input that takes the action out of mention-triggered mode.",
+      "D": "Move `--max-turns 10` out of `claude_args` into a dedicated `max_turns` input, so the action stops waiting for a trigger phrase."
+    },
+    "correct": "A",
+    "why_correct_es": "El modo lo decide la presencia de `prompt`: sin él la acción espera la frase de activación en un comentario, y con él se ejecuta sobre el evento que lanzó el workflow, como la apertura del PR. `claude_args` no cambia ese modo, y CLAUDE.md solo aporta contexto.",
+    "why_correct_en": "The mode follows the presence of `prompt`: without it the action waits for the trigger phrase in a comment, and with it the action runs on whatever event started the workflow, such as the PR opening. `claude_args` does not change that mode, and CLAUDE.md only supplies context.",
+    "option_rationales_es": {
+      "B": "CLAUDE.md se lee en cada ejecución con o sin `prompt`; es contexto de proyecto, no la instrucción que pone a la acción en modo automático, y el propio material lo advierte.",
+      "C": "El input `mode` desapareció: la acción deduce el modo del `prompt`, así que ese campo no está en el workflow actual y no se puede fijar.",
+      "D": "El tope de turnos se pasa dentro de `claude_args` como en la línea de comandos y no existe un input `max_turns`; moverlo no cambia el modo de la acción."
+    },
+    "option_rationales_en": {
+      "B": "CLAUDE.md is read on every run with or without `prompt`; it is project context, not the instruction that puts the action in automation mode, and the material says so explicitly.",
+      "C": "The `mode` input disappeared: the action infers the mode from `prompt`, so that field is not part of the current workflow and cannot be set.",
+      "D": "The turn cap is passed inside `claude_args` as on the command line and there is no separate `max_turns` input; moving it does not change the action's mode."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Distingue contexto de instrucción: CLAUDE.md aporta contexto, `prompt` aporta la tarea y con ella el modo automático. Si una opción dice que CLAUDE.md sustituye al prompt, es el distractor.",
+      "tip_en": "Separate context from instruction: CLAUDE.md provides context, `prompt` provides the task and with it automation mode. If an option claims CLAUDE.md replaces the prompt, it is the distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "GitHub Actions: Claude Code as a Workflow Step",
+        "quote": "With no`prompt`, the action runs in interactive mode. It waits for the trigger phrase (`@claude`by default) in an issue or PR comment and answers there. CLAUDE.md does not replace a missing`prompt`."
+      },
+      {
+        "source_id": "lesson-3.6",
+        "section": "GitHub Actions: Claude Code as a Workflow Step",
+        "quote": "So to add review criteria without replacing the default behaviour, use`--append-system-prompt`inside`claude_args`, as on the command line. Of the pre-v1 inputs,`custom_instructions`became`--append-system-prompt`and`direct_prompt`became`prompt`."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.6-003",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A payments service requires the Claude review check before merge. The median run takes three minutes, but twice a week the step runs forty-five to fifty-five minutes: Claude keeps reading more files and re-running `git diff` while the merge queue waits behind a required check that never concludes. The step declares no `timeout-minutes` and the invocation no turn limit.",
+    "question": "Which change bounds the run so the queue cannot stall behind it?",
+    "options": {
+      "A": "Raise the step's `timeout-minutes` to sixty, so slow but legitimate reviews are never cancelled while they are still making progress.",
+      "B": "Add `--max-turns 12` to the invocation and a `timeout-minutes` on the step, so an over-long run exits on turn count with a job-level backstop.",
+      "C": "Add a line to the prompt asking Claude to stop after twenty tool calls, and keep the step unbounded.",
+      "D": "Move the review to a nightly schedule, so a long run never sits in front of a merge."
+    },
+    "correct": "B",
+    "why_correct_es": "`--max-turns` existe justo para esto: limita los turnos agénticos y sale, con lo que un run que se alarga termina por número de turnos y no por reloj. Añadir `timeout-minutes` como red de seguridad cubre el caso en que el propio proceso no llegue a contar turnos.",
+    "why_correct_en": "`--max-turns` exists for exactly this: it caps the number of agentic turns and exits, so a run that keeps exploring ends on turn count rather than on the clock. Adding `timeout-minutes` as a backstop covers the case where the process never reaches a turn boundary on its own.",
+    "option_rationales_es": {
+      "A": "Subir el timeout solo alarga la espera: el run sigue sin cota interna y el check requerido continúa bloqueando la cola hasta que el runner lo mata una hora después.",
+      "C": "Una instrucción en el prompt deja el límite en manos del modelo; nada garantiza que la respete cuando sigue encontrando cosas que leer, y el job queda igual de indefinido.",
+      "D": "Mover la revisión a la noche elimina el check bloqueante que el servicio exige antes de fusionar; cambia el propósito del job en lugar de acotar su duración."
+    },
+    "option_rationales_en": {
+      "A": "Raising the timeout only stretches the wait: the run still has no internal bound and the required check keeps blocking the queue until the runner kills it an hour later.",
+      "C": "An instruction in the prompt leaves the limit to the model; nothing guarantees it honours it while it keeps finding things to read, and the job stays just as unbounded.",
+      "D": "Moving the review to the night removes the blocking check the service requires before merging; it changes the job's purpose instead of bounding its duration."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Cuando un run agéntico se alarga, la cota correcta es `--max-turns`, que el CLI aplica; un timeout más largo, una súplica en el prompt o mover el job de horario no acotan nada. El timeout acompaña, no sustituye.",
+      "tip_en": "When an agentic run grows long, the right bound is `--max-turns`, which the CLI enforces; a longer timeout, a plea in the prompt or rescheduling the job bounds nothing. The timeout accompanies the cap, it does not replace it."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "CLI Flags Reference",
+        "quote": "Other flags besides`-p`control a headless run: the output format, the system prompt, and the scope of permissions and tools."
+      },
+      {
+        "source_id": "lesson-3.6",
+        "section": "CLI Flags Reference",
+        "quote": "`--json-schema '<schema>'`Schema-validated output for`-p`; with`--output-format json`it lands in the envelope's`structured_output`field `--max-turns <n>`Cap the number of agentic turns, then exit"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.6-004",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "select_n": 2,
+    "scenario": "A nightly job runs `claude -p` to generate tests for an insurance claims service. Reviewers close most of the output unread: the new tests re-check the price calculator the suite already covers, and they build fixtures by hand instead of using `test/factories/`. The job passes only the diff, no project context and no list of the existing test files.",
+    "question": "Which two changes make the generated tests worth reviewing? (Select 2)",
+    "options": {
+      "A": "Add a CI-relevant section to `.claude/CLAUDE.md` naming the factory pattern, the available fixtures and the coverage target.",
+      "B": "Raise `--max-turns` so the run has room to explore the whole repository before it writes anything.",
+      "C": "Move the job to the Message Batches API, so the generated tests arrive overnight with the rest of the nightly work.",
+      "D": "Pass the existing test files in context, so the run hunts for coverage gaps instead of re-testing covered scenarios.",
+      "E": "Run with `--bare` so the job starts fast and cannot pick up conventions that compete with the prompt."
+    },
+    "correct": [
+      "A",
+      "D"
+    ],
+    "why_correct_es": "Las dos palancas son de contexto: CLAUDE.md marca el estándar de test del equipo, y los archivos existentes le dicen a Claude qué está ya cubierto. Con ambas, la ejecución genera tests con los factories documentados y busca huecos reales en lugar de repetir escenarios que la suite ya prueba.",
+    "why_correct_en": "Both levers are context: CLAUDE.md carries the team's testing standard, and the existing files tell Claude what is already covered. With both, the run writes tests using the documented factories and looks for real gaps instead of repeating scenarios the suite already tests.",
+    "option_rationales_es": {
+      "B": "Más turnos no añaden información: sin estándares ni mapa de cobertura, el run explora más y sigue produciendo el mismo relleno duplicado, solo que más tarde.",
+      "C": "La API por lotes cambia cuándo llega el resultado, no su calidad; el problema es que el run desconoce las convenciones y la cobertura existente.",
+      "E": "`--bare` es lo contrario de lo que hace falta: omite CLAUDE.md y el resto de la configuración del proyecto, justo el contexto que este job necesita."
+    },
+    "option_rationales_en": {
+      "B": "More turns add no information: without standards or a coverage map the run explores further and still produces the same duplicated boilerplate, only later.",
+      "C": "The Batch API changes when the result arrives, not its quality; the problem is that the run does not know the conventions or the existing coverage.",
+      "E": "`--bare` is the opposite of what is needed: it skips CLAUDE.md and the rest of the project configuration, which is exactly the context this job requires."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Mejorar la calidad de un run no interactivo casi siempre es alimentarlo con contexto, no darle más vueltas ni cambiar de API. CLAUDE.md para los estándares, los tests existentes para no duplicar: dos palancas distintas.",
+      "tip_en": "Improving the quality of a non-interactive run almost always means feeding it context, not giving it more turns or a different API. CLAUDE.md for the standards, existing tests to avoid duplication: two distinct levers."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "CLAUDE.md for CI Context",
+        "quote": "Without this context, test generation in CI produces low-value boilerplate. With this context, generated tests follow the team's patterns and add genuine coverage."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 — Task Statement 3.6 (Skills in)",
+        "quote": "Providing existing test ﬁles in context so test generation avoids suggesting duplicate scenarios already covered by the test suite"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.6-005",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A contractor's PR adds a workflow step that calls Claude Code. The YAML carries `anthropic_api_key: ***...` inline, because the contractor could not create repository secrets in the fork. The key is rotated weekly by hand, secret scanning has already opened an alert on the branch, and every colleague who clones the repository now holds a working credential.",
+    "question": "How should the credential reach the workflow?",
+    "options": {
+      "A": "Keep the literal but add `::add-mask::` for the value at the start of the job, so the key never prints in the log.",
+      "B": "Store it in an encrypted repository variable and read it as `${{ vars.ANTHROPIC_API_KEY }}`, which keeps the value out of the YAML.",
+      "C": "Commit the value in a `.env` file next to the workflow and have the step source it, so the workflow file itself stays clean.",
+      "D": "Store it as a repository secret and pass `anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}`, so the file holds a reference and never the credential."
+    },
+    "correct": "D",
+    "why_correct_es": "Un secreto de repositorio es el único canal previsto para esto: el workflow referencia `secrets.ANTHROPIC_API_KEY` y el valor vive cifrado fuera del repositorio. Enmascarar, mover el literal a otro archivo versionado o usar variables no cifradas deja la credencial en el control de versiones y en cada clon.",
+    "why_correct_en": "A repository secret is the only channel meant for this: the workflow references `secrets.ANTHROPIC_API_KEY` and the value lives encrypted outside the repository. Masking it, moving the literal into another tracked file or using unencrypted variables leaves the credential in version control and in every clone.",
+    "option_rationales_es": {
+      "A": "`::add-mask::` oculta el valor en el log, pero el secreto sigue escrito en el archivo versionado y visible en el historial y en cada clon del repositorio.",
+      "B": "Las variables de repositorio no están cifradas ni enmascaradas; el valor queda legible en la configuración del repositorio y expuesto a cualquiera con acceso de escritura.",
+      "C": "Un `.env` versionado es el mismo literal en otro sitio: el secreto entra igualmente en el historial de git y el escaneo de secretos lo vuelve a marcar."
+    },
+    "option_rationales_en": {
+      "A": "`::add-mask::` hides the value in the log, but the secret is still written into the tracked file and visible in the history and in every clone of the repository.",
+      "B": "Repository variables are neither encrypted nor masked; the value stays readable in the repository configuration and exposed to anyone with write access.",
+      "C": "A committed `.env` is the same literal somewhere else: the secret still enters git history and secret scanning flags it again."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Ante una credencial en el YAML, la respuesta siempre es secreto de repositorio referenciado con `${{ secrets.* }}`. Cualquier variante que mantenga el valor en el repositorio (máscara, `.env`, variable) es el distractor.",
+      "tip_en": "Faced with a credential in the YAML, the answer is always a repository secret referenced with `${{ secrets.* }}`. Any variant that keeps the value inside the repository (masking, `.env`, a variable) is the distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "GitHub Actions: Claude Code as a Workflow Step",
+        "quote": "The action needs`id-token: write`for its default GitHub App authentication.`actions: read`lets Claude see CI results on the PR. The credential is a repository secret, never a literal in the file."
+      },
+      {
+        "source_id": "lesson-3.6",
+        "section": "GitHub Actions: Claude Code as a Workflow Step",
+        "quote": "The credential is a repository secret, never a literal in the file. The secret is`anthropic_api_key`for an API key or`claude_code_oauth_token`for a subscription token."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.6-006",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A Terraform lint job must only read the plan and comment on the PR; it writes findings and nothing else. Its workflow declares `permissions: contents: write, pull-requests: write` and passes `--permission-mode bypassPermissions` in `claude_args`. During a bad run the agent amended a commit on the PR branch and force-pushed it, overwriting the author's last two commits.",
+    "question": "Which change limits the agent to what this job actually needs?",
+    "options": {
+      "A": "Keep `contents: write` but add a prompt rule in `claude_args` forbidding any `git push` from the review job.",
+      "B": "Set `permissions: contents: read, pull-requests: write` and drop `bypassPermissions`, so the token can comment but cannot change the branch.",
+      "C": "Remove the `permissions` block, so the job inherits the repository default and the action requests only what it uses.",
+      "D": "Leave the permissions as they are and rely on branch protection to reject any push the agent attempts."
+    },
+    "correct": "B",
+    "why_correct_es": "El bloque `permissions` es lo que acota lo que Claude puede escribir de vuelta, y el modo de permisos decide si el agente actúa sin preguntar. Un job que solo comenta necesita lectura de contenido y escritura en PRs: ni un permiso más, y sin `bypassPermissions`.",
+    "why_correct_en": "The `permissions` block is what bounds what Claude can write back, and the permission mode decides whether the agent acts without asking. A job that only comments needs read access to contents and write access on PRs: nothing more, and no `bypassPermissions`.",
+    "option_rationales_es": {
+      "A": "Una regla en el prompt no es un control: el token sigue teniendo escritura sobre el contenido y el agente puede empujar aunque la instrucción lo prohíba.",
+      "C": "Quitar el bloque no reduce nada; el job pasa a heredar el valor por defecto del repositorio, que puede ser más amplio que el que declaraba, y la acción deja de estar acotada.",
+      "D": "La protección de rama limita algunos pushes, no el permiso; no cubre tags, ramas no protegidas ni otras escrituras que el token permite, y confía la seguridad a una capa que no controla el agente."
+    },
+    "option_rationales_en": {
+      "A": "A rule in the prompt is not a control: the token still has write access to contents and the agent can push even when the instruction forbids it.",
+      "C": "Removing the block reduces nothing; the job inherits the repository default, which may be broader than what it declared, and the action stops being bounded at all.",
+      "D": "Branch protection blocks some pushes, not the permission; it does not cover tags, unprotected branches or other writes the token allows, and it delegates safety to a layer the agent does not control."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Un job de solo lectura no necesita `contents: write` ni `bypassPermissions`. Si la opción correcta nombra el bloque `permissions` y el modo, es la buena; las que confían en prompts o en branch protection esquivan el control real.",
+      "tip_en": "A read-only job needs neither `contents: write` nor `bypassPermissions`. If the correct option names the `permissions` block and the mode, it is the right one; options trusting prompts or branch protection dodge the real control."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "GitHub Actions: Claude Code as a Workflow Step",
+        "quote": "Claude reads the PR itself through the GitHub tools that the action provides. The`permissions`block limits what Claude can write back."
+      },
+      {
+        "source_id": "lesson-3.6",
+        "section": "CLI Flags Reference",
+        "quote": "`--allowedTools \"<rules>\"`Tools that run without a permission prompt, e.g.`\"Bash(git diff *)\" \"Read\"` `--disallowedTools \"<rules>\"`Deny rules; a bare tool name removes the tool from context entirely"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.6-007",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A required `review` check gates merges on a Django service. The step captures stdout and greps it: `grep -qi 'no issues found'` passes the check, anything else fails. After a prompt tweak the model starts answering \"Nothing critical stands out in this diff\". A PR that concatenates a request parameter into a raw SQL string reached main with the check green.",
+    "question": "Which change gives the gate a result it can decide on reliably?",
+    "options": {
+      "A": "Pin the reply to one of three exact verdict strings and match them with `grep -qx`, so the gate reads a fixed vocabulary.",
+      "B": "Count the lines that begin with `CRITICAL:` in the text output and fail the check when the count is above zero.",
+      "C": "Run with `--output-format json --json-schema` and gate on the envelope's `structured_output` field instead of on prose.",
+      "D": "Fail the step when stdout is empty, since a review with no findings prints nothing at all."
+    },
+    "correct": "C",
+    "why_correct_es": "En CI nadie lee la salida: la decide un programa. `--output-format json` devuelve un sobre y `--json-schema` valida el resultado contra un esquema, así que el gate lee campos (`severity`, `file`, `line`) en lugar de interpretar frases que el modelo cambia cuando quiere.",
+    "why_correct_en": "In CI nobody reads the output: a program decides. `--output-format json` returns an envelope and `--json-schema` validates the result against a schema, so the gate reads fields (`severity`, `file`, `line`) instead of interpreting sentences the model rephrases at will.",
+    "option_rationales_es": {
+      "A": "Fijar un vocabulario es el mismo problema con menos margen: el modelo sigue escribiendo texto libre y basta una variante para que el gate se equivoque o bloquee un PR limpio.",
+      "B": "Contar prefijos `CRITICAL:` sigue parseando prosa; un hallazgo redactado en otra línea u otro formato desaparece del recuento y el gate vuelve a aprobar el SQL injection.",
+      "D": "La longitud de stdout no distingue un run sin hallazgos de un run que declinó la petición o falló; usar el vacío como señal convierte un fallo en un aprobado."
+    },
+    "option_rationales_en": {
+      "A": "Fixing a vocabulary is the same problem with less slack: the model still writes free text and one variation is enough for the gate to be wrong or to block a clean PR.",
+      "B": "Counting `CRITICAL:` prefixes still parses prose; a finding worded on another line or in another format drops out of the count and the gate approves the SQL injection again.",
+      "D": "The length of stdout does not distinguish a run with no findings from a run that declined the request or failed; using emptiness as a signal turns a failure into a pass."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el gate hace `grep` sobre la respuesta, la respuesta correcta añade `--output-format json` y `--json-schema` y lee `structured_output`. Fijar frases o contar prefijos es el mismo anti-patrón con otro disfraz.",
+      "tip_en": "If the gate greps the reply, the correct answer adds `--output-format json` and `--json-schema` and reads `structured_output`. Pinning phrases or counting prefixes is the same anti-pattern in another costume."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "Structured Output for CI",
+        "quote": "In CI, no human reads the output. Automated systems process the output to post inline PR comments, update dashboards or trigger downstream workflows. So the output has to be machine-parseable."
+      },
+      {
+        "source_id": "lesson-3.6",
+        "section": "Structured Output for CI",
+        "quote": "The data that matches the schema appears in the envelope's`structured_output`field. Extract the data with`jq '.structured_output'`, not from the top level."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.6-008",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "One pipeline call implements rate limiting in an Express gateway with `claude -p`. A second call, run with `--continue` in the same working directory, reviews the change and reports no issues. The same diff sent to a teammate's fresh review instance returns four findings, including a limiter keyed on a header the gateway lets clients set.",
+    "question": "Why does the second call miss what an independent reviewer finds?",
+    "options": {
+      "A": "The reviewing call inherits the generation session's reasoning context, so it is less likely to question decisions already justified there; the review needs its own call with no shared session.",
+      "B": "`--continue` replays the generation tool results but drops the system prompt, so the reviewer no longer knows the review criteria.",
+      "C": "The review needs `--append-system-prompt` carrying the generation rationale; without it the reviewer lacks the context to judge the design.",
+      "D": "The reviewer should run with `--bare`, so the project's CLAUDE.md conventions stop biasing it toward the original approach."
+    },
+    "correct": "A",
+    "why_correct_es": "Una review en la misma sesión conserva el contexto de razonamiento de la generación: por qué se eligió ese enfoque y qué alternativas se descartaron. Con esas justificaciones delante, el modelo tiende a no cuestionarlas; una llamada independiente juzga solo el código.",
+    "why_correct_en": "A review in the same session keeps the generation's reasoning context: why that approach was chosen and which alternatives were rejected. With those justifications in front of it, the model tends not to question them; an independent call judges only the code.",
+    "option_rationales_es": {
+      "B": "`--continue` no elimina el system prompt ni el historial de razonamiento; el problema es precisamente que conserva demasiado de la sesión que generó el código.",
+      "C": "Añadir la justificación de la generación refuerza el sesgo: el revisor recibiría las mismas razones que debería poner a prueba en lugar de juzgar el código por sí mismo.",
+      "D": "`--bare` omite hooks, MCP y CLAUDE.md para acelerar el arranque; no aísla la sesión ni borra el contexto de razonamiento que ya arrastra la llamada."
+    },
+    "option_rationales_en": {
+      "B": "`--continue` removes neither the system prompt nor the reasoning history; the problem is precisely that it preserves too much of the session that generated the code.",
+      "C": "Adding the generation rationale reinforces the bias: the reviewer would receive the very reasons it should be testing instead of judging the code on its own.",
+      "D": "`--bare` skips hooks, MCP and CLAUDE.md to start faster; it does not isolate the session or erase the reasoning context the call already carries."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Autoevaluarse en la misma sesión hereda el sesgo de las decisiones ya justificadas. La respuesta correcta siempre es una segunda invocación independiente, sin sesión compartida; `--continue`, `--resume` o más contexto de generación son distractores.",
+      "tip_en": "Self-review in the same session inherits the bias of decisions already justified. The correct answer is always a second, independent invocation with no shared session; `--continue`, `--resume` or more generation context are distractors."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "Session Context Isolation",
+        "quote": "The fix is a separate Claude Code call for the review. That call has no access to the reasoning context of the generation session."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 — Task Statement 3.6 (Knowledge of)",
+        "quote": "Session context isolation: why the same Claude session that generated code is less effective at reviewing its own changes compared to an independent review instance"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.6-009",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "select_n": 2,
+    "scenario": "The review job runs on every push to a long-lived PR. The same five comments appear after each push, including a hard-coded country list the developer keeps on purpose. Two of the five were fixed last week and still show up, and reviewers have stopped reading the comments altogether.",
+    "question": "Which two changes remove the repeated comments? (Select 2)",
+    "options": {
+      "A": "Pass the previous run's findings into the new run and ask for only new or still-unaddressed issues.",
+      "B": "Review the newest commit's diff only, so lines reported earlier are out of scope.",
+      "C": "Resume the earlier review with `--resume <session-id>`, so the model remembers which comments it already posted.",
+      "D": "Lower `--max-turns` so each push yields fewer comments and the noise stays manageable.",
+      "E": "Persist each run's findings as a JSON artifact on the PR, so the next run has them available to feed back into context."
+    },
+    "correct": [
+      "A",
+      "E"
+    ],
+    "why_correct_es": "El re-run necesita memoria de lo ya dicho y una instrucción que la use: guardar los hallazgos como artefacto entre ejecuciones y pasarlos al run siguiente pidiendo solo lo nuevo o lo que sigue sin resolver. Así un problema arreglado desaparece y uno ignorado a propósito deja de repetirse.",
+    "why_correct_en": "The re-run needs memory of what was already said and an instruction that uses it: persist the findings as an artifact between runs and pass them into the next run asking only for what is new or still unaddressed. A fixed issue then disappears and a deliberately ignored one stops repeating.",
+    "option_rationales_es": {
+      "B": "Revisar solo el diff del último commit esconde hallazgos que el autor aún no ha atendido y que están fuera de ese diff, así que el problema cambia de forma en lugar de resolverse.",
+      "C": "Reanudar la sesión anterior arrastra resultados de herramientas ya obsoletos sobre código que ha cambiado desde entonces; el examen lo marca como trampa, no como solución.",
+      "D": "Bajar `--max-turns` reduce el número de comentarios recortando la revisión; deja de encontrar cosas en vez de dejar de repetirlas."
+    },
+    "option_rationales_en": {
+      "B": "Reviewing only the latest commit's diff hides findings the author has not addressed yet because they fall outside that diff, so the problem changes shape instead of being solved.",
+      "C": "Resuming the earlier session carries stale tool results over code that has changed since; the exam flags this as a trap, not a fix.",
+      "D": "Lowering `--max-turns` cuts the number of comments by cutting the review short; it stops finding things instead of stopping the repeats."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Comentarios duplicados se arreglan con contexto de la revisión anterior en un run nuevo y completo, nunca reanudando la sesión ni mirando solo el diff nuevo. Dos opciones correctas: persistir y volver a pasar, e instruir para reportar solo lo nuevo o pendiente.",
+      "tip_en": "Duplicate comments are fixed with prior-review context in a fresh full run, never by resuming the session or looking only at the new diff. Two correct options: persist and feed back, and instruct the run to report only what is new or unaddressed."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "Incremental Review Context",
+        "quote": "The fix is to include prior findings in context and tell Claude to report only new or still-unaddressed issues."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 — Task Statement 3.6 (Skills in)",
+        "quote": "Including prior review ﬁndings in context when re-running reviews after new commits, instructing Claude to report only new or still-unaddressed issues to avoid duplicate comments"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.6-010",
+    "domain": 3,
+    "subdomain": "3.6",
+    "task_statement": "3.6 — Integrate Claude Code into CI/CD pipelines",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "To halve review spend, a team routes its required pre-merge review through the Message Batches API and polls the batch before reporting the check. Reviewers now wait between twenty minutes and most of a working day at the merge button, and a hotfix branch sat blocked for nine hours while the batch queue drained.",
+    "question": "Which workloads belong on the Batch API?",
+    "options": {
+      "A": "All of them, provided the workflow polls the batch until it ends before it reports the check result.",
+      "B": "The pre-merge check, but only for PRs that touch no security-sensitive paths.",
+      "C": "None, because the Batch API refuses requests that enable tool use.",
+      "D": "The nightly test generation and the weekly audit; the blocking pre-merge check stays on the real-time API."
+    },
+    "correct": "D",
+    "why_correct_es": "La API por lotes ahorra un 50% pero tarda hasta 24 horas y no garantiza latencia. Por eso sirve para trabajos tolerantes al retraso (auditoría semanal, generación nocturna) y no para un check bloqueante, donde el desarrollador espera con el botón de merge delante.",
+    "why_correct_en": "The Batch API saves 50% but takes up to 24 hours and gives no latency guarantee. That suits latency-tolerant work (weekly audit, nightly generation) and not a blocking check, where the developer waits with the merge button in front of them.",
+    "option_rationales_es": {
+      "A": "Sondear el lote no crea una garantía de latencia: el check sigue dependiendo de una cola de hasta 24 horas, y el merge queda bloqueado el tiempo que tarde en drenarse.",
+      "B": "Excluir rutas sensibles no cambia la naturaleza del trabajo: cualquier check previo al merge es bloqueante y no admite la latencia sin SLA del lote.",
+      "C": "La API por lotes acepta peticiones normales con herramientas; lo que no ofrece es un compromiso de tiempo, que es justo lo que un check bloqueante necesita."
+    },
+    "option_rationales_en": {
+      "A": "Polling the batch creates no latency guarantee: the check still depends on a queue of up to 24 hours, and the merge stays blocked for as long as the queue takes to drain.",
+      "B": "Excluding sensitive paths does not change the nature of the work: any pre-merge check is blocking and cannot absorb the batch's latency without an SLA.",
+      "C": "The Batch API accepts ordinary requests including tool use; what it does not offer is a time commitment, which is exactly what a blocking check needs."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Regla de decisión: si un humano espera el resultado para fusionar, API en tiempo real; si el resultado se revisa por la mañana, lote. Elegir lote por ahorro en un check bloqueante es el error que prueba la pregunta de muestra.",
+      "tip_en": "Decision rule: if a human waits for the result to merge, real-time API; if the result is read next morning, batch. Choosing batch to save money on a blocking check is the error the sample question tests."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.6",
+        "section": "Batch API vs Real-Time for CI Workflows",
+        "quote": "Pre-merge checks are blocking workflows: developers cannot merge until the check completes. The Batch API gives no latency guarantee, so it is unsuitable for pre-merge checks."
+      },
+      {
+        "source_id": "lesson-3.6",
+        "section": "Batch API vs Real-Time for CI Workflows",
+        "quote": "The Message Batches API offers 50% cost savings, but processing takes up to 24 hours with no guaranteed latency SLA."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

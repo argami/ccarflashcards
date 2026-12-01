@@ -1,0 +1,563 @@
+[
+  {
+    "id": "D4-4.4-E01",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A legal-ops team runs a vendor-contract extraction pipeline that pulls start_date and end_date from every executed agreement to build its renewals calendar. Both dates are read correctly, yet in roughly one contract in fifty the end_date comes back earlier than the start_date, and the calendar then schedules a renewal before the term has begun.",
+    "question": "A vendor-contract extraction pipeline must extract both a \"start_date\" and an \"end_date\" and ensure the contract term is logically ordered. Occasionally the model extracts an end_date that precedes the start_date even though both individual dates are correctly read from the text. What self-correction design best supports catching and resolving this class of issue?",
+    "options": {
+      "A": "Tighten the schema with ISO 8601 patterns for both date fields, then re-prompt the model when a pattern check fails",
+      "B": "Drop end_date from the extraction schema, then derive the end date downstream from start_date and the contract term",
+      "C": "Add few-shot examples of correctly ordered contract terms to the prompt, then pass each extraction on as returned",
+      "D": "Validate the date pair in code after extraction, then re-prompt the model with the specific ordering conflict as feedback"
+    },
+    "correct": "D",
+    "why_correct_es": "Un par de fechas invertidas es un error semántico: la estructura es válida y cada valor está en el documento, pero la regla que los relaciona no cabe en el esquema. La corrección es validar el par en código después de extraer y reintentar pasando el conflicto concreto como feedback, para que el modelo vuelva al texto y localice qué fecha leyó mal.",
+    "why_correct_en": "A reversed date pair is a semantic error: the structure is valid and each value is present in the document, but the rule that relates them cannot live in the schema. The fix is to validate the pair in code after extraction and retry with the specific conflict as feedback, so the model returns to the text and finds which date it misread.",
+    "option_rationales_es": {
+      "A": "Un patrón ISO 8601 solo comprueba la forma de cada fecha por separado: dos fechas bien formadas y mal ordenadas lo pasan sin problema. El conflicto está entre campos, no dentro de un campo.",
+      "B": "Quitar end_date y derivarlo aguas abajo presupone un plazo contractual que el acuerdo no siempre declara; se cambia un dato leído por una suposición y se pierde la fecha real del contrato.",
+      "C": "Añadir ejemplos de contratos bien ordenados y devolver la extracción tal cual no comprueba nada: los ejemplos orientan al modelo, pero no examinan el resultado de esta extracción concreta."
+    },
+    "option_rationales_en": {
+      "A": "An ISO 8601 pattern only checks the shape of each date separately: two well-formed dates in the wrong order pass it without complaint. The conflict is between fields, not inside a field.",
+      "B": "Dropping end_date and deriving it downstream presupposes a contract term that the agreement does not always state; a value read from the document is replaced by a guess and the real end date is lost.",
+      "C": "Adding examples of correctly ordered contracts and passing each extraction straight through checks nothing: examples steer the model, but they do not examine the result of this particular extraction."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Cuando dos campos válidos por separado se contradicen, el esquema no puede salvarte: escribe el validador cruzado y devuelve el conflicto exacto en el reintento.",
+      "tip_en": "When two individually valid fields contradict each other, the schema cannot save you: write the cross-field validator and send the exact conflict back on the retry."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "Semantic Validation",
+        "quote": "Semantic validation errors have correct structure but incorrect values: line items that do not sum, dates in the wrong order, values in wrong fields."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 4.4",
+        "quote": "Implementing follow-up requests that include the original document, the failed extraction, and speciﬁc validation errors for model self-correction"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 2
+  },
+  {
+    "id": "D4-4.4-E02",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support operations team reads the printed total off scanned retail receipts so refund agents can match a claim to a purchase. Every so often a smudged digit is read as another plausible number, the record passes schema validation untouched, and a refund is issued against an amount the customer never paid.",
+    "question": "A retail receipt-extraction system reads scanned receipts and populates a \"total\" field. Occasionally the printed total is smudged and misread, producing a plausible but wrong number that still passes schema validation. What extraction design best catches this class of error before it reaches downstream accounting?",
+    "options": {
+      "A": "Prompt the model to correct the printed total to its most likely value when digits look unclear, and pass the record on",
+      "B": "Extract the line-item prices and the printed total, sum the items, and flag records where the sum differs from the total",
+      "C": "Add a numeric format and range rule to the total field, and reject records where the value falls outside the accepted range",
+      "D": "Run the extraction twice on the same receipt image, and flag records where the two passes return different totals"
+    },
+    "correct": "B",
+    "why_correct_es": "Un dígito borroso produce un valor creíble y dentro de rango, así que ninguna regla de formato lo detecta: el error es de contenido, no de estructura. La defensa es interna al esquema: extraer los precios de línea y el total impreso, sumar los artículos y marcar los recibos donde la suma no coincide con el total declarado.",
+    "why_correct_en": "A smudged digit produces a plausible, in-range value, so no format rule catches it: the error is in the content, not the structure. The defence belongs inside the schema: extract the line-item prices alongside the printed total, sum the items, and flag receipts where the sum disagrees with the stated total.",
+    "option_rationales_es": {
+      "A": "Pedir al modelo que corrija el total impreso a su valor más probable es fabricar el dato: convierte una lectura dudosa en una invención con apariencia de arreglo y la registra sin marca alguna.",
+      "C": "Una regla de formato y rango no distingue 48,90 de 40,90: ambos valores son numéricos y plausibles para un recibo, así que el registro pasa el filtro con el importe equivocado.",
+      "D": "Repetir la extracción sobre la misma imagen no es una verificación independiente: el mismo modelo sobre los mismos píxeles tiende a producir la misma lectura, y la discrepancia nunca aparece."
+    },
+    "option_rationales_en": {
+      "A": "Asking the model to correct the printed total to its most likely value fabricates the datum: a doubtful reading becomes an invention that looks like a fix and is booked with no flag at all.",
+      "C": "A format and range rule cannot tell 48.90 from 40.90: both values are numeric and plausible for a receipt, so the record clears the filter carrying the wrong amount.",
+      "D": "Running the extraction twice on the same image is not an independent check: the same model over the same pixels tends to return the same reading, so the discrepancy never surfaces."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Repetir la extracción sobre la misma imagen no es una segunda opinión: el mismo modelo relee el mismo píxel. Contrasta el total con la aritmética que el propio documento contiene.",
+      "tip_en": "Re-extracting from the same image is not a second opinion: the same model reads the same pixel again. Check the total against the arithmetic the document itself contains."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "Self-Correction Flow Design",
+        "quote": "extract both the model's sum of the line items and the document's stated total. When the two totals differ, you have a discrepancy flag without external logic."
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "Schema Syntax Errors",
+        "quote": "A schema cannot say that two numbers must agree. So these errors need validation logic outside the schema, and retry loops focus on them."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 8
+  },
+  {
+    "id": "D4-4.3-E03",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A compliance team must be able to prove, document by document, that its processing pipeline returned a structured extraction. The pipeline registers a single extract_record tool with tool_choice auto, and spot checks keep finding documents whose only output is a chatty text reply with no tool_use block anywhere in the transcript.",
+    "question": "A compliance team needs an audit trail proving that every processed document produced a structured tool call, with no possibility of the model instead returning a plain-text response that silently skips extraction. The current implementation uses tool_choice: {\"type\": \"auto\"} with a single extract_record tool, and spot checks reveal some documents produced only a text response with no tool_use block at all. What change directly fixes this compliance gap?",
+    "options": {
+      "A": "Add a system-prompt rule stating that extract_record must be called for each document and a text-only reply is a compliance failure, which steers the model toward a tool_use block for that tool.",
+      "B": "Mark record_id and content as required in the extract_record input_schema, which makes the model call the tool to supply those values for each document instead of replying in text.",
+      "C": "Set tool_choice to {\"type\": \"tool\", \"name\": \"extract_record\"} in the request, which forces the model to emit a tool_use block for that tool rather than choosing between a tool call and text.",
+      "D": "Raise max_tokens to 4096 on the request, which gives the model room to finish the extract_record call and emit a tool_use block rather than ending early on a short text reply."
+    },
+    "correct": "C",
+    "why_correct_es": "Con tool_choice auto el modelo elige entre llamar a la herramienta o responder en texto, así que la ausencia de bloque tool_use es el comportamiento documentado, no una anomalía. Para cerrar el hueco de cumplimiento se fija tool_choice en {\"type\": \"tool\", \"name\": \"extract_record\"} en esa petición, y como el ajuste es por petición, la siguiente vuelve a auto.",
+    "why_correct_en": "With tool_choice auto the model chooses between calling the tool and answering in text, so a missing tool_use block is documented behaviour, not an anomaly. To close the compliance gap you set tool_choice to {\"type\": \"tool\", \"name\": \"extract_record\"} on that request, and because the setting is per request the next one goes back to auto.",
+    "option_rationales_es": {
+      "A": "Una regla en el system prompt que exige llamar a la herramienta es texto que el modelo puede desobedecer: no convierte la llamada en obligatoria y la auditoría sigue teniendo huecos.",
+      "B": "Marcar record_id y content como required restringe la forma de la llamada, pero no la provoca: el modelo puede seguir respondiendo en texto sin rellenar ningún campo del esquema.",
+      "D": "Subir max_tokens atiende a otro fallo, la respuesta truncada. Aquí no hay bloque tool_use que truncar: el modelo eligió el texto desde el principio."
+    },
+    "option_rationales_en": {
+      "A": "A system-prompt rule demanding the tool call is text the model may disobey: it does not make the call mandatory, and the audit trail keeps its holes.",
+      "B": "Marking record_id and content as required constrains the shape of the call but does not cause one: the model can still answer in text and fill in no schema field at all.",
+      "D": "Raising max_tokens addresses a different failure, a truncated response. Here there is no tool_use block to truncate: the model chose text from the start."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si necesitas que una llamada ocurra siempre, no la pidas en el prompt: fija tool_choice al tool nombrado para esa petición y vuelve a auto después.",
+      "tip_en": "If a call must always happen, do not ask for it in the prompt: pin tool_choice to the named tool for that request, then revert to auto."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "tool_choice",
+        "quote": "The model decides whether to call a tool or return text. It may answer in text instead of calling the extraction tool, for example for the firm's faded receipt."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 4.3",
+        "quote": "The distinction between tool_choice: \"auto\" (model may return text instead of calling a tool), \"any\" (model must call a tool but can choose which), and forced tool selection (model must call a speciﬁc named tool)"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 29
+  },
+  {
+    "id": "D4-4.2-E04",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A platform team's pull-request review prompt has grown into one long message: repository background, the house formatting rules, four worked review examples and the diff under review. Reviewers now and then post a comment about the sample function from an example instead of the diff, and the wording is oddly literal about code nobody in this PR touched.",
+    "question": "A prompt combines lengthy background context, formatting instructions, several worked examples, and the user's actual request into a single message. The model occasionally treats part of a worked example as if it were the live user request, producing an oddly literal response to sample data instead of the real query. What change would most directly resolve this confusion?",
+    "options": {
+      "A": "Put each example inside its own XML tag, grouped under one parent tag in the prompt",
+      "B": "Replace the examples with a summary paragraph placed at the start of the prompt",
+      "C": "Move the examples to the end of the prompt, placing them after the user's request",
+      "D": "Shorten each example to a one-line input and output pair, keeping the same format"
+    },
+    "correct": "A",
+    "why_correct_es": "El prompt no marca dónde acaba el ejemplo y dónde empieza la petición real, así que el modelo trata contenido de muestra como si fuera la consulta viva. Envolver cada ejemplo en su propia etiqueta XML, agrupadas bajo una etiqueta padre, crea esa frontera sin quitar nada del prompt.",
+    "why_correct_en": "The prompt never marks where an example ends and the live request begins, so the model treats sample content as the query in front of it. Wrapping each example in its own XML tag, grouped under one parent tag, creates that boundary without removing anything from the prompt.",
+    "option_rationales_es": {
+      "B": "Sustituir los ejemplos por un párrafo resumen elimina la referencia de formato que el modelo estaba copiando; se resuelve la confusión destruyendo el mecanismo que daba consistencia.",
+      "C": "Mover los ejemplos detrás de la petición cambia el orden, no la frontera: el texto de muestra sigue siendo texto sin etiquetar y ahora compite con la petición desde el otro lado.",
+      "D": "Recortar cada ejemplo a un par de una línea los acorta pero no los delimita, y se pierde el razonamiento que hacía generalizable el ejemplo."
+    },
+    "option_rationales_en": {
+      "B": "Replacing the examples with a summary paragraph deletes the format reference the model was copying: the confusion is fixed by destroying the mechanism that produced consistency.",
+      "C": "Moving examples after the request changes the order, not the boundary: sample text is still unlabelled text, and it now competes with the request from the other side.",
+      "D": "Trimming each example to a one-line pair makes it shorter but does not delimit it, and it drops the reasoning that made the example generalise."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el modelo responde a los datos del ejemplo, el problema es de fronteras: delimita cada ejemplo con su propia etiqueta y la petición queda fuera de toda duda.",
+      "tip_en": "If the model answers the example's data, the problem is boundaries: delimit each example with its own tag and the live request is left unambiguous."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.2",
+        "section": "What You Need to Know",
+        "quote": "Few-shot prompting means that you put a few worked examples in the prompt. Each example is an input and the output that you want, ideally with the reasoning for that output."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 4.2",
+        "quote": "Creating 2-4 targeted few-shot examples for ambiguous scenarios that show reasoning for why one action was chosen over plausible alternatives"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 30
+  },
+  {
+    "id": "D4-4.6-E05",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A review pipeline runs a generator instance that writes the patch and a separate reviewer instance that labels every finding high or low confidence so the routing layer knows what to send to a person. To save a call, an architect proposes having the generator label its own findings in the session that produced the patch and routing straight from those labels.",
+    "question": "An architect implements verification passes where the reviewer instance labels each finding 'high confidence' or 'low confidence.' A colleague suggests skipping the independent reviewer and instead having the generator self-report confidence on its own perceived flaws. What is the flaw in the colleague's proposal?",
+    "options": {
+      "A": "Labels are calibrated one file at a time, so a generator rating findings across a whole multi-file change would produce scores that cannot be compared",
+      "B": "The generator cannot return structured labels in the same response as its code, so each finding would need a second formatting pass before it could be used",
+      "C": "The generator needs write access to the codebase to label its findings, so the labelling step would let it edit files and break the read-only review pass",
+      "D": "The generator labels findings in the same session that wrote the code, so its confidence rests on the same assumptions and shares the blind spots of that session"
+    },
+    "correct": "D",
+    "why_correct_es": "El generador conserva en su contexto la cadena de razonamiento que lo llevó a cada decisión, así que no va a cuestionar lo que acaba de elegir: etiqueta sus propios hallazgos con los mismos supuestos y los mismos puntos ciegos. La segunda instancia vale justo porque no arrastra ese contexto.",
+    "why_correct_en": "The generator still holds the reasoning chain behind each of its decisions, so it will not challenge what it just chose: its own findings get labelled on the same assumptions and with the same blind spots. The second instance is worth its cost precisely because it does not carry that context.",
+    "option_rationales_es": {
+      "A": "La calibración por fichero es una restricción inventada: las etiquetas se calibran contra conjuntos etiquetados, y el problema real es quién emite la etiqueta, no sobre cuántos ficheros.",
+      "B": "Un modelo puede devolver etiquetas estructuradas junto al código en la misma respuesta; el obstáculo no es de formato sino de sesgo, y añadir una pasada de formateo no lo toca.",
+      "C": "Etiquetar es emitir una salida estructurada, no editar archivos: el paso de etiquetado no necesita permisos de escritura y no rompe nada del revisor de solo lectura."
+    },
+    "option_rationales_en": {
+      "A": "Per-file calibration is an invented constraint: labels are calibrated against labelled sets, and the real issue is who emits the label, not over how many files.",
+      "B": "A model can return structured labels alongside the code in one response; the obstacle is bias, not format, and a second formatting pass does nothing about it.",
+      "C": "Labelling is emitting a structured output, not editing files: the labelling step needs no write access and breaks nothing in the read-only reviewer."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Una etiqueta de confianza solo vale si la emite alguien que no escribió el código: misma sesión, mismos supuestos, mismos puntos ciegos.",
+      "tip_en": "A confidence label is only worth something from someone who did not write the code: same session, same assumptions, same blind spots."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "The Self-Review Limitation",
+        "quote": "In self-review, the model retains its original reasoning chain. It already \"knows\" why it chose each approach, classified each finding at a particular severity, or selected certain values."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 4.6",
+        "quote": "Self-review limitations: a model retains reasoning context from generation, making it less likely to question its own decisions in the same session"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 34
+  },
+  {
+    "id": "D4-4.3-E06",
+    "domain": 4,
+    "subdomain": "4.3",
+    "task_statement": "4.3 — Enforce structured output using tool use and JSON schemas",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An intake service registers extract_metadata, translate_text and summarize_document on a single request and needs the metadata call to complete before any enrichment step runs. Twice this week the model opened with summarize_document, so enrichment worked from an empty record.",
+    "question": "A pipeline first needs Claude to run extract_metadata on an uploaded document before any enrichment or summarization steps proceed. Other tools such as translate_text and summarize_document are also registered on the same request, and the team is worried Claude might call one of those first. Which tool_choice setting guarantees extract_metadata runs on this turn?",
+    "options": {
+      "A": "tool_choice: {\"type\": \"auto\"}",
+      "B": "tool_choice: {\"type\": \"tool\", \"name\": \"extract_metadata\"}",
+      "C": "tool_choice: {\"type\": \"none\"}",
+      "D": "tool_choice: {\"type\": \"any\"}"
+    },
+    "correct": "B",
+    "why_correct_es": "Solo la selección forzada de una herramienta nombrada garantiza que esa herramienta concreta corra en este turno. auto puede no llamar a ninguna, none las bloquea todas y any obliga a llamar a una pero deja elegir cuál, que es exactamente el fallo observado. El ajuste es por petición: tras la llamada forzada, la siguiente vuelve a auto.",
+    "why_correct_en": "Only forced selection of a named tool guarantees that this exact tool runs on this turn. auto may call none at all, none blocks every tool call, and any forces a call but leaves the choice open, which is precisely the observed failure. The setting is per request: after the forced call the next request returns to auto.",
+    "option_rationales_es": {
+      "A": "auto deja la decisión al modelo y admite responder en texto sin llamar a nada; es el ajuste que produjo las dos aperturas con summarize_document.",
+      "C": "none impide cualquier llamada a herramienta, así que extract_metadata no se ejecutaría nunca y el paso obligatorio desaparece en lugar de garantizarse.",
+      "D": "any garantiza que habrá una herramienta, no cuál: el modelo puede volver a elegir summarize_document y el orden que el pipeline necesita se rompe igual."
+    },
+    "option_rationales_en": {
+      "A": "auto leaves the decision to the model and allows a text answer with no call at all; it is the setting that produced the two summarize_document openings.",
+      "C": "none blocks every tool call, so extract_metadata never runs and the mandatory first step disappears instead of being guaranteed.",
+      "D": "any guarantees that some tool is called, not which one: the model can pick summarize_document again and the order the pipeline needs breaks just the same."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "'any' garantiza una herramienta, no la tuya. Para un primer paso obligatorio, nombra el tool en tool_choice en esa petición y suelta el ajuste después.",
+      "tip_en": "'any' guarantees a tool, not yours. For a mandatory first step, name the tool in tool_choice for that request and let the setting go afterwards."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.3",
+        "section": "tool_choice",
+        "quote": "The model must call the specific named tool. Use this mode to force a mandatory first step, such as extracting metadata before the enrichment steps, the later steps that add data to the record."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 4.3",
+        "quote": "Forcing a speciﬁc tool with tool_choice: {\"type\": \"tool\", \"name\": \"extract_metadata\"} to ensure a particular extraction runs before enrichment steps"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 35
+  },
+  {
+    "id": "D4-4.4-E07",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A utility-bill extraction pipeline has four unresolved records in its review queue, each failing for a different reason. The team can afford one retry campaign this sprint and wants to spend it on the records the model can actually put right by looking at the bill again.",
+    "question": "A utility-bill extraction pipeline has logged the following four distinct failed extractions: 1. The meter_reading value was extracted correctly but placed under billing_address instead of the usage_details object. 2. The account_holder_phone field is blank because no phone number appears anywhere on the scanned bill provided so far. 3. The prior_year_comparison figure is missing because it only appears in an annual letter never supplied to the pipeline. 4. The service_address field holds the mailing address because that is the only address printed on this particular bill. Which of these is the one most likely to be fixed by an error-feedback retry, as opposed to requiring a different source document or human escalation?",
+    "options": {
+      "A": "meter_reading holds the right value but sits under billing_address, and the schema defines it under usage_details",
+      "B": "account_holder_phone is blank, and no phone number is printed on the scanned bill that the pipeline has received so far",
+      "C": "service_address holds the mailing address, and the mailing address is the only one printed on this particular bill",
+      "D": "prior_year_comparison is missing, and that figure appears only in an annual letter the pipeline has not been given"
+    },
+    "correct": "A",
+    "why_correct_es": "Un valor correcto colocado en el campo equivocado es un error estructural: el dato está en la página y la realimentación con el error concreto le dice al modelo dónde va. Los otros tres casos comparten que la información no está en el documento entregado, así que ningún reintento la puede producir.",
+    "why_correct_en": "A correct value sitting in the wrong field is a structural error: the datum is on the page and feedback naming the specific error tells the model where it belongs. The other three cases share one property, the information is not in the supplied document, so no retry can produce it.",
+    "option_rationales_es": {
+      "B": "El teléfono no aparece impreso en el recibo que el pipeline tiene: es información ausente del origen, y un reintento devolverá el campo vacío las mismas veces.",
+      "C": "El recibo solo trae la dirección postal, así que la dirección de servicio no existe en la fuente; reintentar no la crea, hace falta otro documento o una persona.",
+      "D": "La comparativa anual vive en una carta que el pipeline nunca recibió, es un dato de un documento externo: el reintento trabaja sobre un texto que no lo contiene."
+    },
+    "option_rationales_en": {
+      "B": "The phone number is not printed on the bill the pipeline holds: the information is absent from the source, and a retry returns an empty field just as often.",
+      "C": "The bill carries only the mailing address, so the service address does not exist in the source; retrying does not create it, another document or a person is needed.",
+      "D": "The prior-year comparison lives in a letter the pipeline never received, a datum from an external document: the retry works over text that does not contain it."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Antes de reintentar, pregunta si el dato está en el documento que el modelo tiene delante: si no está, ningún reintento lo inventa y toca escalar o devolver null.",
+      "tip_en": "Before retrying, ask whether the datum is in the document the model actually holds: if it is not, no retry invents it and the case goes to review or returns null."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "The Retry Effectiveness Boundary",
+        "quote": "A retry only lets the model look again at what the pipeline gave it. Retries are effective for four kinds of error."
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "The Retry Effectiveness Boundary",
+        "quote": "If a value is absent from the source, no number of retries will produce a correct value. Flag the extraction for human review, or return null if the schema allows null."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 37
+  },
+  {
+    "id": "D4-4.5-E08",
+    "domain": 4,
+    "subdomain": "4.5",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "An operations lead wants to advertise a 90-minute turnaround for a nightly summarisation job, because the last two weeks of Message Batches happened to finish in under an hour. Sales wants the number written into the customer contract, and the job feeds a digest that lands at 7am.",
+    "question": "An operations lead argues that because most Message Batches finish processing in under an hour, the team can safely promise customers a fixed 90-minute turnaround for a nightly summarization job. A colleague pushes back on this plan. What is the strongest technical objection to the promise?",
+    "options": {
+      "A": "Batch requests count toward the workspace's per-minute rate limits, so the job is throttled whenever those limits are reached and can run well past 90 minutes",
+      "B": "Each batch is capped at 100,000 requests, so a nightly job must be split into several batches that run one after another and add up to well past 90 minutes",
+      "C": "Message Batches do not support prompt caching, so repeated prompt content is reprocessed on each request and the nightly job runs well past 90 minutes",
+      "D": "The Batches API offers no latency guarantee beyond a 24-hour processing window, so a given night's batch can take well past 90 minutes when demand is high"
+    },
+    "correct": "D",
+    "why_correct_es": "El servicio de Batches no ofrece ninguna garantía de latencia más allá de una ventana de proceso de 24 horas, así que dos semanas rápidas son una observación, no un compromiso. Diseñar contra la mediana observada es prometer algo que una noche de demanda alta rompe, y la promesa debe asumir el peor caso.",
+    "why_correct_en": "The Batches API offers no latency guarantee beyond a 24-hour processing window, so two fast weeks are an observation, not a commitment. Designing against the observed median promises something one night of high demand breaks, and the promise has to assume the worst case.",
+    "option_rationales_es": {
+      "A": "Los límites de tasa por minuto no son la restricción que gobierna un batch: el trabajo se encola y la ventana real de proceso es de hasta 24 horas, que es lo que hace insegura la promesa.",
+      "B": "El tope de 100.000 peticiones por batch es un dato inventado en la opción; con el volumen del job nocturno cabe en un solo envío y trocearlo no explica el retraso.",
+      "C": "La afirmación sobre prompt caching es falsa y, aunque fuera cierta, no es la razón por la que un batch puede tardar más de 90 minutos: lo que manda es la ventana de proceso."
+    },
+    "option_rationales_en": {
+      "A": "Per-minute rate limits are not the constraint that governs a batch: the work is queued, and the real processing window runs to 24 hours, which is what makes the promise unsafe.",
+      "B": "The 100,000-requests-per-batch cap is a detail invented by the option; the nightly volume fits in a single submission, and splitting it does not explain the delay.",
+      "C": "The claim about prompt caching is false, and even if it were true it is not why a batch can run past 90 minutes: the processing window is what decides."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Diseña el SLA con la ventana máxima de 24 horas, no con la mediana observada: un batch que se pasa vuelve como expired y hay que reenviarlo.",
+      "tip_en": "Design the SLA against the 24-hour maximum, not the observed median: a batch that overruns comes back as expired and has to be resubmitted."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "Message Batches API: The Facts",
+        "quote": "an SLA (service level agreement) is a promise to deliver within a stated time. You cannot rely on results arriving within any specific timeframe"
+      },
+      {
+        "source_id": "lesson-4.5",
+        "section": "SLA Calculation",
+        "quote": "Plan batch schedules for the full 24 hours. The 24 hours is a maximum window, not a delivery guarantee."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 43
+  },
+  {
+    "id": "D4-4.5-E09",
+    "domain": 4,
+    "subdomain": "4.5",
+    "task_statement": "4.5 — Design efficient batch processing strategies",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A compliance group reviews 15,000 vendor contracts once a week and publishes its findings report two business days later. Cost per document is tracked because the whole vendor catalogue is re-reviewed every cycle, and nobody sits waiting on any individual contract.",
+    "question": "A compliance group reviews 15,000 vendor contracts once a week and publishes a findings report two business days later. Cost per document matters because the review runs across the entire vendor catalog every cycle. How should this recurring job be built?",
+    "options": {
+      "A": "Submit the contracts as one Message Batch at the start of each run, then pull the results when it ends and compile the findings report from them",
+      "B": "Run the contracts through the synchronous Messages API with a pool of parallel workers, then collect the responses as they return and compile the findings report",
+      "C": "Submit the contracts as Message Batches of 1,000 requests each, sending the next batch once the previous one ends, then compile the findings report from them",
+      "D": "Run the contracts through the synchronous Messages API one call each with prompt caching on the review rubric, then compile the findings report from the responses"
+    },
+    "correct": "A",
+    "why_correct_es": "Es el caso de manual: nadie espera el resultado y el volumen manda, así que la latencia se tolera y el coste se paga por documento. Un único Message Batch al inicio de cada ejecución, con los resultados recogidos cuando termina, aprovecha el ahorro del 50 % y deja margen de sobra sobre los dos días.",
+    "why_correct_en": "This is the textbook case: nobody waits on the result and volume dominates, so latency is tolerated and cost is paid per document. One Message Batch submitted at the start of each run, with results pulled when it ends, captures the 50% saving and leaves ample room inside two business days.",
+    "option_rationales_es": {
+      "B": "Una flota de workers síncronos paga el precio completo por un trabajo que nadie espera: se resuelve la velocidad que no hacía falta y se pierde el ahorro en cada uno de los 15.000 documentos.",
+      "C": "Encadenar tandas de 1.000 envíos reinicia la ventana de proceso en cada tanda, suma riesgo de expiración y sigue pagando reintentos que un único envío con prompts afinados no necesitaría.",
+      "D": "El prompt caching abarata la parte repetida de la entrada, pero las llamadas siguen siendo síncronas y cuestan el doble por documento que el mismo trabajo en batch."
+    },
+    "option_rationales_en": {
+      "B": "A pool of synchronous workers pays full price for a job nobody waits on: it buys speed that was never needed and loses the saving on every one of the 15,000 documents.",
+      "C": "Chaining 1,000-request submissions restarts the processing window on each round, adds expiry risk and still pays for the retries a single well-tuned submission would avoid.",
+      "D": "Prompt caching makes the repeated part of the input cheaper, but the calls stay synchronous and cost twice per document what the same work costs in a batch."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Si nadie espera el resultado y el volumen manda, un solo batch por ejecución: trocear en tandas encadenadas paga de más y encadena ventanas de 24 horas.",
+      "tip_en": "If nobody waits on the result and volume dominates, use one batch per run: chaining submissions pays more and stacks 24-hour windows on top of each other."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.5",
+        "section": "The Matching Rule",
+        "quote": "Use the synchronous API for blocking workflows and the batch API for latency-tolerant ones. A batch has no latency guarantee and can take 24 hours."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 4.5",
+        "quote": "Batch processing is appropriate for non-blocking, latency-tolerant workloads (overnight reports, weekly audits, nightly test generation)"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 56
+  },
+  {
+    "id": "D4-4.6-E10",
+    "domain": 4,
+    "subdomain": "4.6",
+    "task_statement": "4.6 — Design multi-instance and multi-pass review architectures",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A CI review pipeline runs a generator that writes the patch and an independent reviewer that reads the diff. To cut tokens, the architect now sends the reviewer the generator's own written summary of the change instead of the diff, and reviewer findings have gone quiet on exactly the regressions they used to catch.",
+    "question": "To save tokens, an architect has the generator instance write a summary of its own changes and passes that summary, not the raw diff, to the independent reviewer instance. Why does this undermine the value of using a second instance?",
+    "options": {
+      "A": "The generator needs an extra pass to write the summary, so the tokens saved are offset and the second instance costs more than it returns overall",
+      "B": "The summary carries the generator's own reasoning about its choices, so the reviewer ends up checking that account instead of reading the changed lines",
+      "C": "Independent review needs a different model from the author, so a summary given to a second instance of the same model adds no separate perspective",
+      "D": "The summary leaves out the generator's step-by-step reasoning, which the reviewer needs to judge each change, so its findings lose accuracy on the harder cases"
+    },
+    "correct": "B",
+    "why_correct_es": "El resumen lo escribió el autor y lleva su razonamiento sobre por qué cada cambio está bien, así que el revisor acaba auditando el relato en lugar de las líneas modificadas. La segunda instancia aporta algo solo mientras juzga el artefacto por lo que ve, sin la justificación de quien lo produjo.",
+    "why_correct_en": "The summary was written by the author and carries its reasoning about why each change is fine, so the reviewer ends up auditing the account instead of the changed lines. The second instance only adds value while it judges the artefact on what it sees, without the justification of whoever produced it.",
+    "option_rationales_es": {
+      "A": "El coste de la pasada extra no es el problema: el ahorro de tokens se paga con revisiones que dejan de encontrar regresiones, y ese intercambio es el que hunde el diseño.",
+      "C": "La independencia no viene de cambiar de modelo sino de no arrastrar el contexto del generador; dos instancias del mismo modelo con el diff delante siguen siendo una revisión independiente.",
+      "D": "El resumen no omite el razonamiento del generador, lo incluye: precisamente por eso sesga al revisor. Lo que el revisor necesita son las líneas cambiadas, no la explicación de quien las escribió."
+    },
+    "option_rationales_en": {
+      "A": "The cost of the extra pass is not the problem: the token saving is paid for with reviews that stop finding regressions, and that trade is what sinks the design.",
+      "C": "Independence comes from not carrying the generator's context, not from swapping models; two instances of the same model looking at the diff are still an independent review.",
+      "D": "The summary does not omit the generator's reasoning, it contains it: that is exactly why it biases the reviewer. What the reviewer needs is the changed lines, not the author's explanation of them."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "El revisor independiente tiene que leer el artefacto, no el relato del autor: un resumen autoral reintroduce el sesgo que la segunda instancia venía a eliminar.",
+      "tip_en": "An independent reviewer must read the artefact, not the author's account: a self-written summary reintroduces the bias the second instance existed to remove."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.6",
+        "section": "The Self-Review Limitation",
+        "quote": "An independent instance judges the output on what it sees alone, without the bias of \"I chose this because...\". This lack of bias makes the independent instance much better at finding subtle issues."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 4.6",
+        "quote": "Using a second independent Claude instance to review generated code without the generator's reasoning context"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 57
+  },
+  {
+    "id": "D4-4.1-E11",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "The performance-suggestions category of a code-review tool is wrong about seven findings in ten. Developers have stopped opening the tool's reviews altogether, including the correctness findings that are almost always right, and rewriting that category's prompt will take several weeks.",
+    "question": "The \"performance suggestions\" category in a code-review tool has a 70% false positive rate, and developers have stopped reading any findings from the tool at all, including from well-performing categories. The team needs to restore trust quickly while a better prompt for that category is developed over the following weeks. What is the recommended immediate action?",
+    "options": {
+      "A": "Fold the performance-suggestions checks into the correctness category's prompt and post them in a single review pass under one heading, then rework the performance prompt over the following weeks.",
+      "B": "Relabel the performance-suggestions findings as low-severity informational notes and keep posting them to developers in the usual review pass, then rework the performance prompt over the following weeks.",
+      "C": "Publish each category's measured precision in the review summary and keep the categories posting their findings to developers as before, then rework the performance prompt over the following weeks.",
+      "D": "Switch off the performance-suggestions category for now and leave the other categories posting their findings to developers in the usual review pass, then rework the performance prompt over the following weeks."
+    },
+    "correct": "D",
+    "why_correct_es": "Los falsos positivos de una categoría contaminan la confianza en todas, porque la confianza se concede al conjunto y no hallazgo a hallazgo. La acción inmediata es apagar la categoría mientras se reescribe su prompt y dejar que las demás sigan publicando, y reactivarla cuando la precisión se recupere.",
+    "why_correct_en": "False positives in one category contaminate trust in all of them, because trust is granted to the whole output and not finding by finding. The immediate action is to switch the category off while its prompt is reworked, let the other categories keep posting, and re-enable it once precision recovers.",
+    "option_rationales_es": {
+      "A": "Doblar las comprobaciones de rendimiento dentro de la categoría de corrección esconde los hallazgos malos bajo un epígrafe en el que los desarrolladores sí confían y contamina la categoría que funcionaba.",
+      "B": "Rebajar la etiqueta a informativo no cambia el contenido: los mismos falsos positivos siguen llegando y la confianza se sigue erosionando con cada uno de ellos.",
+      "C": "Publicar la precisión medida es transparencia, no una solución: los hallazgos erróneos siguen llegando y los desarrolladores ya no están leyendo nada de la herramienta."
+    },
+    "option_rationales_en": {
+      "A": "Folding the performance checks into the correctness category hides the bad findings under a heading developers still trust and contaminates the category that was working.",
+      "B": "Relabelling the findings as informational changes nothing about their content: the same false positives keep arriving and trust keeps eroding with each one.",
+      "C": "Publishing measured precision is transparency, not a fix: the wrong findings keep arriving and developers are already reading nothing the tool sends."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Una categoría con muchos falsos positivos contamina todas las demás: apágala mientras la arreglas en lugar de maquillar sus etiquetas o mezclarla con otra.",
+      "tip_en": "A category with many false positives contaminates every other one: switch it off while you fix it instead of relabelling it or folding it into another."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "The False Positive Trust Problem",
+        "quote": "The fix is to temporarily disable the categories with high false positive rates while you rework their prompts."
+      },
+      {
+        "source_id": "lesson-4.1",
+        "section": "The False Positive Trust Problem",
+        "quote": "High false positive rates in one category destroy developer trust in every category, including accurate ones. Trust applies to the whole output."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 59
+  }
+]

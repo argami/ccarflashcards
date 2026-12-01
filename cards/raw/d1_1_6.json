@@ -1,0 +1,348 @@
+[
+  {
+    "id": "D1-1.6-001",
+    "domain": 1,
+    "subdomain": "1.6",
+    "task_statement": "1.6 — Design task decomposition strategies for complex workflows",
+    "type": "scenario_mcq",
+    "scenario": "A fintech ops team processes ~400 supplier invoices a month. The job has four fixed stages the team already documented: OCR sanity check, extraction of 12 mandated ledger fields, arithmetic consistency check, and ledger upsert. Every invoice follows the same path, and auditors require that a given invoice always produces the same stage sequence. A new architect proposes replacing the chain with a dynamic planner that decides the next stage from what each stage reveals, arguing it will cope better with unusual invoices.",
+    "question": "Which decomposition should the team adopt?",
+    "options": {
+      "A": "One consolidated extraction call that performs all four stages in a single prompt, so no context is lost between stages.",
+      "B": "A dynamic planner that inspects each invoice first and then generates the remaining subtasks from the findings.",
+      "C": "Keep the fixed prompt chain, because the stages and their order are known and identical for every invoice.",
+      "D": "Four independent agents extracting every field in parallel, reconciling disagreements by majority vote."
+    },
+    "correct": "C",
+    "why_correct_es": "Cuando los pasos están definidos de antemano y la entrada es estructurada, la cadena fija (prompt chaining) da resultados consistentes, es fácil de depurar y de auditar porque sabes qué paso produjo qué salida. La adaptabilidad dinámica no aporta nada aquí y rompe la reproducibilidad que exige el auditor.",
+    "why_correct_en": "When the steps are defined up front and the input is structured, the fixed chain (prompt chaining) produces consistent results and is easy to debug and to audit because you know which step produced which output. Dynamic adaptability buys you nothing here and breaks the reproducibility the auditor requires.",
+    "option_rationales_es": {
+      "A": "Un único prompt con las cuatro etapas elimina la trazabilidad por etapa y concentra todo el trabajo en una sola pasada, justo lo que la cadena fija evita al registrar la salida de cada paso.",
+      "B": "El planificador dinámico hace que la secuencia dependa de lo que se descubra en cada factura: introduce variabilidad en el orden de etapas, que es precisamente lo que el requisito de auditoría prohíbe.",
+      "D": "Cuatro agentes que extraen todos los campos y votan multiplica el coste por cuatro y no elimina el problema de fondo: sigue sin haber un paso de validación aritmética con responsabilidad única ni trazas por etapa."
+    },
+    "option_rationales_en": {
+      "A": "A single prompt covering all four stages eliminates per-stage traceability and concentrates all the work in one pass, which is exactly what the fixed chain avoids by recording the output of each step.",
+      "B": "The dynamic planner makes the sequence depend on what is discovered in each invoice: it introduces variability in the stage order, which is precisely what the audit requirement forbids.",
+      "D": "Four agents extracting every field and voting multiplies cost by four and does not remove the underlying problem: there is still no arithmetical validation step with single ownership and no per-stage traces."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el enunciado dice 'los pasos ya están documentados' o 'la misma entrada sigue el mismo camino', la respuesta es cadena fija. Lo dinámico suena más avanzado y por eso es el señuelo.",
+      "tip_en": "If the prompt says 'the steps are already documented' or 'the same input follows the same path', the answer is a fixed chain. Dynamic sounds more advanced, and that is exactly why it is the decoy."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.6",
+        "section": "Fixed Sequential Pipelines (Prompt Chaining)",
+        "quote": "A fixed sequential pipeline, also called prompt chaining, runs predetermined steps in order. Dynamic adaptive decomposition generates subtasks from what each step discovers."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.6",
+        "quote": "Selecting task decomposition patterns appropriate to the workﬂow: prompt chaining for\npredictable multi-aspect reviews, dynamic decomposition for open-ended investigation tasks"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.6-002",
+    "domain": 1,
+    "subdomain": "1.6",
+    "task_statement": "1.6 — Design task decomposition strategies for complex workflows",
+    "type": "scenario_mcq",
+    "scenario": "An engineer is told to 'add comprehensive tests' to a 12-year-old checkout service: roughly 40 modules, no dependency map, and almost no existing coverage. The engineering manager wants a signed-off plan of six numbered steps, in a fixed order, before any work begins, so the sprint can be estimated precisely. Nobody on the team can say which modules depend on which.",
+    "question": "What decomposition approach should the engineer propose?",
+    "options": {
+      "A": "Start by mapping the code's structure, identify the high-impact areas from that map, then keep reprioritising the test plan as dependencies surface.",
+      "B": "Fix the six steps up front (map, list modules, test in alphabetical order, run coverage, fix failures, report) and execute them unchanged.",
+      "C": "Write tests for all 40 modules in a single pass so the agent sees the whole service at once and can order the work itself.",
+      "D": "Keep the six fixed steps but add a long system-prompt section instructing the agent to handle any dependency it encounters."
+    },
+    "correct": "A",
+    "why_correct_es": "Con un alcance desconocido nadie puede escribir los pasos por adelantado: el patrón correcto es mapear la estructura, identificar las áreas de mayor impacto y dejar que el plan se repriorice a medida que aparecen dependencias. Eso es exactamente la descomposición dinámica adaptativa.",
+    "why_correct_en": "With unknown scope nobody can write the steps in advance: the correct pattern is to map the structure, identify the highest-impact areas and let the plan be reprioritised as dependencies surface. That is exactly dynamic adaptive decomposition.",
+    "option_rationales_es": {
+      "B": "Congelar seis pasos antes de conocer el grafo de dependencias garantiza que el orden sea arbitrario: cuando aparezca que el módulo de descuentos no tiene tests, el plan fijo no puede insertar ese trabajo delante.",
+      "C": "Una sola pasada sobre 40 módulos produce dilución de atención: los primeros módulos reciben análisis detallado y los últimos reciben cobertura superficial, además de que el agente no puede ordenar lo que aún no ha descubierto.",
+      "D": "Un prompt más largo no cambia que la secuencia esté prefijada: la instrucción de 'manejar dependencias' no puede reordenar ni añadir pasos, solo cambia cómo se redacta el informe."
+    },
+    "option_rationales_en": {
+      "B": "Freezing six steps before you know the dependency graph guarantees an arbitrary order: once it turns out the discount module has no tests, the fixed plan cannot insert that work ahead of the rest.",
+      "C": "A single pass over 40 modules produces attention dilution: the first modules get detailed analysis and the last ones get shallow coverage, and on top of that the agent cannot order work it has not discovered yet.",
+      "D": "A longer prompt does not change the fact that the sequence is prefixed: the instruction to 'handle dependencies' cannot reorder or add steps, it only changes how the report is worded."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "La presión por 'estimar el sprint' empuja a congelar pasos. Si el enunciado insiste en que el alcance es desconocido, ningún plan fijo es defendible: el orden se descubre investigando.",
+      "tip_en": "Pressure to 'estimate the sprint' pushes you to freeze steps. If the prompt insists that the scope is unknown, no fixed plan is defensible: the order is discovered by investigating."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.6",
+        "section": "Dynamic Adaptive Decomposition",
+        "quote": "The checkout tests need this pattern. Nobody knows at the start which parts of the legacy code depend on which, so nobody can write the steps in advance."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.6-003",
+    "domain": 1,
+    "subdomain": "1.6",
+    "task_statement": "1.6 — Design task decomposition strategies for complex workflows",
+    "type": "scenario_mcq",
+    "scenario": "A review agent was failing on 18-file pull requests: solid findings for the first files, near-silence for the last ones. The team split the PR into three batches of six files reviewed in parallel, and each batch prompt now asks the agent to 'also check data flow and API consistency'. Per-file depth is now uniform. In the next release, a helper renamed in batch 1 broke 14 call sites in batch 3, and nothing in the review flagged it.",
+    "question": "Which structural element is still missing from the pipeline?",
+    "options": {
+      "A": "Smaller batches of four files, so each batch agent has more attention left for cross-file checks.",
+      "B": "A final step that concatenates the three batch reports into a single review document.",
+      "C": "A stronger instruction at the start of each batch prompt to treat the pull request as a whole.",
+      "D": "A separate cross-file integration pass over the batch outputs that looks for cross-cutting issues."
+    },
+    "correct": "D",
+    "why_correct_es": "El batching reduce la dilución dentro de cada lote, pero ningún agente de lote ve los otros lotes, así que las cuestiones transversales (renombrados, flujos de datos, convenciones) quedan invisibles. Hace falta una pasada de integración dedicada sobre las salidas de todos los lotes.",
+    "why_correct_en": "Batching reduces dilution within each batch, but no batch agent sees the other batches, so cross-cutting issues (renames, data flow, conventions) stay invisible. A dedicated integration pass over the outputs of all batches is required.",
+    "option_rationales_es": {
+      "A": "Lotes más pequeños mejoran la profundidad por fichero, pero siguen sin dar a ningún agente visibilidad de los otros lotes: el call site roto en el lote 3 sigue fuera de su contexto.",
+      "B": "Concatenar informes es agregación mecánica, no análisis: no detecta que un símbolo renombrado en un lote dejó de existir para los consumidores de otro lote.",
+      "C": "La instrucción de 'tratar el PR como un todo' no puede funcionar porque el agente del lote 1 nunca recibió los ficheros del lote 3; el límite es de contexto, no de redacción."
+    },
+    "option_rationales_en": {
+      "A": "Smaller batches improve per-file depth, but they still give no agent visibility into the other batches: the broken call site in batch 3 remains outside its context.",
+      "B": "Concatenating reports is mechanical aggregation, not analysis: it does not detect that a symbol renamed in one batch no longer exists for consumers in another batch.",
+      "C": "The instruction to 'treat the PR as a whole' cannot work because the batch 1 agent never received the batch 3 files; the limit is context, not wording."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Divide y vencerás a medias: si la solución solo trocea y ningún paso ve todos los trozos juntos, falta la pasada de integración. Batching sin integración es el señuelo clásico.",
+      "tip_en": "Divide and conquer done halfway: if the solution only splits the work and no step ever sees all the pieces together, the integration pass is missing. Batching without integration is the classic decoy."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.6",
+        "section": "Exam Traps",
+        "quote": "Batching reduces attention dilution within each batch but misses cross-batch issues. Without a dedicated cross-file integration pass, data flow issues and pattern inconsistencies across batches go undetected."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.6-004",
+    "domain": 1,
+    "subdomain": "1.6",
+    "task_statement": "1.6 — Design task decomposition strategies for complex workflows",
+    "type": "scenario_mcq",
+    "scenario": "A security review agent sweeps 26 service repositories in one pass. Repos 1-6 get line-level findings; repos 18-26 get one-line summaries. The same unsafe SQL string concatenation is flagged in one repo and approved without comment in another. A staff engineer proposes upgrading to a model with a much larger context window and adding a paragraph that insists on 'equal depth for every repository, no exceptions'.",
+    "question": "Which change is most likely to eliminate the inconsistency?",
+    "options": {
+      "A": "Move to the larger-context model and keep the single pass, so all 26 repos fit comfortably.",
+      "B": "Give each repository its own local analysis pass, then run one cross-repo integration pass over the results.",
+      "C": "Repeat the equal-depth instruction at both the start and the end of the prompt to counter recency effects.",
+      "D": "Lower the temperature and require a structured rubric per repository so scoring becomes uniform."
+    },
+    "correct": "B",
+    "why_correct_es": "La dilución de atención es estructural: demasiados ítems en una sola pasada. La única corrección real es dar a cada ítem su propia pasada local y añadir después una pasada de integración que compare patrones entre ítems.",
+    "why_correct_en": "Attention dilution is structural: too many items in a single pass. The only real fix is to give each item its own local pass and then add an integration pass that compares patterns across items.",
+    "option_rationales_es": {
+      "A": "Una ventana mayor no cambia el hecho de que los 26 repos siguen compitiendo por la atención en la misma pasada; el modelo solo tendría más sitio para repartir la misma atención.",
+      "C": "Repetir la instrucción mitiga el sesgo de recencia como mucho de forma cosmética: el ítem 26 sigue recibiendo una fracción de la atención del ítem 1.",
+      "D": "Bajar la temperatura hace la salida más estable, pero no corrige la asignación de atención; una rúbrica uniforme produce respuestas uniformemente superficiales en la cola."
+    },
+    "option_rationales_en": {
+      "A": "A larger window does not change the fact that the 26 repos still compete for attention in the same pass; it only gives the LLM more room in which to spread the same attention.",
+      "C": "Repeating the instruction mitigates recency bias at best cosmetically: item 26 still receives a fraction of the attention that item 1 gets.",
+      "D": "Lowering the temperature makes the output more stable, but it does not fix attention allocation; a uniform rubric produces uniformly shallow answers at the tail."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la opción habla de modelo más potente, ventana más grande o prompt más insistente, es el señuelo: el arreglo de la dilución es de arquitectura, no de prompt ni de modelo.",
+      "tip_en": "If an option talks about a stronger LLM, a bigger window or a more insistent prompt, it is the decoy: fixing dilution is an architecture change, not a prompt or LLM change."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.6",
+        "section": "Exam Traps",
+        "quote": "Attention dilution comes from too many items in one pass. A better model, a larger context window or a more detailed prompt still leaves every item in one pass."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.6-005",
+    "domain": 1,
+    "subdomain": "1.6",
+    "task_statement": "1.6 — Design task decomposition strategies for complex workflows",
+    "type": "scenario_mcq",
+    "scenario": "A three-stage review chain (per-file analysis, cross-file integration, report) has been running unchanged for a year. In integration, the agent finds that the pull request deletes formatCurrency, which 30 call sites across 12 files still invoke. The chain has no step that inspects call sites. The team lead says the report will mention the deletion and that reviewers can grep for callers themselves.",
+    "question": "What is the most accurate reading of this situation?",
+    "options": {
+      "A": "The per-file step was misconfigured; adding 'check for callers of removed symbols' to the per-file prompt resolves it.",
+      "B": "The chain is fine as designed; surfacing the deletion in the report is the intended division of labour with human reviewers.",
+      "C": "This finding shows the task was not fully predictable, so the pipeline needs an adaptive step that investigates the call sites before the report is written.",
+      "D": "The stages should be reordered so cross-file integration runs first and per-file analysis only covers files it flags."
+    },
+    "correct": "C",
+    "why_correct_es": "Una cadena fija no puede adaptarse a hallazgos inesperados: el paso 3 solo compila el informe aunque el paso 2 descubra un problema que exige trabajo adicional. Cuando el hallazgo obliga a un paso nuevo, la descomposición correcta incorpora una rama adaptativa guiada por lo descubierto.",
+    "why_correct_en": "A fixed chain cannot adapt to unexpected findings: step 3 only compiles the report even when step 2 uncovers a problem that demands additional work. When a finding forces a new step, the correct decomposition adds an adaptive branch driven by what was discovered.",
+    "option_rationales_es": {
+      "A": "El agente por fichero no tiene el grafo de llamadas del repositorio; pedirle que busque llamadores de símbolos borrados en otros ficheros le pide exactamente la visibilidad que su pasada no tiene.",
+      "B": "Delegar en el revisor humano convierte una comprobación mecánica y barata en trabajo manual no fiable; el agente ya tiene el contexto para investigar y no lo está haciendo.",
+      "D": "Invertir el orden deja la integración sin los análisis locales que necesita como entrada, y no crea ninguna capacidad nueva de investigar los llamadores."
+    },
+    "option_rationales_en": {
+      "A": "The per-file agent does not hold the repository's call graph; asking it to look for callers of removed symbols in other files asks for exactly the visibility its pass does not have.",
+      "B": "Delegating to the human reviewer turns a mechanical, cheap check into unreliable manual work; the agent already has the context to investigate and is not doing it.",
+      "D": "Reversing the order leaves integration without the local analyses it needs as input, and it creates no new capability to investigate the callers."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Cuando un paso intermedio descubre algo que exige trabajo no previsto, la cadena fija ya no encaja: el examen quiere que reconozcas la señal y añadas adaptatividad, no que defiendas el plan original.",
+      "tip_en": "When an intermediate step discovers something that requires unplanned work, the fixed chain no longer fits: the exam wants you to recognise the signal and add adaptability, not to defend the original plan."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.6",
+        "section": "Fixed Sequential Pipelines (Prompt Chaining)",
+        "quote": "A fixed pipeline cannot adapt to unexpected findings. If Step 2 finds that half the changed files call a function the pull request deletes, Step 3 still only compiles the report."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.6-006",
+    "domain": 1,
+    "subdomain": "1.6",
+    "task_statement": "1.6 — Design task decomposition strategies for complex workflows",
+    "type": "scenario_mcq",
+    "scenario": "A coordinator is writing tests for the same legacy checkout service. Its plan lists eight module-level subtasks. Mapping revealed that the basket module depends on the discount module, which has no tests at all. To cut wall-clock time, the coordinator wants to launch all eight test-writing subagents at the same time, each with the dependency map attached.",
+    "question": "How should the coordinator sequence the work?",
+    "options": {
+      "A": "Launch all eight in parallel and reconcile contradictory test fixtures in a final integration pass.",
+      "B": "Run the discount subtask first, then the basket subtask, and parallelise only modules with no unresolved dependency.",
+      "C": "Run all eight subtasks strictly one after another, since any parallelism risks inconsistent assumptions.",
+      "D": "Launch all eight in parallel but let the subagents message each other to negotiate the shared fixtures."
+    },
+    "correct": "B",
+    "why_correct_es": "La descomposición dinámica obliga a repriorizar cuando aparece una dependencia: los tests de descuentos deben existir antes de que los de la cesta puedan apoyarse en ellos. El paralelismo solo es seguro entre subtareas sin dependencia pendiente.",
+    "why_correct_en": "Dynamic decomposition forces you to reprioritise when a dependency surfaces: the discount tests must exist before the basket tests can rely on them. Parallelism is only safe between subtasks with no pending dependency.",
+    "option_rationales_es": {
+      "A": "Reconciliar fixtures al final no arregla que los tests de la cesta se escribieron contra un módulo de descuentos sin cubrir: el trabajo dependiente se hizo con supuestos no verificados.",
+      "C": "Serializarlo todo renuncia a la ganancia legítima de paralelismo entre módulos independientes; el orden solo debe imponerse donde hay una dependencia real.",
+      "D": "Los subagentes no comparten estado ni se coordinan entre sí; adjuntar el mapa no les da los tests del módulo del que dependen, solo la descripción del problema."
+    },
+    "option_rationales_en": {
+      "A": "Reconciling fixtures at the end does not fix the fact that the basket tests were written against an untested discount module: the dependent work was done on unverified assumptions.",
+      "C": "Serialising everything gives up the legitimate parallelism gain between independent modules; order should only be imposed where a real dependency exists.",
+      "D": "Subagents do not share state and do not coordinate with each other; attaching the map does not give them the tests of the module they depend on, only a description of the problem."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Adjuntar el mapa de dependencias no equivale a tener el trabajo previo hecho. Si dos subtareas tienen una arista de dependencia, van en secuencia; las hojas independientes sí se paralelizan.",
+      "tip_en": "Attaching the dependency map is not the same as having the prior work done. If two subtasks share a dependency edge they run in sequence; independent leaves can be parallelised."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.6",
+        "section": "Dynamic Adaptive Decomposition",
+        "quote": "Start writing tests, and discover that the basket module depends on the discount module, which has no tests."
+      },
+      {
+        "source_id": "lesson-1.6",
+        "section": "Dynamic Adaptive Decomposition",
+        "quote": "With dynamic decomposition, the plan changes as the agent learns. The agent starts with a high-level goal. It investigates, and it plans from what it finds."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.6-007",
+    "domain": 1,
+    "subdomain": "1.6",
+    "task_statement": "1.6 — Design task decomposition strategies for complex workflows",
+    "type": "scenario_mcq",
+    "scenario": "A security audit of a recently acquired codebase uses dynamic decomposition. The first run took 40 minutes; the next took nearly six hours after it uncovered three nested authentication paths. A programme manager wants the audit converted to a fixed seven-step plan so the team can forecast cost per run, and proposes generating every subtask up front to pin the count down.",
+    "question": "What should the architect recommend?",
+    "options": {
+      "A": "Convert to the fixed seven-step plan, since predictable cost matters more than exhaustiveness for a security audit.",
+      "B": "Keep dynamic decomposition but enumerate all subtasks during the mapping phase so the run length becomes fixed.",
+      "C": "Collapse the audit into one large pass so there is only one unit of work to estimate.",
+      "D": "Keep dynamic decomposition and bound each run with a time and token budget plus checkpoints, accepting that scope drives duration."
+    },
+    "correct": "D",
+    "why_correct_es": "La varianza es una propiedad del patrón, no un defecto: con alcance desconocido, la duración depende de lo que se descubra. Se gestiona con presupuestos, checkpoints y estimaciones por rango, no congelando pasos que no cubren el alcance real.",
+    "why_correct_en": "Variance is a property of the pattern, not a defect: with unknown scope, duration depends on what gets discovered. You manage it with budgets, checkpoints and range-based estimates, not by freezing steps that do not cover the real scope.",
+    "option_rationales_es": {
+      "A": "Un plan fijo de siete pasos no puede cubrir rutas de autenticación que nadie conocía; se obtiene un coste predecible a cambio de una auditoría incompleta y con falsa sensación de cobertura.",
+      "B": "Enumerar todas las subtareas durante el mapeo exige conocer el alcance al principio, que es justo lo que un audit de código heredado no permite; el recuento se rompe al primer hallazgo.",
+      "C": "Una sola pasada gigante sustituye la varianza por dilución de atención y por un fallo no reproducible: el coste se vuelve estable y la calidad, inservible."
+    },
+    "option_rationales_en": {
+      "A": "A fixed seven-step plan cannot cover authentication paths nobody knew about; you get a predictable cost in exchange for an incomplete audit and a false sense of coverage.",
+      "B": "Enumerating every subtask during mapping requires knowing the scope at the start, which is exactly what a legacy code audit does not allow; the count breaks at the first finding.",
+      "C": "One giant pass replaces variance with attention dilution and with a non-reproducible failure: cost becomes stable and quality becomes useless."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el enunciado usa la variabilidad de duración como argumento para cambiar de patrón en una tarea abierta, es un señuelo: la impredecibilidad es el precio conocido de la descomposición dinámica.",
+      "tip_en": "If the prompt uses duration variability as an argument for switching patterns on an open-ended task, it is a decoy: unpredictability is the known price of dynamic decomposition."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.6",
+        "section": "Dynamic Adaptive Decomposition",
+        "quote": "It is less predictable. Execution time varies with discoveries, so completion time and resource usage are harder to estimate. Debugging is also harder."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.6-008",
+    "domain": 1,
+    "subdomain": "1.6",
+    "task_statement": "1.6 — Design task decomposition strategies for complex workflows",
+    "type": "scenario_mcq",
+    "scenario": "A compliance team must check a single 25-page vendor data-processing agreement against nine known policy clauses. One document, one known checklist, and a reviewer who will read the result. An engineer proposes five chained agents (clause extraction, risk classification, policy mapping, summary, QA), each passing its output to the next, on the grounds that 'decomposition always improves depth'.",
+    "question": "What is the best assessment of that proposal?",
+    "options": {
+      "A": "Reject it: one document in one pass has no attention dilution to fix, and the chain adds latency and fidelity loss at every handoff.",
+      "B": "Accept it: more passes always mean more depth per clause, whatever the size of the input.",
+      "C": "Accept it, but add a sixth integration agent that reconciles the five outputs before review.",
+      "D": "Accept it, but run the five agents in parallel so the latency cost disappears."
+    },
+    "correct": "A",
+    "why_correct_es": "La descomposición responde a un problema concreto: demasiados ítems en una pasada, o un alcance que no se conoce. Con un único documento pequeño y una checklist cerrada no hay dilución que corregir, así que cinco saltos solo añaden latencia y pérdida de detalle en cada traspaso.",
+    "why_correct_en": "Decomposition answers a specific problem: too many items in one pass, or a scope that is not known. With a single small document and a closed checklist there is no dilution to correct, so five hops only add latency and detail loss at every handoff.",
+    "option_rationales_es": {
+      "B": "Más pasadas no añaden profundidad si ya había una sola unidad de trabajo; reparten el mismo contenido en más traspasos, y cada traspaso resume y pierde matices.",
+      "C": "Un sexto agente de integración encarece todavía más una cadena que no hacía falta; integra outputs de pasos que nunca debieron separarse.",
+      "D": "Paralelizar los cinco pasos rompe su dependencia real (la clasificación necesita la extracción previa) y no elimina la pérdida de fidelidad entre etapas."
+    },
+    "option_rationales_en": {
+      "B": "More passes do not add depth when there was already a single unit of work; they spread the same content over more handoffs, and every handoff summarises and loses nuance.",
+      "C": "A sixth integration agent makes an unnecessary chain even more expensive; it integrates outputs of steps that should never have been split.",
+      "D": "Parallelising the five steps breaks their real dependency (classification needs the previous extraction) and does not remove the fidelity loss between stages."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Más pasadas no es siempre mejor. Si hay un solo ítem y los pasos son conocidos, dividir es coste sin beneficio: la descomposición se justifica por número de ítems o por alcance desconocido.",
+      "tip_en": "More passes is not always better. With a single item and known steps, splitting is cost without benefit: decomposition is justified by the number of items or by unknown scope."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.6",
+        "section": "The Attention Dilution Problem",
+        "quote": "Attention dilution occurs when an agent processes too many items in a single pass. The depth of analysis becomes inconsistent: some items get thorough analysis, and the agent misses obvious issues in other items."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  }
+]

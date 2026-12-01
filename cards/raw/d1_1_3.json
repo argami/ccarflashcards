@@ -1,0 +1,432 @@
+[
+  {
+    "id": "D1-1.3-001",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "A team registers three AgentDefinitions (log-analyst, metrics-analyst, policy-checker) with careful prompts, and gives the coordinator allowedTools: [\"Read\", \"Grep\", \"Bash\"]. In staging the coordinator never delegates: it greps logs itself, answers from partial data, and reports that it handled the request directly. The subagent names match exactly and the definitions load without error.",
+    "question": "Which change is most likely to make the coordinator start spawning those subagents?",
+    "options": {
+      "A": "Add \"Task\" to the coordinator's allowedTools so it can emit Task calls for the defined subagents.",
+      "B": "Expand each AgentDefinition description with input formats, example queries and boundary cases.",
+      "C": "Move the coordinator's investigation instructions out of its system prompt and into each Task prompt.",
+      "D": "Grant each subagent its own tools and let the coordinator invoke those tools on the subagents' behalf."
+    },
+    "correct": "A",
+    "why_correct_es": "El subagente se lanza con la herramienta Task, y un coordinador solo puede emitir herramientas que estén en su allowedTools. Sin \"Task\" en esa lista, ninguna instrucción del prompt ni ninguna AgentDefinition puede producir una invocación: el coordinador hace el trabajo con lo que tiene.",
+    "why_correct_en": "A subagent is launched through the Task tool, and a coordinator can only emit tools that appear in its allowedTools. Without \"Task\" in that list, no prompt instruction and no AgentDefinition can produce an invocation: the coordinator does the work with whatever it already has.",
+    "option_rationales_es": {
+      "B": "Las descripciones influyen en a qué subagente derivar una vez que existe la capacidad de delegar; mejorarlas no crea la herramienta que falta, así que el coordinador sigue sin poder lanzar nada.",
+      "C": "Mover texto entre prompts no cambia el conjunto de herramientas habilitadas: el modelo no puede emitir una llamada a Task si esa herramienta no está permitida para el coordinador.",
+      "D": "Equipar a los subagentes no habilita al coordinador a invocarlos; el lanzamiento ocurre por una llamada Task del coordinador, no porque los subagentes tengan más herramientas."
+    },
+    "option_rationales_en": {
+      "B": "Descriptions shape which subagent a request routes to once the ability to delegate exists; improving them does not create the missing tool, so the coordinator still cannot launch anything.",
+      "C": "Moving text between prompts does not change the set of enabled tools: the agent cannot emit a Task call if that tool is not permitted for the coordinator.",
+      "D": "Equipping the subagents does not enable the coordinator to invoke them; launching happens through a Task call from the coordinator, not because the subagents gained more tools."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Definir el subagente no es invocarlo: si el escenario dice que el coordinador 'no delega', revisa primero allowedTools. Sin \"Task\" ahí, el resto de la configuración es irrelevante.",
+      "tip_en": "Defining a subagent is not invoking it: if the scenario says the coordinator \"does not delegate\", check allowedTools first. Without \"Task\" there, the rest of the configuration is irrelevant."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.3 — Knowledge of",
+        "quote": "The Task tool as the mechanism for spawning subagents, and the requirement that allowedTools\nmust include \"Task\" for a coordinator to invoke subagents"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.3-002",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "Earlier in the session the coordinator and the user agreed on which contract PDF to review and which three clauses matter. The engineer writes the Task prompt as: \"Review the contract we discussed and flag the risky clauses.\" The contract-reviewer subagent returns a generic checklist of common contract risks and asks which document it should use.",
+    "question": "What is the correct fix for the coordinator's next Task call?",
+    "options": {
+      "A": "Raise the subagent's max_tokens and move it to a stronger model tier so it can recall the earlier discussion.",
+      "B": "Turn on persistent memory in the coordinator so the subagent can read the shared conversation transcript.",
+      "C": "Put the document path, the three target clauses and the review criteria explicitly into the Task prompt.",
+      "D": "Spawn the subagent earlier in the conversation, before the context grows, so it inherits the discussion."
+    },
+    "correct": "C",
+    "why_correct_es": "Los subagentes no heredan la conversación del coordinador: su contexto es el prompt que reciben. Si el contrato y los criterios no viajan en el texto de la tarea, el subagente no los tiene, por muy obvios que sean para el coordinador.",
+    "why_correct_en": "Subagents do not inherit the coordinator's conversation: their context is the prompt they receive. If the contract and the criteria do not arrive inside the task text, the subagent does not have them, however obvious they are to the coordinator.",
+    "option_rationales_es": {
+      "A": "El tamaño de contexto o el modelo no crean información: el subagente no puede 'recordar' una conversación que nunca recibió, solo repetir el prompt que se le dio.",
+      "B": "No existe una memoria compartida que el subagente pueda leer; cada invocación arranca con su propio contexto construido a partir del prompt de la tarea.",
+      "D": "El momento del lanzamiento no cambia la herencia: el subagente no recibe el historial del coordinador ni al principio ni al final de la conversación."
+    },
+    "option_rationales_en": {
+      "A": "Context window size or a stronger tier does not create information: the subagent cannot \"remember\" a conversation it never received, only repeat the prompt it was given.",
+      "B": "There is no shared memory the subagent can read; every invocation starts with its own context built from the task prompt.",
+      "D": "The moment of launch does not change inheritance: the subagent receives none of the coordinator's history, neither at the start nor at the end of the conversation."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el subagente 'pregunta algo que ya se dijo', no falla el modelo: falta el dato en el prompt. Todo lo que el subagente necesita debe estar escrito en la tarea.",
+      "tip_en": "If the subagent \"asks about something already stated\", the failure is not in the agent: the fact is missing from the prompt. Everything the subagent needs must be written into the task."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.3",
+        "section": "What You Need to Know",
+        "quote": "Invocation is how the coordinator starts a subagent. Context passing is how the coordinator gives that subagent the information it needs."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.3-003",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "Yesterday a spec-auditor subagent mapped an API module and returned findings with line references. Overnight three of those files were refactored. Today the coordinator must extend the audit to two new endpoints. The engineer plans to resume the auditor's session by name so it \"remembers\" the earlier work and avoids repeating it.",
+    "question": "Which approach gives the most reliable continuation of the audit?",
+    "options": {
+      "A": "Resume the auditor session and add an instruction to re-read any file that changed before continuing.",
+      "B": "Resume the session and paste the overnight git diff so the auditor can reconcile its old line numbers.",
+      "C": "Fork the auditor session and run the extension there, leaving the original baseline untouched.",
+      "D": "Start a new auditor invocation and pass a structured summary of prior findings plus which files changed."
+    },
+    "correct": "D",
+    "why_correct_es": "Reanudar arrastra resultados de herramientas ya obsoletos: el auditor seguiría razonando sobre lecturas viejas y números de línea que ya no existen. Una sesión nueva con un resumen estructurado de lo hallado y un aviso explícito de qué cambió es más fiable que resumir resultados rancios.",
+    "why_correct_en": "Resuming drags along tool results that are already stale: the auditor would keep reasoning over old reads and line numbers that no longer exist. A new session with a structured summary of what was found and an explicit note of what changed is more reliable than summarizing stale results.",
+    "option_rationales_es": {
+      "A": "Una instrucción de releer no borra el historial de herramientas antiguo: el subagente conserva las lecturas previas en contexto y puede seguir citándolas aunque el archivo ya cambió.",
+      "B": "El diff ayuda a interpretar el cambio, pero la sesión reanudada mantiene las lecturas viejas y su razonamiento anterior; el subagente tiene que reconciliar dos verdades y no siempre lo hace.",
+      "C": "El fork sirve para explorar enfoques divergentes desde una base común, no para corregir una base obsoleta: cada rama hereda igualmente las lecturas desactualizadas."
+    },
+    "option_rationales_en": {
+      "A": "A re-read instruction does not erase the old tool history: the subagent keeps the previous reads in context and can keep citing them even though the file has changed.",
+      "B": "The diff helps interpret the change, but the resumed session still holds the old reads and its earlier reasoning; the subagent has to reconcile two truths and does not always do so.",
+      "C": "Forking is for exploring divergent approaches from a common base, not for correcting a stale base: every branch equally inherits the outdated reads."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Resume no equivale a 'contexto fresco y correcto'. Si los archivos cambiaron desde la sesión anterior, la respuesta correcta casi siempre es sesión nueva con resumen estructurado.",
+      "tip_en": "Resume does not equal \"fresh, correct context\". If the files changed since the earlier session, the correct answer is almost always a new session with a structured summary."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.7 — Knowledge of",
+        "quote": "Why starting a new session with a structured summary is more reliable than resuming with stale\ntool results"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.3-004",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "A coordinator investigates three independent questions. It emits one Task call, waits for the result, then emits the next one, so the run takes nine minutes, roughly the sum of the three investigations. The Agent SDK executes tool calls concurrently, and none of the three depends on another's output.",
+    "question": "What change makes the three investigations actually run at the same time?",
+    "options": {
+      "A": "Set max_concurrency to 3 on each AgentDefinition so the runtime schedules the three subagents together.",
+      "B": "Emit the three Task tool calls in a single coordinator response instead of one per turn.",
+      "C": "Have the first subagent spawn the other two from inside its own run so they inherit its execution slot.",
+      "D": "Add an instruction to the coordinator's system prompt telling it to run the investigations in parallel."
+    },
+    "correct": "B",
+    "why_correct_es": "El paralelismo se consigue emitiendo varias llamadas Task en una misma respuesta del coordinador. Emitirlas en turnos separados implica esperar el resultado de cada una antes de emitir la siguiente, y por eso los tiempos se suman.",
+    "why_correct_en": "Parallelism is achieved by emitting several Task calls in a single coordinator response. Emitting them in separate turns means waiting for each result before emitting the next, which is why the durations add up.",
+    "option_rationales_es": {
+      "A": "La concurrencia no se configura por subagente ni por definición: depende de cómo el coordinador agrupa las llamadas en un turno, no de una propiedad del AgentDefinition.",
+      "C": "Anidar el lanzamiento dentro de un subagente añade una capa de orquestación, pero no paraleliza: el primer subagente sigue lanzando y esperando a los otros dos.",
+      "D": "Una instrucción de 'ejecuta en paralelo' no cambia el patrón de emisión; si el coordinador sigue emitiendo un Task por turno, el runtime no tiene nada que ejecutar en paralelo."
+    },
+    "option_rationales_en": {
+      "A": "Concurrency is not configured per subagent or per definition: it depends on how the coordinator groups the calls within a turn, not on a property of AgentDefinition.",
+      "C": "Nesting the spawn inside a subagent adds a layer of orchestration but does not parallelize: the first subagent still launches the other two and waits for them.",
+      "D": "An instruction to \"run in parallel\" does not change the emission pattern; if the coordinator still emits one Task per turn, the runtime has nothing to execute concurrently."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Varias llamadas Task en un mismo turno no son una sobrecarga ni un abuso: son el patrón correcto de paralelismo. Si el escenario dice 'una tras otra, esperando', el problema es el agrupamiento por turnos.",
+      "tip_en": "Several Task calls in a single turn are neither overload nor abuse: they are the correct parallelism pattern. If the scenario says \"one after another, waiting\", the problem is grouping by turn."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.3 — Skills in",
+        "quote": "Spawning parallel subagents by emitting multiple Task tool calls in a single coordinator response\nrather than across separate turns"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.3-005",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "The web and document subagents return findings with URLs, document names and page numbers. Before synthesis, the coordinator condenses both outputs into one plain-text brief — \"Solar installations grew 18% in 2025; permitting remains the bottleneck\" — and passes only that brief. The report is accurate but carries no citations, and the client rejects it.",
+    "question": "Where should the fix be applied?",
+    "options": {
+      "A": "Pass structured records (claim plus source URL, document name and page) from the coordinator into the synthesis prompt.",
+      "B": "Instruct the synthesis subagent to cite sources and to infer the most likely origin of each claim.",
+      "C": "Stop condensing entirely and forward the raw, uncondensed subagent outputs to synthesis.",
+      "D": "Add a post-processing step that appends a general source list to the finished report."
+    },
+    "correct": "A",
+    "why_correct_es": "La atribución sobrevive solo si el vínculo entre cada afirmación y su fuente viaja con la afirmación. Eso exige datos estructurados que separen contenido de metadatos y que el coordinador mantenga ese vínculo al comprimir.",
+    "why_correct_en": "Attribution survives only if the link between each claim and its source travels with the claim. That requires structured data separating content from metadata, and requires the coordinator to preserve that link while compressing.",
+    "option_rationales_es": {
+      "B": "El subagente de síntesis no puede inferir de dónde salió un dato que recibió sin fuente; pedirle que 'deduzca' el origen produce citas inventadas o atribuciones erróneas.",
+      "C": "El problema no es comprimir sino perder el vínculo claim-fuente: volcar todo crudo arriesga el contexto y aun así puede diluir la relación entre afirmación y documento.",
+      "D": "Una lista genérica de fuentes al final no atribuye cada afirmación a su origen; el lector y el auditor siguen sin poder verificar qué fuente sostiene qué dato."
+    },
+    "option_rationales_en": {
+      "B": "The synthesis subagent cannot infer where a datum came from when it received it without a source; asking it to \"deduce\" the origin produces invented citations or wrong attributions.",
+      "C": "The problem is not compressing but losing the claim-source link: dumping everything raw risks the context and may still dilute the relation between claim and document.",
+      "D": "A generic source list at the end does not attribute each claim to its origin; the reader and the auditor still cannot verify which source supports which datum."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Cuando el informe 'es correcto pero no cita', el fallo está en la compresión que borra metadatos, no en el redactor. Busca el punto donde el coordinador convierte hallazgos en prosa.",
+      "tip_en": "When the report \"is accurate but cites nothing\", the fault lies in the compression that erases metadata, not in the writer. Look for the point where the coordinator turns findings into prose."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.3",
+        "section": "Context Passing",
+        "quote": "When a coordinator compresses findings for the next agent and removes the link between each claim and its source, the attribution is lost."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.3 — Skills in",
+        "quote": "Using structured data formats to separate content from metadata (source URLs, document names,\npage numbers) when passing context between agents to preserve attribution"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.3-006",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "A coordinator prompt for its market-research subagent lists twelve fixed steps: query the search engine, open the top five results, extract pricing tables, then open each vendor's pricing page. On the first run the top results are PDFs behind a login wall, and the subagent stops at step two reporting that it cannot continue.",
+    "question": "What is the most effective revision of the coordinator's prompt?",
+    "options": {
+      "A": "Add an explicit fallback branch for login-walled PDFs immediately after step two.",
+      "B": "Raise the subagent's iteration limit so it can keep retrying the blocked steps.",
+      "C": "State the research goal and quality criteria, and let the subagent choose how to reach them.",
+      "D": "Give the subagent a browser tool so that the fixed steps become executable as written."
+    },
+    "correct": "C",
+    "why_correct_es": "Un prompt de coordinador debe fijar el objetivo y los criterios de calidad, no el procedimiento paso a paso. Con el 'qué' claro y el 'cómo' abierto, el subagente puede adaptarse cuando la primera ruta falla, que es justo lo que un guion rígido impide.",
+    "why_correct_en": "A coordinator prompt should fix the goal and the quality criteria, not the step-by-step procedure. With the \"what\" clear and the \"how\" left open, the subagent can adapt when the first route fails, which is exactly what a rigid script prevents.",
+    "option_rationales_es": {
+      "A": "Añadir una rama de fallback parchea ese fallo concreto, pero mantiene el guion rígido: el siguiente obstáculo imprevisto vuelve a detener al subagente.",
+      "B": "Más iteraciones solo permiten repetir el mismo paso bloqueado; el subagente no necesita más intentos, necesita libertad para cambiar de estrategia.",
+      "D": "Dar una herramienta nueva no arregla el guion: si el paso sigue diciendo 'abre los cinco primeros resultados', el subagente seguirá atado al mismo camino."
+    },
+    "option_rationales_en": {
+      "A": "Adding a fallback branch patches that one failure but keeps the rigid script: the next unforeseen obstacle stops the subagent again.",
+      "B": "More iterations only allow repeating the same blocked step; the subagent does not need more attempts, it needs freedom to change strategy.",
+      "D": "Handing over a new tool does not fix the script: if the step still says \"open the top five results\", the subagent stays bound to the same path."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Doce pasos numerados en un prompt de coordinador son la señal: el examen premia objetivos y criterios de calidad, no procedimientos. La adaptabilidad del subagente se pierde con guiones rígidos.",
+      "tip_en": "Twelve numbered steps in a coordinator prompt are the signal: the exam rewards goals and quality criteria, not procedures. Subagent adaptability is lost with rigid scripts."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.3 — Skills in",
+        "quote": "Designing coordinator prompts that specify research goals and quality criteria rather than step-by-\nstep procedural instructions, to enable subagent adaptability"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.3-007",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "A coordinator's system prompt carries a firm-wide rule: never quote a client name in generated text. It spawns a report-writer AgentDefinition whose system prompt says only \"You write research reports.\" Drafts keep quoting client names, and the engineer insists the rule is already covered because it sits in the coordinator's prompt.",
+    "question": "What explains the failure and what is the right fix?",
+    "options": {
+      "A": "The report-writer's temperature is too high for policy adherence; lower it so it follows the coordinator's rule.",
+      "B": "The rule never reaches the subagent; encode it in the report-writer's own system prompt (and tools).",
+      "C": "Move the coordinator's system prompt into a shared CLAUDE.md file that both agents read at startup.",
+      "D": "Mention the rule in each Task call's description field so the runtime injects it into the subagent."
+    },
+    "correct": "B",
+    "why_correct_es": "El contexto del subagente es el que se le entrega explícitamente: no hereda el prompt del coordinador. Las políticas que deben regir dentro de un subagente pertenecen a su AgentDefinition (system prompt y herramientas), no al agente que lo lanza.",
+    "why_correct_en": "Subagent context is whatever is explicitly handed to it: it does not inherit the coordinator's prompt. Policies that must govern inside a subagent belong in its AgentDefinition (system prompt and tools), not in the agent that launches it.",
+    "option_rationales_es": {
+      "A": "La temperatura afecta la variabilidad de la salida, no el cumplimiento de una regla que el subagente nunca recibió; sin la instrucción, bajarla no cambia nada.",
+      "C": "Un archivo compartido solo ayuda si el subagente lo lee y si su prompt se lo indica; el AgentDefinition sigue siendo el sitio donde la restricción queda declarada de forma explícita.",
+      "D": "El campo description sirve para enrutar, no para inyectar políticas en tiempo de ejecución: el subagente no recibe ese texto como instrucción operativa."
+    },
+    "option_rationales_en": {
+      "A": "Temperature affects output variability, not adherence to a rule the subagent never received; without the instruction, lowering it changes nothing.",
+      "C": "A shared file helps only if the subagent reads it and its prompt tells it to; the AgentDefinition is still the place where the restriction is declared explicitly.",
+      "D": "The description field is for routing, not for injecting policies at runtime: the subagent does not receive that text as an operating instruction."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Regla de oro: nada del prompt del coordinador cruza al subagente. Si una política debe aplicarse dentro del subagente, tiene que estar en su propia definición.",
+      "tip_en": "Rule of thumb: nothing from the coordinator's prompt crosses into the subagent. If a policy must apply inside the subagent, it has to live in that subagent's own definition."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.3 — Knowledge of",
+        "quote": "That subagent context must be explicitly provided in the prompt—subagents do not automatically\ninherit parent context or share memory between invocations"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.3-008",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "To keep the agent fleet \"flexible\", an engineer copies the coordinator's allowedTools — which include \"Task\" — into all six AgentDefinitions. On a broad query the run fans out past forty agents, cost spikes, and several subagents re-delegate the same subtask to one another before any result reaches the coordinator.",
+    "question": "What is the correct fix?",
+    "options": {
+      "A": "Lower max_tokens on the subagent definitions so runaway agents terminate sooner.",
+      "B": "Add \"do not spawn other agents\" to each subagent's system prompt and keep the tool lists as they are.",
+      "C": "Reduce the coordinator's max_iterations so the fan-out stops earlier in the run.",
+      "D": "Remove \"Task\" from the subagent tool lists, leaving each subagent only the tools its role needs."
+    },
+    "correct": "D",
+    "why_correct_es": "Task es la capacidad de crear agentes; si un subagente la tiene, puede delegar y abrir nuevas ramas que el coordinador no controla. Cada subagente debe llevar solo las herramientas de su rol, sin Task, para que la orquestación quede en el coordinador.",
+    "why_correct_en": "Task is the ability to create agents; if a subagent holds it, it can delegate and open new branches the coordinator does not control. Each subagent should carry only the tools its role needs, with no Task, so orchestration stays with the coordinator.",
+    "option_rationales_es": {
+      "A": "El límite de tokens acorta cada respuesta, no impide que un subagente lance a otro; la cascada de lanzamientos sigue ocurriendo aunque cada agente escriba menos.",
+      "B": "Una instrucción en el prompt es probabilística y no retira la herramienta: mientras Task esté permitida, el subagente puede delegar igualmente.",
+      "C": "Recortar iteraciones del coordinador no controla lo que hacen los subagentes por su cuenta, y además degrada la tarea legítima del coordinador."
+    },
+    "option_rationales_en": {
+      "A": "The token limit shortens each response, it does not stop a subagent from launching another; the cascade of launches still happens even if each agent writes less.",
+      "B": "A prompt instruction is probabilistic and does not remove the tool: while Task is permitted, the subagent can delegate anyway.",
+      "C": "Trimming coordinator iterations does not control what the subagents do on their own, and it also degrades the coordinator's legitimate task."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Cascadas de agentes y coste desbocado suelen venir de 'Task' copiado a los subagentes. La contención no se logra con topes de iteraciones, sino quitando la capacidad de lanzar subagentes a quien no debe tenerla.",
+      "tip_en": "Agent cascades and runaway cost usually come from \"Task\" copied into the subagents. Containment is not achieved with iteration caps, it comes from removing the ability to spawn subagents from whoever should not hold it."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.3 — Knowledge of",
+        "quote": "The Task tool as the mechanism for spawning subagents, and the requirement that allowedTools\nmust include \"Task\" for a coordinator to invoke subagents"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.3-009",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "A web subagent returns twelve findings with URLs, dates and short quotes. The coordinator passes to synthesis only this line: \"Web research found twelve relevant sources about solar permitting.\" The resulting report repeats one claim three times and contradicts a finding that the document subagent had reported in detail.",
+    "question": "What is the root cause of the weak synthesis?",
+    "options": {
+      "A": "The synthesis subagent's prompt lacks a required length and section structure.",
+      "B": "The web subagent should have written the final report itself rather than returning findings.",
+      "C": "The coordinator passed a label about the findings instead of the complete findings themselves.",
+      "D": "The coordinator queried too few sources, so synthesis had no redundancy to work with."
+    },
+    "correct": "C",
+    "why_correct_es": "La síntesis solo puede razonar sobre lo que recibe. Al sustituir los hallazgos completos por una etiqueta ('doce fuentes relevantes'), el coordinador deja al sintetizador sin material y sin forma de detectar contradicciones entre fuentes.",
+    "why_correct_en": "Synthesis can only reason over what it receives. By replacing the complete findings with a mere tag (\"twelve relevant sources\"), the coordinator leaves the synthesizer with no material and no way to detect contradictions across sources.",
+    "option_rationales_es": {
+      "A": "Formato y longitud cambian la presentación, no el contenido disponible: con una sola frase de entrada, ninguna estructura de prompt produce un análisis que no existe.",
+      "B": "Mover la redacción al subagente de búsqueda rompe la separación de roles y no resuelve el problema: el sintetizador seguiría sin los hallazgos del analista de documentos.",
+      "D": "El volumen de fuentes no es la causa; incluso con doce fuentes, si solo llega un resumen etiquetado, la síntesis no puede usar ninguna de ellas."
+    },
+    "option_rationales_en": {
+      "A": "Format and length change the presentation, not the available content: with a single input sentence, no prompt structure produces an analysis that does not exist.",
+      "B": "Moving the writing into the search subagent breaks the role separation and does not fix the problem: the synthesizer would still lack the document analyst's findings.",
+      "D": "The volume of sources is not the cause; even with twelve sources, if only a labeled summary arrives, synthesis cannot use any of them."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el informe final es pobre pese a que los subagentes 'hicieron bien su trabajo', mira qué texto exacto cruzó del coordinador al sintetizador: un resumen etiquetado no es un hallazgo.",
+      "tip_en": "If the final report is weak even though the subagents \"did their job well\", check which exact text crossed from the coordinator to the synthesizer: a labeled summary is not a finding."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.3 — Skills in",
+        "quote": "Including complete ﬁndings from prior agents directly in the subagent's prompt (e.g., passing web\nsearch results and document analysis outputs to the synthesis subagent)"
+      },
+      {
+        "source_id": "lesson-1.3",
+        "section": "When Attribution Fails",
+        "quote": "The coordinator passes the content of both to the synthesis subagent but removes the metadata: no source URLs, document names or page numbers."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.3-010",
+    "domain": 1,
+    "subdomain": "1.3",
+    "task_statement": "1.3 — Configure subagent invocation, context passing, and spawning",
+    "type": "scenario_mcq",
+    "scenario": "A doc-analyst returns page-referenced analysis that a synthesis agent needs. To \"decouple\" them, an engineer has doc-analyst write /tmp/handoff.md, gives synthesis Read access to that path, and stops passing the analysis in the Task prompt. Reports now sometimes ignore the analysis and sometimes quote a handoff left over from a previous run.",
+    "question": "Which architecture should replace this arrangement?",
+    "options": {
+      "A": "The coordinator passes doc-analyst's structured output into the synthesis Task prompt; agents never exchange data directly.",
+      "B": "Give the synthesis agent the Task tool so it can invoke doc-analyst itself whenever it needs the analysis.",
+      "C": "Version the handoff file per run (handoff-<run-id>.md) so synthesis reads only the current run's file.",
+      "D": "Add a retry loop that re-runs synthesis whenever the report fails to mention the document analysis."
+    },
+    "correct": "A",
+    "why_correct_es": "El patrón es hub-and-spoke: toda la comunicación entre subagentes pasa por el coordinador, que así controla qué información fluye y puede observarla y validarla. El traspaso debe ser un dato estructurado en el prompt de la tarea, no un canal lateral opaco.",
+    "why_correct_en": "The pattern is hub-and-spoke: all communication between subagents goes through the coordinator, which thereby controls what information flows and can observe and validate it. The handoff must be structured data in the task prompt, not a hidden side channel.",
+    "option_rationales_es": {
+      "B": "Dar Task a la síntesis crea una vía directa entre subagentes y salta al coordinador: nadie controla qué se pidió, qué se devolvió ni si el resultado es coherente con el resto del run.",
+      "C": "Versionar el archivo evita colisiones entre ejecuciones, pero mantiene el canal lateral: el coordinador sigue sin saber qué se pasó, sin poder validarlo ni observarlo.",
+      "D": "Reintentar la síntesis trata el síntoma; mientras el traspaso siga siendo un archivo compartido sin control del coordinador, el fallo reaparecerá con otra forma."
+    },
+    "option_rationales_en": {
+      "B": "Giving Task to synthesis creates a direct path between subagents and bypasses the coordinator: nobody controls what was asked, what came back, or whether the result is consistent with the rest of the run.",
+      "C": "Versioning the file avoids collisions between runs but keeps the side channel: the coordinator still does not know what was passed, cannot validate it, cannot observe it.",
+      "D": "Retrying synthesis treats the symptom; while the handoff remains a shared file outside the coordinator's control, the failure will reappear in another form."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Archivos compartidos, colas o llamadas directas entre subagentes son atajos que rompen hub-and-spoke. Si la solución 'desacopla' a dos subagentes entre sí, probablemente está mal.",
+      "tip_en": "Shared files, queues or direct calls between subagents are shortcuts that break hub-and-spoke. If a solution \"decouples\" two subagents from each other, it is probably wrong."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Skills in",
+        "quote": "Routing all subagent communication through the coordinator for observability, consistent error\nhandling, and controlled information ﬂow"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  }
+]

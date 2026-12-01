@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D3-3.3-001",
+    "domain": 3,
+    "subdomain": "3.3",
+    "task_statement": "3.3 — Apply path-specific rules for conditional convention loading",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A retail monorepo co-locates every test file with the source file it covers, across about sixty directories. A platform engineer adds `.claude/rules/testing.md` with `paths: [\"./tests/**/*.test.tsx\"]`. A week later, developers editing `src/components/Button.test.tsx` report that the test conventions never apply, and the terminal never prints a Loaded line for that rule.",
+    "question": "What is the correct way to scope the paths field?",
+    "options": {
+      "A": "Keep the pattern and list one entry per top-level directory that holds tests, e.g. `src/**/*.test.tsx, packages/**/*.test.tsx`, so every location is enumerated.",
+      "B": "Replace it with `**/*.test.tsx`, which matches every test file in the repository no matter which directory it sits in.",
+      "C": "Move the rule file to `src/components/.claude/rules/testing.md` so the pattern resolves relative to the file being edited.",
+      "D": "Drop the leading `./` and keep `tests/**/*.test.tsx`, since that prefix is what keeps the glob from matching anything."
+    },
+    "correct": "B",
+    "why_correct_es": "Un glob con `**` cruza niveles de directorio: `**/*.test.tsx` casa con todos los archivos de test del repositorio, estén junto a su fuente o en un árbol aparte. El patrón original solo cubría un directorio `tests/` de la raíz que este repositorio no tiene, así que la regla no cargaba nunca.",
+    "why_correct_en": "A `**` glob crosses directory levels: `**/*.test.tsx` matches every test file in the repository whether it sits beside its source or in a separate tree. The original pattern scoped only a root-level `tests/` directory that this repository does not have, so the rule never loaded.",
+    "option_rationales_es": {
+      "A": "Enumerar directorios reproduce el problema que las reglas vienen a resolver: cada carpeta nueva con tests obliga a editar el patrón y un olvido deja la regla muda otra vez.",
+      "C": "Mover el archivo no cambia el patrón: la ubicación de la regla no redefine el glob, y el patrón seguiría sin casar los tests que viven junto a las fuentes.",
+      "D": "Quitar el prefijo no arregla nada: el patrón seguiría anclado a un árbol `tests/` inexistente y no casaría `src/components/Button.test.tsx`."
+    },
+    "option_rationales_en": {
+      "A": "Enumerating directories reproduces the very problem rules exist to solve: every new folder with tests forces an edit to the pattern, and one omission silences the rule again.",
+      "C": "Moving the file does not change the pattern: where a rule lives does not redefine its glob, and the pattern would still miss the tests that sit beside their sources.",
+      "D": "Removing the prefix fixes nothing: the pattern would stay anchored to a `tests/` tree that does not exist and would not match `src/components/Button.test.tsx`."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Cuando una regla nunca aparece como cargada, revisa si el glob describe el layout real. `**` cruza directorios; un patrón con un árbol concreto solo casa ese árbol.",
+      "tip_en": "When a rule never shows as loaded, check whether the glob describes the real layout. `**` crosses directories; a pattern naming one concrete tree matches only that tree."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.3",
+        "section": "Glob Patterns Match Across the Entire Codebase",
+        "quote": "In a glob, `**` matches across directory levels. So `**/*.test.tsx` matches every test file in the codebase, wherever it is."
+      },
+      {
+        "source_id": "lesson-3.3",
+        "section": "How Path-Specific Rules Work",
+        "quote": "A path-specific rule loads its conventions only when you edit files that match its glob patterns (patterns that describe a set of file paths)."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.3-002",
+    "domain": 3,
+    "subdomain": "3.3",
+    "task_statement": "3.3 — Apply path-specific rules for conditional convention loading",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A payments platform keeps its API conventions in `.claude/rules/api.md` with `paths: [\"src/**/*\"]`. While a developer edits `src/components/CheckoutButton.tsx`, the rule loads: Claude wraps the React props in the `{ data, error, metadata }` envelope and adds Zod request validation to the component, so a UI tweak ships with server-shaped payloads.",
+    "question": "Which change scopes the rule to the files it was written for?",
+    "options": {
+      "A": "Keep `src/**/*` and add a line in the rule body telling Claude to apply the conventions only to route handlers and never to React components.",
+      "B": "Move the rule to `.claude/rules/api/api.md`, because nesting the file one level deeper narrows the set of paths it applies to.",
+      "C": "Narrow the frontmatter to the handler locations, e.g. `paths: [\"src/api/**/*\", \"**/routes/**/*\", \"**/*.controller.ts\"]`.",
+      "D": "Turn the rule into a skill at `.claude/skills/api-conventions/` that developers invoke before they touch a route handler."
+    },
+    "correct": "C",
+    "why_correct_es": "El alcance lo define únicamente el array `paths` del frontmatter. Acotarlo a las rutas de handlers hace que la regla cargue al editar un handler y no al editar un componente React, que es justo la separación que el equipo quería.",
+    "why_correct_en": "Scope is defined solely by the frontmatter `paths` array. Narrowing it to the handler locations makes the rule load when a handler is edited and not when a React component is, which is exactly the separation the team wanted.",
+    "option_rationales_es": {
+      "A": "Acotar con una frase dentro del cuerpo deja la regla cargada en todo `src/` y confía al modelo la decisión de aplicarla o no; el coste de contexto y el riesgo de fuga siguen ahí.",
+      "B": "La ruta del archivo dentro de `.claude/rules/` no participa en el matching: solo cuenta el glob, así que anidarlo no reduce nada.",
+      "D": "Una skill es un flujo que se invoca bajo demanda; aquí se necesita guía automática mientras se edita un handler, y volvería a depender de que alguien se acuerde de llamarla."
+    },
+    "option_rationales_en": {
+      "A": "Scoping with a sentence inside the body leaves the rule loaded across all of `src/` and hands the apply-or-not decision to the model; the context cost and the leakage risk remain.",
+      "B": "A file's path inside `.claude/rules/` plays no part in matching: only the glob counts, so nesting it narrows nothing.",
+      "D": "A skill is a workflow invoked on demand; here the need is automatic guidance while a handler is edited, and it would again depend on someone remembering to call it."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la propuesta para limitar el alcance es una instrucción en el texto o una carpeta distinta, es distractor: el alcance de una regla es su patrón `paths`, nada más.",
+      "tip_en": "If the proposal for limiting scope is an instruction in the text or a different folder, it is a distractor: a rule's scope is its `paths` pattern, nothing else."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.3",
+        "section": "How Path-Specific Rules Work",
+        "quote": "Edit a file that matches `terraform/**/*` and these rules load automatically. Edit a React component or an API handler and they do not load."
+      },
+      {
+        "source_id": "lesson-3.3",
+        "section": "Key Concept",
+        "quote": "Path-scoped rules are more token-efficient than root CLAUDE.md because they load only when you edit matching files. Less irrelevant context keeps the model focused on conventions that apply to the current work."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.3-003",
+    "domain": 3,
+    "subdomain": "3.3",
+    "task_statement": "3.3 — Apply path-specific rules for conditional convention loading",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A newly formed platform team consolidates every convention into root `CLAUDE.md` so nobody has to remember where things live: test style, Terraform rules and API response shapes. `/context` now reports roughly nine thousand tokens of configuration at launch, and a one-line fix to a button on the checkout page drags the Terraform AMI policy and the API envelope rules into context with it.",
+    "question": "Which placement does the token cost argue for?",
+    "options": {
+      "A": "Keep only team-wide standards in root `CLAUDE.md` and move each file-type convention set into `.claude/rules/` behind a matching `paths` glob.",
+      "B": "Keep root `CLAUDE.md` as it is and add a routing note at the top telling Claude which section applies to the file currently open.",
+      "C": "Split root `CLAUDE.md` into one file per convention set and import them all from the root file with `@` references.",
+      "D": "Move all three sets into a single `.claude/rules/conventions.md` whose frontmatter declares `paths: [\"**/*\"]`."
+    },
+    "correct": "A",
+    "why_correct_es": "La raíz carga en toda sesión, elija el desarrollador los archivos que elija. Lo universal se queda ahí; lo que solo aplica a un tipo de archivo va a `.claude/rules/` con un glob, de modo que el contexto cargado sea el que corresponde al trabajo en curso.",
+    "why_correct_en": "The root file loads in every session, whichever files the developer picks. Universal standards stay there; anything that applies to one file type moves to `.claude/rules/` behind a glob, so the loaded context is the context the current work needs.",
+    "option_rationales_es": {
+      "B": "Una nota de enrutado no cambia qué se carga: los tres conjuntos siguen entrando en cada sesión y el modelo decide a posteriori, así que el gasto de tokens no baja.",
+      "C": "Los `@` imports mantienen todo el contenido en contexto; solo cambia cómo se reparten los archivos, no cuánto se carga en cada sesión.",
+      "D": "`**/*` casa con cualquier archivo, así que la regla carga siempre: el coste es idéntico al de la raíz, con una indirección extra y menos claridad."
+    },
+    "option_rationales_en": {
+      "B": "A routing note does not change what gets loaded: all three sets still enter every session and the model decides after the fact, so token spend does not drop.",
+      "C": "`@` imports keep all the content in context; only the file layout changes, not how much is loaded per session.",
+      "D": "`**/*` matches any file, so the rule loads always: the cost is identical to the root file, with extra indirection and less clarity."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Todo en la raíz o todo tras una nota de enrutado es el mismo anti-patrón: controlar la relevancia con texto en vez de con el mecanismo de carga condicional.",
+      "tip_en": "Everything in the root file, or everything behind a routing note, is the same anti-pattern: steering relevance with text instead of with the conditional loading mechanism."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.3",
+        "section": "Why Not Root CLAUDE.md?",
+        "quote": "Root CLAUDE.md loads in every session, whichever files you edit. Terraform conventions in root CLAUDE.md use tokens while you edit React components."
+      },
+      {
+        "source_id": "lesson-3.3",
+        "section": "When to Use Each Approach",
+        "quote": "The retailer's team puts team-wide standards in root CLAUDE.md, and its test and Terraform conventions in path-specific rules."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.3-004",
+    "domain": 3,
+    "subdomain": "3.3",
+    "task_statement": "3.3 — Apply path-specific rules for conditional convention loading",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "Before a security review, a lead points at `.claude/rules/infrastructure.md` (`paths: [\"terraform/**/*\", \"**/*.tf\"]`) and says the rule stops Claude from changing production infrastructure. During an incident Claude edited `terraform/prod/main.tf`, replaced a pinned AMI ID and hardcoded a new one; the rule had loaded and its `Never hardcode AMI IDs` line was in context the whole time.",
+    "question": "What is the correct division of responsibility here?",
+    "options": {
+      "A": "Restate the prohibition in the frontmatter as `enforce: block`, so matching paths turn that convention into a hard restriction.",
+      "B": "Add `infrastructure/**/*` to the paths list so the rule also covers Terraform trees outside `terraform/`, which is why the edit went through.",
+      "C": "Move the infrastructure conventions into root `CLAUDE.md`, where the guidance is always in context and therefore cannot be bypassed.",
+      "D": "Keep the rule for conventions and express the restriction with Claude Code permission rules in settings, because a rules file is guidance, not access control."
+    },
+    "correct": "D",
+    "why_correct_es": "Una regla de ruta aporta contexto cuando el archivo casa con el glob; no intercepta ni bloquea ninguna escritura. Las prohibiciones duras se expresan como reglas de permisos (allow/deny) en la configuración de Claude Code, y la regla de ruta se queda con su papel: convenciones.",
+    "why_correct_en": "A path rule contributes context when the file matches the glob; it intercepts and blocks nothing. Hard prohibitions belong in Claude Code permission rules (allow/deny) in settings, while the path rule keeps its own job: conventions.",
+    "option_rationales_es": {
+      "A": "El frontmatter solo declara patrones de ruta; `enforce` no existe y ninguna clave convierte una convención en un bloqueo real.",
+      "B": "El archivo sí casaba y la regla ya estaba cargada, así que ampliar patrones no cambia nada: el fallo es confundir guía con control de acceso.",
+      "C": "Mover el texto a la raíz cambia dónde se lee la guía, no si una escritura puede ejecutarse, y además la cobra en tokens en todas las sesiones."
+    },
+    "option_rationales_en": {
+      "A": "Frontmatter only declares path patterns; `enforce` does not exist, and no key turns a convention into a real block.",
+      "B": "The file did match and the rule was already loaded, so widening patterns changes nothing: the failure is mistaking guidance for access control.",
+      "C": "Moving the text to the root changes where the guidance is read, not whether a write can run, and it also charges tokens in every session."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Pregunta qué garantiza el mecanismo. Las reglas de ruta cargan contexto; los permisos de settings son los que impiden una acción. Si el escenario habla de impedir un cambio, busca permisos.",
+      "tip_en": "Ask what the mechanism guarantees. Path rules load context; permission settings are what prevent an action. If the scenario is about stopping a change, look for permissions."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.3",
+        "section": "Exam Traps",
+        "quote": "Both skills and .claude/rules/ can auto-activate via a paths field. But rules stay in context as guidance once Claude reads a matching file."
+      },
+      {
+        "source_id": "lesson-3.3",
+        "section": "How Path-Specific Rules Work",
+        "quote": "Rule files are in `.claude/rules/`. Each rule file starts with YAML frontmatter (a block of settings written in YAML) whose `paths` field lists glob patterns. The rules load only when you edit a matching file."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.3-005",
+    "domain": 3,
+    "subdomain": "3.3",
+    "task_statement": "3.3 — Apply path-specific rules for conditional convention loading",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "Two rules ship side by side in `.claude/rules/`: `testing.md` with `paths: [\"**/*.test.ts\", \"**/*.test.tsx\"]` demanding `describe/it` blocks and factory functions, and `legacy-unittest.md` with `paths: [\"legacy/**/*.test.ts\"]` demanding `unittest.TestCase` classes and forbidding factories. On `legacy/billing/invoice.test.ts` both globs match, and successive Claude edits flip between the two styles inside the same file.",
+    "question": "What is the right way to resolve the contradiction?",
+    "options": {
+      "A": "Add `overrides: \"**/*.test.ts\"` to the `legacy-unittest.md` frontmatter so the nested rule wins on the files both rules cover.",
+      "B": "Add a line to `legacy-unittest.md` stating that it takes precedence over `testing.md`, and let that wording settle which convention applies.",
+      "C": "Narrow the broad pattern to exclude `legacy/**`, or merge both into one rule, so exactly one rule set owns that path.",
+      "D": "Keep both and add a root `CLAUDE.md` instruction to follow the rule whose glob is longer, since a longer pattern is the more specific one."
+    },
+    "correct": "C",
+    "why_correct_es": "Dos archivos de reglas cuyos globs casan el mismo path se cargan los dos, y el modelo recibe guía contradictoria en cada edición. La solución es que un path tenga un único dueño: se excluye `legacy/**` del glob amplio o se fusionan ambos conjuntos en un solo archivo.",
+    "why_correct_en": "Two rule files whose globs match the same path both load, and the model receives contradictory guidance on every edit. The fix is one owner per path: exclude `legacy/**` from the broad glob, or merge both sets into a single file.",
+    "option_rationales_es": {
+      "A": "El frontmatter lleva patrones en `paths`; una clave `overrides` es inventada y no cambia qué reglas se cargan, así que los dos cuerpos siguen presentes.",
+      "B": "Una frase de precedencia en prosa deja los dos cuerpos cargados y la decisión en manos del modelo en cada edición, que es lo que produce el vaivén.",
+      "D": "La longitud del glob no es un criterio de especificidad: ambos archivos casan y se cargan, y la guía contradictoria sigue llegando al modelo."
+    },
+    "option_rationales_en": {
+      "A": "Frontmatter carries patterns in `paths`; an `overrides` key is invented and does not change which rules load, so both bodies stay present.",
+      "B": "A precedence sentence in prose leaves both bodies loaded and the choice to the model on every edit, which is what produces the flip-flopping.",
+      "D": "Glob length is not a specificity ranking: both files match and load, and the contradictory guidance keeps reaching the model."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Ante dos reglas que se contradicen, la respuesta nunca es una frase que arbitre: es eliminar el solapamiento para que un único archivo gobierne ese path.",
+      "tip_en": "With two rules that contradict each other, the answer is never a sentence that arbitrates: it is removing the overlap so a single file governs that path."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.3",
+        "section": "Glob Patterns Match Across the Entire Codebase",
+        "quote": "In a glob, `**` matches across directory levels. So `**/*.test.tsx` matches every test file in the codebase, wherever it is."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 - Task Statement 3.3 (Knowledge of)",
+        "quote": "How path-scoped rules load only when editing matching ﬁles, reducing irrelevant context and token usage"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.3-006",
+    "domain": 3,
+    "subdomain": "3.3",
+    "task_statement": "3.3 — Apply path-specific rules for conditional convention loading",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A developer adds `.claude/rules/testing.md` with `paths: [\"tests/*.test.ts\"]` and `.claude/rules/terraform.md` with `paths: [\"terraform/*\"]`, then edits `src/lib/format.test.ts` and `infra/prod/main.tf`. Neither rule loads: no Loaded notice, no conventions in context. The two files were also committed under `.claude/path-rules/`.",
+    "question": "Which two changes make the rules load for those files? (Select 2)",
+    "options": {
+      "A": "Move both rule files into `.claude/rules/`, the directory Claude Code reads rule definitions from.",
+      "B": "Add `alwaysApply: true` to each frontmatter block so the rules load at session start instead of waiting for a path match.",
+      "C": "Copy the same conventions into a `CLAUDE.md` inside each package that holds one of the matching files.",
+      "D": "Widen the patterns to match by file type anywhere: `\"**/*.test.ts\"` and `\"**/*.tf\"`, plus `\"terraform/**/*\"` for that tree.",
+      "E": "Wrap each pattern in single quotes inside the paths array so YAML preserves the wildcard characters literally."
+    },
+    "correct": [
+      "A",
+      "D"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Fallan dos cosas a la vez: los archivos no están en `.claude/rules/`, que es donde Claude Code busca las reglas, y unos patrones sin `**` solo casan un nivel de directorio, así que ni `src/lib/format.test.ts` ni `infra/prod/main.tf` entran. Corregir ubicación y patrones hace que la carga condicional funcione.",
+    "why_correct_en": "Two things fail at once: the files are not in `.claude/rules/`, where Claude Code looks for rule definitions, and patterns without `**` match a single directory level, so neither `src/lib/format.test.ts` nor `infra/prod/main.tf` qualifies. Fixing location and patterns makes conditional loading work.",
+    "option_rationales_es": {
+      "B": "No existe una clave `alwaysApply`; la carga condicional la dirige `paths`, y forzar carga permanente eliminaría justo el ahorro que se busca.",
+      "C": "Copiar convenciones a CLAUDE.md de paquete no hace que una regla cargue ni arregla el patrón; reintroduce las copias que se desincronizan.",
+      "E": "Entrecomillar un patrón es YAML válido y no afecta a los comodines; el fallo está en la ubicación de los archivos y en el alcance de los globs, no en las comillas."
+    },
+    "option_rationales_en": {
+      "B": "There is no `alwaysApply` key; conditional loading is driven by `paths`, and forcing permanent loading would remove exactly the saving being pursued.",
+      "C": "Copying conventions into package CLAUDE.md files does not make a rule load and does not fix the pattern; it brings back the copies that drift apart.",
+      "E": "Quoting a pattern is valid YAML and does not affect wildcards; the fault is the file location and the scope of the globs, not the quotes."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Cuando una regla no carga, comprueba primero la ruta del archivo (`.claude/rules/`) y después si el glob puede alcanzar el archivo real. Son dos fallos independientes y suelen venir juntos.",
+      "tip_en": "When a rule does not load, check the file location first (`.claude/rules/`) and then whether the glob can reach the real file. Those are two independent faults and they often arrive together."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.3",
+        "section": "How Path-Specific Rules Work",
+        "quote": "Rule files are in `.claude/rules/`. Each rule file starts with YAML frontmatter (a block of settings written in YAML) whose `paths` field lists glob patterns. The rules load only when you edit a matching file."
+      },
+      {
+        "source_id": "lesson-3.3",
+        "section": "Glob Patterns Match Across the Entire Codebase",
+        "quote": "In a glob, `**` matches across directory levels. So `**/*.test.tsx` matches every test file in the codebase, wherever it is."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.3-007",
+    "domain": 3,
+    "subdomain": "3.3",
+    "task_statement": "3.3 — Apply path-specific rules for conditional convention loading",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A team wants its test conventions applied automatically the moment a developer opens a test file: nothing to type, no command to remember. An engineer ships `.claude/skills/test-conventions/SKILL.md` and asks everyone to run `/test-conventions` before writing tests. In the first sprint, half the pull requests ignore the conventions.",
+    "question": "Which mechanism fits the requirement?",
+    "options": {
+      "A": "Keep the skill and add `argument-hint` plus a `paths` field, so it fires on matching files without anybody invoking it.",
+      "B": "Put the conventions in root `CLAUDE.md`, since automatic application and always-loaded amount to the same behaviour.",
+      "C": "Use a path-specific rule: a file in `.claude/rules/` whose `paths` glob covers test files, loaded when a matching file is read or edited.",
+      "D": "Paste the conventions into a header comment at the top of every test file so they travel with the code they govern."
+    },
+    "correct": "C",
+    "why_correct_es": "Para convenciones que deben moldear cada edición por tipo de archivo, el mecanismo es una regla de ruta: se carga al leer o editar un archivo que casa y permanece como guía mientras se trabaja. Nadie tiene que invocarla, que era el requisito.",
+    "why_correct_en": "For conventions that must shape every edit by file type, the mechanism is a path rule: it loads when a matching file is read or edited and stays as guidance while the work happens. Nobody has to invoke it, which was the requirement.",
+    "option_rationales_es": {
+      "A": "Una skill sigue siendo un flujo que se invoca bajo demanda; añadirle campos no la convierte en guía permanente aplicada a cada edición del archivo.",
+      "B": "Cargar siempre no es aplicar automáticamente por tipo de archivo: paga tokens en sesiones que no tocan tests y no distingue el contexto.",
+      "D": "Los comentarios de cabecera no son configuración: se desactualizan archivo a archivo y no hay un punto único donde cambiar la convención."
+    },
+    "option_rationales_en": {
+      "A": "A skill is still a workflow invoked on demand; adding fields to it does not make it standing guidance applied to every edit of the file.",
+      "B": "Always loading is not automatic application by file type: it pays tokens in sessions that never touch tests and does not distinguish context.",
+      "D": "Header comments are not configuration: they go stale file by file and there is no single place where the convention changes."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Distingue mecanismo: skill = flujo que se invoca; regla de ruta = guía que se carga sola al tocar ciertos archivos; raíz = todo, siempre. El enunciado pide lo segundo.",
+      "tip_en": "Tell the mechanisms apart: skill = a workflow you invoke; path rule = guidance that loads itself when certain files are touched; root = everything, always. The prompt asks for the second."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.3",
+        "section": "Exam Traps",
+        "quote": "Both skills and .claude/rules/ can auto-activate via a paths field. But rules stay in context as guidance once Claude reads a matching file."
+      },
+      {
+        "source_id": "lesson-3.3",
+        "section": "How Path-Specific Rules Work",
+        "quote": "A path-specific rule loads its conventions only when you edit files that match its glob patterns (patterns that describe a set of file paths)."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.3-008",
+    "domain": 3,
+    "subdomain": "3.3",
+    "task_statement": "3.3 — Apply path-specific rules for conditional convention loading",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "On day one a new hire runs `/context` in a fresh session and finds no entry for the three files in `.claude/rules/` under Memory files. Concluding that conditional loading is broken, they paste all three rule bodies into root `CLAUDE.md` and open a pull request.",
+    "question": "What is the correct response to what they observed?",
+    "options": {
+      "A": "Nothing is wrong: path-scoped rules are absent at launch by design and load when Claude reads or edits a matching file, printing a Loaded notice for that file.",
+      "B": "Add `@.claude/rules/testing.md` imports to root `CLAUDE.md` so the rule files show up under Memory files at launch.",
+      "C": "Rename each rule file to `CLAUDE.md` inside the directory it targets, since `/context` only lists files with that name.",
+      "D": "Restart the session after each edit and re-run `/context` until the rule appears, treating a missing entry as a broken glob."
+    },
+    "correct": "A",
+    "why_correct_es": "Las reglas con alcance de ruta no entran al arrancar: se cargan cuando Claude lee o edita un archivo que casa, y la terminal imprime una línea Loaded para ese archivo. Su ausencia inicial en `/context` es el comportamiento esperado, no un fallo.",
+    "why_correct_en": "Path-scoped rules do not enter at launch: they load when Claude reads or edits a matching file, and the terminal prints a Loaded line for that file. Their absence from `/context` at start is expected behaviour, not a defect.",
+    "option_rationales_es": {
+      "B": "Importar los archivos desde la raíz los convierte en contexto de arranque permanente: recupera el coste que la regla evitaba y ya no es una carga condicional.",
+      "C": "Renombrar a `CLAUDE.md` abandona el mecanismo: `/context` lista lo cargado al inicio, y un CLAUDE.md de directorio tiene otro alcance y otro mantenimiento.",
+      "D": "Reiniciar no hace aparecer la regla: mientras no se toque un archivo que casa, no hay nada que cargar, así que la prueba no demuestra nada sobre el glob."
+    },
+    "option_rationales_en": {
+      "B": "Importing the files from the root turns them into permanent startup context: it restores the cost the rule was avoiding and is no longer conditional loading.",
+      "C": "Renaming to `CLAUDE.md` abandons the mechanism: `/context` lists what loaded at start, and a directory CLAUDE.md has different scope and different maintenance.",
+      "D": "Restarting does not make the rule appear: until a matching file is touched there is nothing to load, so the test proves nothing about the glob."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Que una regla no aparezca en `/context` al inicio es correcto: la lista es de arranque. La prueba válida es editar un archivo que casa y ver la línea Loaded de esa regla y de ninguna otra.",
+      "tip_en": "A rule missing from `/context` at start is correct: that list is the startup set. The valid test is editing a matching file and seeing the Loaded line for that rule and for no other."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.3",
+        "section": "Build Exercise",
+        "quote": "A path-scoped rule loads when Claude reads a matching file. Claude Code prints a one-line Loaded notice for it."
+      },
+      {
+        "source_id": "lesson-3.3",
+        "section": "Build Exercise",
+        "quote": "At launch, /context lists none of the three path-scoped rule files under Memory files. When Claude edits a .test.ts file, the terminal shows a Loaded line for .claude/rules/testing.md."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.3-009",
+    "domain": 3,
+    "subdomain": "3.3",
+    "task_statement": "3.3 — Apply path-specific rules for conditional convention loading",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research platform has Python test modules next to their sources in more than fifty directories. A tech lead proposes generating a small `CLAUDE.md` per test directory from a template and re-running the generator monthly to keep the copies in sync. Reviewers already found two copies that contradict each other.",
+    "question": "Why should the team use a path-specific rule instead?",
+    "options": {
+      "A": "One rule in `.claude/rules/` with a `**/test_*.py` pattern covers every directory, and changing a convention is a single edit instead of fifty copies that drift.",
+      "B": "Subdirectory `CLAUDE.md` files are ignored by Claude Code, so the generated copies would never load in the first place.",
+      "C": "`CLAUDE.md` cannot express Python conventions, so a rules file is the only mechanism that supports non-TypeScript languages.",
+      "D": "The copies would work, but glob matching is cheaper to evaluate than reading many files, and the maintenance burden is the same either way."
+    },
+    "correct": "A",
+    "why_correct_es": "Un CLAUDE.md de directorio cubre solo su directorio: cincuenta y tantas carpetas exigen cincuenta y tantas copias que se desincronizan. Una regla con `**` casa el tipo de archivo en todo el árbol y concentra la convención en un único archivo editable.",
+    "why_correct_en": "A directory CLAUDE.md covers only its own directory: fifty-odd folders demand fifty-odd copies that fall out of sync. A rule with a `**` pattern matches the file type across the whole tree and keeps the convention in a single editable file.",
+    "option_rationales_es": {
+      "B": "Los CLAUDE.md de subdirectorio sí se leen; el problema no es que se ignoren, sino que hay que replicarlos y mantenerlos sincronizados.",
+      "C": "El lenguaje no es la limitación: ambos mecanismos transportan texto, y el criterio de elección es la dispersión de los archivos, no el lenguaje.",
+      "D": "El coste de mantenimiento no es igual: cincuenta copias generadas y regeneradas mensualmente siguen divergiendo, y el ahorro de evaluación no compensa ese coste."
+    },
+    "option_rationales_en": {
+      "B": "Subdirectory CLAUDE.md files are read; the problem is not that they are ignored but that they must be replicated and kept in sync.",
+      "C": "The language is not the limitation: both mechanisms carry text, and the choice depends on how dispersed the files are, not on the language.",
+      "D": "The maintenance burden is not the same: fifty generated copies, regenerated monthly, still diverge, and cheaper evaluation does not offset that cost."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Ante convenciones para un tipo de archivo repartido por muchas carpetas, la respuesta siempre es regla de ruta con glob. Copiar CLAUDE.md en cada carpeta es el distractor clásico del examen.",
+      "tip_en": "For conventions covering one file type spread across many folders, the answer is always a path rule with a glob. Copying a CLAUDE.md into every folder is the exam's classic distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.3",
+        "section": "Why Not Directory-Level CLAUDE.md?",
+        "quote": "A directory-level CLAUDE.md covers only its own directory. Test files across 50+ directories would need a CLAUDE.md in each."
+      },
+      {
+        "source_id": "lesson-3.3",
+        "section": "Exam Traps",
+        "quote": "When conventions must apply to files spread across 50+ directories (like co-located test files), path-specific rules with glob patterns are correct."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.3-010",
+    "domain": 3,
+    "subdomain": "3.3",
+    "task_statement": "3.3 — Apply path-specific rules for conditional convention loading",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A team is deciding where four pieces of guidance should live in a repo with a `packages/billing` package and co-located tests all over the codebase: (i) commit message conventions for everyone, (ii) billing package conventions, (iii) test conventions for every `*.test.ts` and `*.test.tsx` file, and (iv) a release-notes workflow used occasionally on demand.",
+    "question": "Which two placements are correct? (Select 2)",
+    "options": {
+      "A": "Commit message conventions go in `.claude/rules/commits.md` with `paths: [\"**/*\"]`, so they apply to every file in the repo.",
+      "B": "Billing package conventions go in a `CLAUDE.md` inside `packages/billing/`.",
+      "C": "Test conventions go in a `CLAUDE.md` committed into every directory that holds test files.",
+      "D": "The release-notes workflow goes in root `CLAUDE.md` so it is always available when someone needs it.",
+      "E": "Test conventions go in `.claude/rules/testing.md` with `paths: [\"**/*.test.ts\", \"**/*.test.tsx\"]`."
+    },
+    "correct": [
+      "B",
+      "E"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Cada mecanismo tiene su forma: lo universal en la raíz, lo de un paquete en el CLAUDE.md de ese directorio, lo de un tipo de archivo disperso en una regla con glob, y los flujos que se invocan bajo demanda en skills. Un paquete es un directorio concreto y unos tests están repartidos por el árbol, así que `B` y `E` son las colocaciones correctas.",
+    "why_correct_en": "Each mechanism has its shape: universal standards in the root, one package's rules in that directory's CLAUDE.md, one dispersed file type in a glob rule, and on-demand workflows in skills. A package is a concrete directory and the tests are spread across the tree, so `B` and `E` are the correct placements.",
+    "option_rationales_es": {
+      "A": "Una regla con `paths: [\"**/*\"]` casa con todo y carga en cada sesión: replica el coste de la raíz sin aportar alcance condicional.",
+      "C": "Una copia por directorio es exactamente el mantenimiento que las reglas vinieron a eliminar, y las copias acaban divergiendo.",
+      "D": "La raíz carga en toda sesión: un flujo que se usa de vez en cuando pertenece a una skill que se invoca, no al contexto permanente de todo el equipo."
+    },
+    "option_rationales_en": {
+      "A": "A rule with `paths: [\"**/*\"]` matches everything and loads in every session: it replicates the root file's cost without providing conditional scope.",
+      "C": "One copy per directory is exactly the maintenance the rules exist to remove, and the copies end up diverging.",
+      "D": "The root loads in every session: a workflow used now and then belongs in a skill that gets invoked, not in the permanent context of the whole team."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Empareja cada necesidad con su mecanismo antes de mirar opciones: universal→raíz, paquete→CLAUDE.md de ese directorio, tipo de archivo disperso→regla con glob, bajo demanda→skill. Cualquier opción que cruce ese emparejamiento es distractor.",
+      "tip_en": "Pair each need with its mechanism before reading options: universal→root, one package→that directory's CLAUDE.md, dispersed file type→glob rule, on demand→skill. Any option that breaks that pairing is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.3",
+        "section": "When to Use Each Approach",
+        "quote": "The retailer's team puts team-wide standards in root CLAUDE.md, and its test and Terraform conventions in path-specific rules."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 - Task Statement 3.3 (Knowledge of)",
+        "quote": "The advantage of glob-pattern rules over directory-level CLAUDE.md ﬁles for conventions that span multiple directories (e.g., test ﬁles spread throughout a codebase)"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  }
+]

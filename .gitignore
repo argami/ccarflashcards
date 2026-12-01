@@ -1,0 +1,16 @@
+# Salida del build: la web publicada vive en la rama gh-pages, no aquí.
+site/
+
+# Entorno local
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Estado y secretos de wrangler (el token de AE y la clave del panel)
+sync/.wrangler/
+sync/.dev.vars
+
+# Artefactos generados con el mismo nombre que sus fuentes
+build/ccarflashcards.html
+build/ccarflashcards.apkg

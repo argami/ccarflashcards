@@ -1,0 +1,158 @@
+[
+  {
+    "question_number": 4,
+    "question": "A team has finished a shared analysis of a monolith's test suite in one session and now wants to compare two independent refactoring strategies (extract-service vs. strangler-fig) starting from that same analyzed baseline, without letting either exploration corrupt the other or the original session. What is the most appropriate mechanism?",
+    "options": {
+      "A": "Use /rewind to return to the analysis checkpoint after the first strategy, giving the second run the same context.",
+      "B": "Resume the analysis with --resume --fork-session once per strategy, giving each run its own new session from that point.",
+      "C": "Resume the analysis with --resume once per strategy, giving each run the full analysis context from that point.",
+      "D": "Start a new session per strategy and rerun the test-suite analysis in each, giving each run its own fresh context."
+    },
+    "correct_answer": "B",
+    "justification": "Comparing divergent approaches from a shared completed-analysis baseline is exactly the fork_session use case: independent branches from a common point, without affecting each other or the original (1.7).",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 5,
+    "question": "A PreToolUse hook needs to block refunds above $500 only when they target a specific merchant category, based on a field named category inside the refund tool's arguments. The hook is registered with matcher=\"refund_customer\". Where should the category check be implemented?",
+    "options": {
+      "A": "In the matcher string, by writing a regex such as refund_customer.*category=restricted so the SDK filters on the argument before invoking the callback",
+      "B": "In the tool's own MCP server definition, since PreToolUse hooks cannot inspect individual tool arguments under any circumstances",
+      "C": "Inside the callback function itself, by reading input_data[\"tool_input\"][\"category\"] and applying the conditional logic there, since matchers only filter by tool name",
+      "D": "In a second, separate matcher field called argument_matcher that the HookMatcher accepts alongside the tool-name matcher"
+    },
+    "correct_answer": "C",
+    "justification": "Matchers only filter on tool name/pattern; argument-level conditional logic (like checking a category field) must be implemented inside the hook callback itself.",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 6,
+    "question": "An architect is designing the output schema for research subagents that will feed a downstream synthesis agent producing a due-diligence report. The architect wants downstream agents to be able to verify and re-attribute every claim without re-reading the original documents. What should each subagent's structured output include for every extracted claim?",
+    "options": {
+      "A": "The claim text, the name of the subagent that extracted it, and the research task the coordinator assigned it",
+      "B": "The claim text, the name or URL of the source document, and the passage from that document that backs the claim",
+      "C": "The claim text, a numeric confidence score from the subagent, and its rating of how reliable the source is",
+      "D": "The claim text, a short summary of the surrounding paragraph, and the general subject area of the source"
+    },
+    "correct_answer": "B",
+    "justification": "This matches the claim-source mapping pattern: claim, source document/URL, and the supporting excerpt — structured metadata that preserves attribution (1.3 / 5.6).",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 10,
+    "question": "A platform team is building a shared agentic-loop library for several internal agents. One engineer proposes checking response.stop_reason in (\"tool_use\", \"end_turn\") and treating both values as \"continue the loop.\" What is wrong with treating \"end_turn\" as a continue condition in this shared loop?",
+    "options": {
+      "A": "\"end_turn\" is returned when Claude issues several tool calls in parallel, so continuing on it makes the loop run the same tool calls a second time",
+      "B": "\"end_turn\" is returned when a response is cut off at the token limit, so continuing on it resends a truncated reply and the loop never reaches a final answer",
+      "C": "\"end_turn\" is returned when Claude finishes its answer without requesting a tool, so continuing on it sends another request after the work is complete",
+      "D": "\"end_turn\" is returned when a custom stop sequence is matched, so continuing on it restarts generation that the application deliberately halted"
+    },
+    "correct_answer": "C",
+    "justification": "end_turn signals Claude is done; continuing the loop on it sends an unnecessary extra request after the task is already finished (1.1 agentic loop fundamentals).",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 11,
+    "question": "A researcher tasks an agent with answering an open-ended question: \"What is causing the 15% increase in checkout abandonment over the last month?\" The relevant data sources, whether logs, analytics dashboards, or recent deploys, are not specified in advance and depend on what early findings suggest. How should this task be decomposed?",
+    "options": {
+      "A": "Hand the full question to one subtask with access to logs, analytics and deploy history, and accept the first explanation it reports as the answer",
+      "B": "Start with one exploratory subtask on the abandonment data, review what it returns, then spawn further subtasks aimed at the strongest leads it surfaces",
+      "C": "Draw up a plan with one subtask each for analytics dashboards, server logs and recent deploys, then run them in that sequence and merge the findings",
+      "D": "Split the checkout system into components, give each its own analysis subtask, then run one integration subtask that combines the component findings"
+    },
+    "correct_answer": "B",
+    "justification": "Unknown/open-ended scope where next steps depend on findings is the textbook case for dynamic adaptive decomposition rather than a fixed sequential pipeline (1.6).",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 12,
+    "question": "An agent connects to two MCP servers named \"billing\" and \"inventory\". An architect wants a single PreToolUse hook to run for every tool exposed by the \"billing\" server, without matching any tool from \"inventory\" or any built-in tool like Bash or Read. Which matcher achieves this?",
+    "options": {
+      "A": "billing",
+      "B": "mcp__billing__.*",
+      "C": "^mcp__billing__$",
+      "D": "^mcp__"
+    },
+    "correct_answer": "B",
+    "justification": "MCP tool names follow mcp__<server>__<tool>; a wildcard on the billing namespace prefix (mcp__billing__.*) matches every billing tool and nothing else. (C) anchors to an exact empty tool name and matches nothing; (A) and (D) are too broad or don't match the naming convention.",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 13,
+    "question": "A refund workflow requires that process_refund always be called with the exact customer_id captured by an earlier verified get_customer call, never a value the model retypes from the conversation. A PreToolUse hook already blocks the call when no verified ID exists in session state. What should the hook do once a verified ID is present, to prevent the model from substituting a different ID string?",
+    "options": {
+      "A": "Return permissionDecision \"ask\" with a prompt showing the verified ID, so a reviewer compares it with the model's customer_id and approves each refund call",
+      "B": "Return permissionDecision \"deny\" with a reason giving the verified ID, so the model retries process_refund and passes the customer_id from that message",
+      "C": "Return permissionDecision \"allow\" with no updatedInput, so the refund runs with the customer_id the model supplied once session state holds a verified ID",
+      "D": "Return permissionDecision \"allow\" with updatedInput that replaces customer_id with the verified ID from session state, so the refund runs with the stored value"
+    },
+    "correct_answer": "D",
+    "justification": "A PreToolUse hook can modify the tool call directly via updatedInput, deterministically forcing the correct verified ID rather than relying on the model to retype it correctly (1.5).",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 14,
+    "question": "A build-automation loop's exception handler catches a tool execution failure, appends a tool_result block with \"is_error\": true describing the failure, and sends the updated conversation back to Claude. A reviewer argues the loop should terminate immediately on any tool failure instead. Why is appending the error and continuing generally the better design here?",
+    "options": {
+      "A": "Claude reads the failure details on its next turn, which lets it retry with adjusted arguments or choose a different tool for the same step",
+      "B": "The Messages API re-runs the failed call itself when is_error is set, which gives the same tool a fresh attempt on the next request",
+      "C": "The is_error field acts as the loop's exit condition, which makes a separate stop_reason check unnecessary for the later turns of the conversation",
+      "D": "The is_error flag marks the tool as unavailable, which makes Claude drop it and answer from its training knowledge for the rest of the conversation"
+    },
+    "correct_answer": "A",
+    "justification": "Appending the tool result (including errors) to history before the next call lets Claude reason over the failure and adapt — model-driven decision-making within the agentic loop (1.1).",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 18,
+    "question": "A billing MCP server exposes several tools: issue_refund, void_authorization, and apply_credit, all of which move money and should be gated behind the same identity-verification check. Writing three nearly identical PreToolUse hooks, one per tool name, would work but creates duplication the architect wants to avoid. What matcher approach covers all three with one hook registration, without also matching unrelated read-only tools from the same server?",
+    "options": {
+      "A": "Register one PreToolUse hook with the matcher \"mcp__billing__(issue_refund|void_authorization|apply_credit)\", listing the three money-moving tools by name",
+      "B": "Register one PreToolUse hook with the matcher \"mcp__billing__.*\", targeting the billing server's tools through a wildcard on its namespace prefix",
+      "C": "Register one PreToolUse hook with the matcher \"mcp__billing__issue_refund|void_authorization|apply_credit\", listing the three money-moving tools by name",
+      "D": "Register one PreToolUse hook with the matcher \"mcp__billing\", targeting the billing server's tools through the namespace prefix shared by those tools"
+    },
+    "correct_answer": "A",
+    "justification": "Grouping the three exact tool names in parentheses scopes the match precisely to those tools. (B) and (D) use a bare namespace wildcard/prefix that also matches unrelated read-only billing tools; (C) lacks grouping so the alternation isn't scoped to the billing namespace.",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 23,
+    "question": "An architect wants a compliance rule enforced so reliably that it must hold even if the model's system prompt is later edited by another team member who is unaware of the refund policy. Which design property makes a PreToolUse hook the right mechanism for this, compared to keeping the rule only in the system prompt?",
+    "options": {
+      "A": "The hook output is treated by the model as a higher-priority instruction than the system prompt, so the refund rule takes precedence in the model's reasoning when the prompt text has been edited.",
+      "B": "The hook re-injects the refund policy text into the model's context when each session starts, so the instruction is restored in the conversation even after the prompt text has been edited.",
+      "C": "The hook is defined in the same configuration file as the system prompt, so the refund logic is saved and versioned together with the prompt text and follows it through each revision of that file.",
+      "D": "The hook is registered in application code outside the prompt file, so the refund check runs on each matching tool call whatever the prompt text says, and a prompt edit cannot switch that check off."
+    },
+    "correct_answer": "D",
+    "justification": "Hooks live in deterministic application code, outside the probabilistic prompt layer, so editing the prompt cannot disable the enforcement (1.4 / 1.5).",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 32,
+    "question": "A team is building a \"doc-reviewer\" subagent that should be able to read and comment on documentation but must never be able to modify files, even accidentally. The coordinator itself has Read, Edit, Write, Grep, and Glob available. How should the doc-reviewer's AgentDefinition be configured to guarantee this constraint?",
+    "options": {
+      "A": "Give doc-reviewer the same tools as the coordinator, then rely on the description field to signal that the subagent is read-only in practice",
+      "B": "Set tools to [\"Read\", \"Grep\"] on the doc-reviewer definition so it inherits only the listed read tools regardless of what the coordinator has available",
+      "C": "Set the coordinator's own allowedTools to just [\"Read\", \"Grep\"] for the duration of the review so neither agent can access Edit or Write",
+      "D": "Leave tools unset on the doc-reviewer definition and instead instruct it in the prompt field never to call Edit or Write during its review"
+    },
+    "correct_answer": "B",
+    "justification": "Explicit tool restrictions in the AgentDefinition itself guarantee the constraint deterministically, independent of what the coordinator has available (1.3).",
+    "domain": "Módulo 1 — Agent Orchestration"
+  },
+  {
+    "question_number": 36,
+    "question": "A large multi-agent exploration run is paused partway through, with several agents already having completed and returned results. The architect resumes the run within the same session. What happens to the agents that had already completed?",
+    "options": {
+      "A": "Finished agents lose their output at the pause, and the resumed run starts over with a fresh set of agents.",
+      "B": "Finished agents return their stored results without running again, and only the unfinished agents run live.",
+      "C": "Finished agents run again from the start of the workflow, and the run then yields one consistent set of results.",
+      "D": "Finished agents keep their results only if the session is exited and reopened, and the others then continue."
+    },
+    "correct_answer": "B",
+    "justification": "--resume restores the full session history, including completed tool/subagent results; only incomplete work needs to continue (1.7).",
+    "domain": "Módulo 1 — Agent Orchestration"
+  }
+]

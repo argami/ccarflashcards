@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D5-5.5-001",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An accounts-payable team runs invoice extraction with field-level confidence scores. Routing uses one global rule: any field at 0.90 or above is posted to the ledger, anything below goes to a reviewer. An audit of 400 posted invoices finds the totalAmount field was right 79% of the time at that score, while invoiceDate in the same band was right 96%. The engineering lead wants to keep the rule because the model 'reports high confidence' on the amounts it posts.",
+    "question": "What has to happen before 0.90 can authorise an automatic posting of amounts?",
+    "options": {
+      "A": "Drop the global cut-off to 0.80 for every field, so more extractions reach a reviewer and fewer confident mistakes are posted.",
+      "B": "Ask the model for a written justification plus a second confidence score per field, and average the two into one routing number.",
+      "C": "Calibrate confidence separately per field type against a labelled validation set and set segment-specific thresholds, so a score stands for a measured accuracy rate.",
+      "D": "Compare the 0.90 cut-off with the reviewer override rate on the low-confidence queue, and raise the threshold while overrides stay rare."
+    },
+    "correct": "C",
+    "why_correct_es": "La confianza que declara el modelo es una estimación, no una tasa medida: el mismo 0.90 vale 96% en fechas y 79% en importes. Solo un conjunto de validación etiquetado permite construir la curva que traduce cada puntuación en precisión real por campo y por tipo de documento, y de ahí salen umbrales distintos por segmento.",
+    "why_correct_en": "The confidence the model reports is an estimate, not a measured rate: the same 0.90 means 96% on dates and 79% on amounts. Only a labelled validation set lets you build the curve that turns each score into real accuracy per field and per document type, and from it derive different thresholds per segment.",
+    "option_rationales_es": {
+      "A": "Bajar el corte sin calibrar solo mueve el problema: inundaría la revisión con fechas correctas y seguiría dejando pasar importes erróneos que puntúan por encima de 0.80.",
+      "B": "Una segunda puntuación del mismo modelo sigue siendo una estimación sin verdad de referencia; promediar dos números no calibrados no los convierte en una tasa medida.",
+      "D": "La tasa de anulación en la banda revisada mide los casos que el modelo ya marcó como dudosos; ese sesgo de selección no dice nada sobre la precisión de la banda que se automatiza."
+    },
+    "option_rationales_en": {
+      "A": "Lowering the cut-off without calibrating only moves the problem: it floods review with correct dates and still lets wrong amounts scoring above 0.80 through.",
+      "B": "A second score from the same model is still an estimate with no ground truth; averaging two uncalibrated numbers does not turn them into a measured rate.",
+      "D": "The override rate in the reviewed band measures the cases the model already flagged as doubtful; that selection bias says nothing about the accuracy of the band being automated."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la solución consiste en pedirle al modelo otra señal de confianza o en leer su seguridad declarada como si fuera precisión, es el anti-patrón de fiarse del autojuicio. La respuesta correcta siempre introduce un conjunto etiquetado y umbrales por campo.",
+      "tip_en": "If the fix is to ask the model for another confidence signal or to read its stated certainty as accuracy, that is the self-report anti-pattern. The correct answer always brings in a labelled set and per-field thresholds."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "Field-Level Confidence Calibration",
+        "quote": "The raw confidence scores from the model are not calibrated. A reported 0.95 might be correct 88% of the time on certain field types and 99% on others."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "Field-Level Confidence Calibration",
+        "quote": "Calibration requires labelled validation sets (ground truth data)."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.5-002",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A ticketing platform classifies inbound messages into queues with an intent model. Measured accuracy is 97.4% overall, so leadership turns on automatic routing for every ticket above 0.90 confidence and disables the manual triage step. Six weeks later, 41% of tickets arriving from a newly onboarded Spanish-language help centre sit in the wrong queue; their volume is 3% of traffic and the aggregate number has not moved.",
+    "question": "Which measurement would have caught this before automatic routing was enabled?",
+    "options": {
+      "A": "Accuracy broken down by ticket source and language for the intent field specifically, reviewed segment by segment before any segment is automated.",
+      "B": "A larger held-out validation set drawn from the same overall traffic mix, so the confidence interval around 97.4% is tighter.",
+      "C": "A monthly dashboard of aggregate accuracy with an alert whenever it falls by more than one point.",
+      "D": "A second model acting as judge of the first, with every disagreement sent to a human reviewer."
+    },
+    "correct": "A",
+    "why_correct_es": "El 97.4% está dominado por el tráfico mayoritario: el segmento nuevo es tan pequeño que su fallo no mueve la media. La única forma de verlo es medir por segmento de documento u origen y por campo antes de automatizar, porque en esos segmentos el error tiene además el mayor impacto de negocio.",
+    "why_correct_en": "The 97.4% is dominated by majority traffic: the new segment is small enough that its failure does not move the average. The only way to see it is to measure per source segment and per field before automating, since errors in those segments also carry the highest business impact.",
+    "option_rationales_es": {
+      "B": "Más datos de la misma distribución solo estrechan el intervalo alrededor de un número que sigue ocultando el segmento pequeño; el problema es de desagregación, no de tamaño de muestra.",
+      "C": "Una alerta sobre el agregado llega tarde y nunca saltará: un 3% de tráfico no puede arrastrar una media del 97%.",
+      "D": "El segundo modelo es otro clasificador sin calibrar; un desacuerdo entre modelos no es verdad de referencia ni localiza qué segmento falla."
+    },
+    "option_rationales_en": {
+      "B": "More data from the same distribution only narrows the interval around a number that still hides the small segment; the problem is disaggregation, not sample size.",
+      "C": "An alert on the aggregate arrives late and will never fire: 3% of traffic cannot drag a 97% average.",
+      "D": "The second model is another uncalibrated classifier; disagreement between models is not ground truth and does not localise which segment is failing."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Cualquier opción que mejore la medición agregada (más muestra, alertas sobre el total, comité de modelos) deja intacto el fallo por segmento. La correcta desagrega por tipo y campo antes de automatizar.",
+      "tip_en": "Any option that improves the aggregate measurement (more data, alerts on the total, a model panel) leaves the per-segment failure untouched. The correct one disaggregates by type and field before automating."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "The Aggregate Metrics Trap",
+        "quote": "This average hides three document types with unacceptable accuracy."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "The Aggregate Metrics Trap",
+        "quote": "Never decide what to automate from aggregate metrics alone."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.5-003",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An SDK agent reconciles vendor statements and posts ledger adjustments. After one wrong posting, operations requires a human to approve every single adjustment before the write. Within a week the queue holds 2,300 items, median wait is 19 hours, and reviewers clear 97% in under eight seconds. A duplicated line item got through the queue approved, and no automated adjustment has ever been reviewed twice.",
+    "question": "What should replace the blanket approval step?",
+    "options": {
+      "A": "Keep 100% review but add a second approver for every adjustment above 10,000 euros, so the queue is at least risk-tiered.",
+      "B": "Give reviewers a 60-second timer per item and a short checklist, so approvals become deliberate instead of reflexive.",
+      "C": "Move the check into the agent's system prompt, instructing it to re-verify its own arithmetic before posting each adjustment.",
+      "D": "Route by calibrated per-segment thresholds and audit the automated items with a stratified sample, so reviewer time goes to uncertainty and to the sampled population."
+    },
+    "correct": "D",
+    "why_correct_es": "Revisar el 100% gasta toda la capacidad en elementos que el modelo maneja bien y deja sin juicio humano justo los ambiguos; cuando el volumen supera la capacidad, la aprobación se vuelve un trámite de segundos. La salida es un umbral calibrado que automatice lo validado y un muestreo estratificado que vigile lo automatizado, no una puerta que nadie puede atender.",
+    "why_correct_en": "Reviewing 100% spends the whole capacity on items the model handles well and leaves the ambiguous ones without human judgement; once volume exceeds capacity, approval degrades into a seconds-long formality. The way out is a calibrated threshold that automates what was validated plus stratified sampling that watches the automated population, not a gate nobody can staff.",
+    "option_rationales_es": {
+      "A": "Añadir un segundo aprobador solo duplica el coste de una cola que ya está desbordada; el 99% de los elementos sigue siendo ruido para el revisor y el cuello de botella empeora.",
+      "B": "El visto bueno en ocho segundos es el síntoma, no la causa: sin priorización por incertidumbre, el revisor tiene delante sobre todo elementos limpios y un temporizador no le dice cuál mirar.",
+      "C": "Pedirle al modelo que se autocontrole en el prompt no aporta ninguna medición: es exactamente la confianza no validada que produjo el error original."
+    },
+    "option_rationales_en": {
+      "A": "Adding a second approver only doubles the cost of an already overwhelmed queue; 99% of the items are still noise for the reviewer and the bottleneck gets worse.",
+      "B": "The eight-second approval is the symptom, not the cause: without uncertainty prioritisation the reviewer mostly sees clean items, and a timer does not tell them which one to look at.",
+      "C": "Asking the model to self-check in the prompt adds no measurement: it is exactly the unvalidated confidence that produced the original error."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Cuando la respuesta es 'que lo revise una persona' para todo, la puerta existe pero no filtra nada. La correcta mantiene la puerta automática calibrada y reserva la revisión para la incertidumbre y la muestra de auditoría.",
+      "tip_en": "When the answer is 'have a person check everything', the gate exists but filters nothing. The correct one keeps a calibrated automated gate and reserves review for uncertainty and the audit sample."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "What You Need to Know",
+        "quote": "The core challenge is to use the limited capacity of the reviewers to get the highest accuracy at the lowest cost."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "Field-Level Confidence Calibration",
+        "quote": "Fields above the calibrated threshold: automated, with stratified sampling"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.5-004",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A review agent flags risky database migrations in pull requests and two engineers audit its flags before merge. One rejects a flag because 'that retry loop is unbounded'; the other approves the identical pattern as 'fine for a queue consumer'. Weekly inter-rater agreement is 54% and both engineers conclude the agent is inconsistent. No written definition exists of what counts as a blocking finding: they were told to use their judgement.",
+    "question": "What is the actual defect in this review workflow?",
+    "options": {
+      "A": "The agent needs temperature zero and a longer reasoning budget, so the same diff always produces the same verdict.",
+      "B": "The review step has no explicit rubric defining each finding category and the evidence it requires, so the disagreement measures reviewer variance rather than model quality.",
+      "C": "The two engineers should be replaced by a third model that adjudicates when their verdicts differ.",
+      "D": "The agent flags too many migrations; suppressing low-severity flags would leave only clear-cut cases and raise agreement."
+    },
+    "correct": "B",
+    "why_correct_es": "Sin una definición escrita de qué constituye un hallazgo bloqueante y con qué evidencia, cada revisor aplica un criterio distinto y la tasa de acuerdo mide esa varianza, no la fiabilidad del agente. La calibración exige una referencia de verdad acordada: es la misma condición que un conjunto etiquetado impone a las puntuaciones del modelo.",
+    "why_correct_en": "Without a written definition of what constitutes a blocking finding and what evidence it requires, each reviewer applies a different standard and the agreement rate measures that variance, not the agent's reliability. Calibration requires an agreed ground truth: the same condition a labelled set imposes on model scores.",
+    "option_rationales_es": {
+      "A": "La repetibilidad del veredicto del modelo no hace que dos personas apliquen el mismo criterio; la temperatura no toca la regla de decisión humana.",
+      "C": "Un tercer modelo hereda las mismas categorías sin definir y añade una capa de decisión que nadie puede auditar ni explicar al equipo de cumplimiento.",
+      "D": "Subir el acuerdo eliminando los hallazgos discutidos hace desaparecer en silencio casos legítimamente bloqueantes: es blanquear el desacuerdo, no resolverlo."
+    },
+    "option_rationales_en": {
+      "A": "Repeatability of the model's verdict does not make two people apply one standard; temperature does not touch the human decision rule.",
+      "C": "A third model inherits the same undefined categories and adds a decision layer nobody can audit or explain to compliance.",
+      "D": "Raising agreement by removing the contested findings silently drops legitimately blocking cases: that launders disagreement instead of resolving it."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si dos revisores discrepan y la conclusión es 'el modelo es inconsistente', mira primero la rúbrica: sin categorías y evidencia definidas, la métrica de acuerdo no mide al modelo. La correcta escribe la rúbrica antes de calibrar a las personas.",
+      "tip_en": "If two reviewers disagree and the conclusion is 'the model is inconsistent', look at the rubric first: without defined categories and evidence, the agreement metric does not measure the model. The correct answer writes the rubric before calibrating the people."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "What You Need to Know",
+        "quote": "Calibration checks those scores against known correct answers."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "Field-Level Confidence Calibration",
+        "quote": "Calibration requires labelled validation sets (ground truth data)."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.5-005",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A clinical-research pipeline extracts eligibility criteria from trial PDFs. QA samples 200 extractions a month, all drawn from the review queue, meaning confidence below 0.85. For nine months the reported error rate sits at 3%. Then a pharma partner shows that since one journal changed its table layout, inclusion criteria have been merged with exclusion criteria at 0.94 confidence; 11% of those documents are wrong and none of them was ever sampled.",
+    "question": "What was missing from this QA design?",
+    "options": {
+      "A": "A larger monthly draw from the same review queue, to shrink the error bar on the 3% figure.",
+      "B": "A drift monitor on input document length and font, alerting when a publisher changes its layout.",
+      "C": "Raising the review threshold to 0.95 so more extractions fall into the sampled band.",
+      "D": "A stratified random sample that includes the automated high-confidence strata, which is the only channel through which a novel error on automated items can surface."
+    },
+    "correct": "D",
+    "why_correct_es": "La cola de revisión excluye por construcción todo lo que se automatizó, y ahí es donde vive el patrón de error nuevo: nadie mira esos elementos, así que solo un muestreo estratificado que los incluya puede detectarlo. Muestrear más de la misma cola refuerza el punto ciego.",
+    "why_correct_en": "The review queue excludes by construction everything that was automated, and that is exactly where the novel error pattern lives: nobody looks at those items, so only a stratified sample that includes them can detect it. Sampling more of the same queue reinforces the blind spot.",
+    "option_rationales_es": {
+      "A": "Más elementos de la misma cola estrechan el intervalo sobre una población que nunca contiene los automatizados; el error del 11% queda fuera del universo medido.",
+      "B": "Longitud y tipografía son señales proxy: avisan del cambio de maquetación pero no dicen si la extracción resultante es correcta, que es lo que hay que medir.",
+      "C": "Subir el umbral mueve volumen a revisión pero deja la banda 0.95–1.0 sin observar, y encima consume capacidad en elementos que el modelo resolvía bien."
+    },
+    "option_rationales_en": {
+      "A": "More items from the same queue narrow the interval over a population that never contains the automated ones; the 11% error stays outside the measured universe.",
+      "B": "Length and font are proxy signals: they report a layout change but not whether the resulting extraction is correct, which is what has to be measured.",
+      "C": "Raising the threshold moves volume into review but leaves the 0.95–1.0 band unobserved, and it burns capacity on items the model was handling well."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Una QA que solo mira la cola de revisión mide la parte fácil y declara sana la parte automatizada. La respuesta correcta añade la estrata de alta confianza al muestreo, no más volumen del mismo estrato.",
+      "tip_en": "QA that only looks at the review queue measures the easy part and declares the automated part healthy. The correct answer adds the high-confidence stratum to the sample, not more volume from the same one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "Stratified Random Sampling",
+        "quote": "Sample high-confidence extractions as well as low-confidence ones."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "Stratified Random Sampling",
+        "quote": "High-confidence items are automated, so nobody sees them."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.5-006",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A finance office has finished calibrating its invoice extractor and now posts 40,000 invoices a month automatically above segment-specific thresholds across eight document types, with confidences spanning 0.86 to 0.99. It must design the ongoing sampling plan that will justify keeping human review low. Two of the eight document types are new suppliers abroad and scanned historical records.",
+    "question": "Which two properties must the sampling design have? (Select 2)",
+    "options": {
+      "A": "Sample only inside the confidence band closest to the threshold, since that is where errors are most likely to sit.",
+      "B": "Draw from every stratum, document type crossed with confidence band, including the highest-confidence automated items, in proportion to the volume each stratum carries.",
+      "C": "Let reviewers pick which automated extractions to re-check, because they know which suppliers tend to look suspicious.",
+      "D": "Size the monthly sample from the aggregate accuracy target alone, so the cost stays predictable for finance.",
+      "E": "Track the measured error rate per stratum over time so a segment drifting away from its validated rate triggers an action."
+    },
+    "correct": [
+      "B",
+      "E"
+    ],
+    "select_n": 2,
+    "why_correct_es": "El muestreo estratificado existe para dos cosas: medir la precisión de forma representativa en cada grupo y detectar patrones de error nuevos. Por eso la muestra debe cubrir todas las estratas, incluida la de mayor confianza y con volumen proporcional, y la tasa medida por estrata debe compararse con la precisión validada para que una deriva en un segmento concreto no se diluya en la media.",
+    "why_correct_en": "Stratified sampling exists for two reasons: measuring accuracy representatively in each group and detecting novel error patterns. That is why the sample must cover every stratum, including the highest-confidence one and proportional to its volume, and why the measured per-stratum rate must be compared with the validated rate so drift in one segment cannot dissolve into the average.",
+    "option_rationales_es": {
+      "A": "La banda cercana al umbral ya recibe atención y es donde menos se esconde un patrón nuevo; muestrear solo ahí deja la cola de alta confianza, la automatizada, sin ninguna observación.",
+      "C": "Una muestra elegida por el revisor es autoseleccionada: se concentra en proveedores llamativos y no garantiza cobertura de ninguna estrata, así que la tasa que produce no es medible.",
+      "D": "Un objetivo agregado permite que un segmento en fallo se esconda dentro de una media que pasa, y no dice cuántas muestras asignar a cada estrata."
+    },
+    "option_rationales_en": {
+      "A": "The band near the threshold already gets attention and is where a new pattern hides least; sampling only there leaves the high-confidence automated tail with no observations at all.",
+      "C": "A reviewer-chosen sample is self-selected: it clusters on conspicuous suppliers and guarantees coverage of no stratum, so the rate it produces is not measurable.",
+      "D": "An aggregate target lets a failing segment hide inside a passing average, and it says nothing about how many samples each stratum needs."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el plan de muestreo se define por una sola banda o por el agregado, no es estratificado. La correcta cruza tipo de documento con banda de confianza, incluye la alta confianza y compara cada estrata con su tasa validada.",
+      "tip_en": "If the sampling plan is defined by a single band or by the aggregate, it is not stratified. The correct one crosses document type with confidence band, includes high confidence, and compares each stratum with its validated rate."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "Stratified Random Sampling",
+        "quote": "A stratum is one group of similar extractions: one document type, one field type or one confidence band (a range of confidence scores)."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "Stratified Random Sampling",
+        "quote": "It also detects novel error patterns, which are failure modes absent from the original validation set."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.5-007",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "An internal tool extracts action items and owners from meeting transcripts for a project-management office. One reviewer works the queue in arrival order; the backlog runs three days. The items that turn out wrong are the ones with cross-talk, heavy accents and unnamed owners. The reviewer spends each morning approving clean transcripts from scripted stand-ups while the hard ones wait at the back.",
+    "question": "What should change about how work reaches the reviewer?",
+    "options": {
+      "A": "Add a second reviewer and split the arrival-order queue in half, so the three-day backlog clears in half the time.",
+      "B": "Batch items by meeting and let the reviewer work one meeting per sitting, for context continuity.",
+      "C": "Order the queue by uncertainty (low confidence, ambiguous audio, historically weak segments) and re-sort as items arrive, so each free reviewer takes the highest-uncertainty item left.",
+      "D": "Auto-approve anything older than 48 hours so the queue never exceeds the backlog the team can absorb."
+    },
+    "correct": "C",
+    "why_correct_es": "La capacidad del revisor es el recurso escaso, así que el orden debe ser dinámico y por incertidumbre: al terminar un elemento, el siguiente es el más incierto que queda, no el más antiguo. Un reparto por llegada garantiza que los casos que necesitan juicio humano se queden al final.",
+    "why_correct_en": "Reviewer capacity is the scarce resource, so the order must be dynamic and driven by uncertainty: when one item is done, the next is the most uncertain one remaining, not the oldest. Arrival order guarantees that the cases needing human judgement sit at the back.",
+    "option_rationales_es": {
+      "A": "Duplicar la cola duplica el coste sin cambiar qué se mira primero: los casos inciertos siguen detrás de los limpios y el juicio humano sigue llegando tarde.",
+      "B": "Agrupar por reunión mejora el contexto del revisor, pero no prioriza por incertidumbre y puede consolidar una lectura equivocada a lo largo de toda la reunión.",
+      "D": "Aprobar por antigüedad convierte el backlog en una aprobación silenciosa: precisamente los elementos que nadie examinó pasan a tratarse como fiables."
+    },
+    "option_rationales_en": {
+      "A": "Splitting the queue doubles cost without changing what is looked at first: uncertain cases still sit behind clean ones and human judgement still arrives late.",
+      "B": "Grouping by meeting improves the reviewer's context but does not prioritise uncertainty, and it can entrench one wrong reading across a whole meeting.",
+      "D": "Approving by age turns the backlog into a silent approval: exactly the items nobody examined start being treated as trustworthy."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Cronológico, FIFO o 'el más antiguo primero' es siempre el distractor en priorización de revisión. La correcta ordena por incertidumbre y reordena al llegar elementos nuevos.",
+      "tip_en": "Chronological, FIFO or 'oldest first' is always the distractor in review prioritisation. The correct one orders by uncertainty and re-sorts as new items arrive."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "Reviewer Capacity Prioritisation",
+        "quote": "The review queue stays ordered by uncertainty as documents arrive."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "Reviewer Capacity Prioritisation",
+        "quote": "Do not spread reviewer capacity evenly. An even split wastes time on high-confidence items that the model handles well."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.5-008",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support organisation extracts refund amount and reason code from chat transcripts at 96.8% aggregate accuracy. Operations plans to cut review headcount by 70% next quarter, arguing that each of the five transcript segments lands 'within two points of the aggregate'. In fact the segments range from 71% to 99%, and a new refunds-via-partner flow has never been validated at all.",
+    "question": "What must happen before the review team is reduced?",
+    "options": {
+      "A": "Validate accuracy per segment against labelled ground truth, calibrate segment-specific thresholds, and keep stratified sampling on automated items; only segments with demonstrated consistent accuracy lose review.",
+      "B": "Run a two-week pilot on 10% of traffic and decide on the aggregate result before committing to the cut.",
+      "C": "Obtain sign-off from the support director that the residual error rate is an acceptable business risk.",
+      "D": "Ship the cut with a rollback plan and a weekly review of customer complaints, so regressions are caught quickly."
+    },
+    "correct": "A",
+    "why_correct_es": "Reducir revisión es el último paso, no el primero: exige haber medido por segmento y campo, calibrado los umbrales y mantenido muestreo sobre lo automatizado, y solo se aplica a los segmentos que demuestran una precisión consistente. El flujo nuevo sin validar no puede perder revisión porque nadie sabe aún su tasa de error.",
+    "why_correct_en": "Reducing review is the last step, not the first: it requires per-segment and per-field measurement, calibrated thresholds and continued sampling of the automated items, and it applies only to segments that demonstrate consistent accuracy. The unvalidated new flow cannot lose review because nobody knows its error rate yet.",
+    "option_rationales_es": {
+      "B": "Un piloto medido sobre el agregado repite el mismo error a menor escala: el 10% de tráfico sigue dominado por el segmento mayoritario y no valida ni el flujo nuevo ni los segmentos débiles.",
+      "C": "Aceptar un riesgo exige conocer su magnitud; una firma sobre una cifra agregada no es una aceptación de riesgo del 71% en un segmento concreto.",
+      "D": "Las quejas son una señal tardía y sesgada: la mayoría de los reembolsos mal calculados nunca genera reclamación, así que el plan detecta el daño cuando ya se pagó."
+    },
+    "option_rationales_en": {
+      "B": "A pilot measured on the aggregate repeats the same error at smaller scale: 10% of traffic is still dominated by the majority segment and validates neither the new flow nor the weak segments.",
+      "C": "Accepting a risk requires knowing its size; a signature on an aggregate figure is not an acceptance of 71% in a specific segment.",
+      "D": "Complaints are a lagging, biased signal: most miscomputed refunds never generate a claim, so the plan detects the damage after it has been paid."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Si el plan salta directo a 'quitar revisión' apoyándose en una cifra agregada, está saltándose los pasos 1 a 4. La correcta exige validación por segmento, calibración y muestreo antes de tocar la plantilla.",
+      "tip_en": "If the plan jumps straight to 'remove review' on the strength of an aggregate figure, it is skipping steps 1 to 4. The correct one requires per-segment validation, calibration and sampling before touching headcount."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "Validation Before Automation",
+        "quote": "The trap is to go directly to step 5 on the basis of aggregate metrics."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "Exam Traps",
+        "quote": "Aggregate metrics hide per-type performance. 97% overall can mean 40% accuracy on specific document types."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.5-009",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agent platform shows reviewers a queue titled 'items needing review'. Its dashboard reports 100% review coverage and zero uncategorised items, because only queued items are written to the review store. The 62% of extractions that are auto-approved never enter it. During an incident the audit team cannot establish whether a specific invoice was machine-approved or human-approved, nor which confidence score and calibration segment it carried.",
+    "question": "Which two changes restore a usable audit trail? (Select 2)",
+    "options": {
+      "A": "Persist every extraction with its routing decision, confidence, model version and calibration segment, whether it was auto-approved or reviewed.",
+      "B": "Record reviewer identity and timestamp on reviewed items, in the same store as the queue.",
+      "C": "Populate the auto-approved count on the dashboard from the model API's response metadata.",
+      "D": "Let the sampling job draw from the full population of automated extractions, not just the queue, so a sampled item re-enters review carrying its original decision.",
+      "E": "Keep the queue as the system of record and add a free-text note field where reviewers can explain an approval."
+    },
+    "correct": [
+      "A",
+      "D"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Un registro que solo contiene la cola no puede reconstruir lo que nunca pasó por ella: la mayoría automatizada desaparece del sistema de registro. Hay que persistir cada extracción con su decisión de enrutado, su confianza y su segmento, y el muestreo debe poder extraer de toda la población automatizada para que lo muestreado vuelva a revisión con su decisión original adjunta.",
+    "why_correct_en": "A record that contains only the queue cannot reconstruct what never passed through it: the automated majority vanishes from the system of record. Every extraction must be persisted with its routing decision, confidence and segment, and sampling must be able to draw from the whole automated population so a sampled item re-enters review carrying its original decision.",
+    "option_rationales_es": {
+      "B": "La identidad y la marca de tiempo del revisor son necesarias, pero solo cubren la minoría revisada: la población automatizada sigue sin existir en el registro y no se puede auditar.",
+      "C": "Los metadatos de la respuesta describen una llamada, no la decisión de enrutado ni el segmento de calibración, y desaparecen con la retención de logs de la API.",
+      "E": "Un campo de nota mejora el elemento revisado, pero la cola contiene por construcción solo la minoría que se le envió; el resto sigue invisible."
+    },
+    "option_rationales_en": {
+      "B": "Reviewer identity and timestamp are necessary but cover only the reviewed minority: the automated population still does not exist in the record and cannot be audited.",
+      "C": "Response metadata describes a call, not the routing decision or the calibration segment, and it disappears with the API's log retention.",
+      "E": "A note field improves the reviewed item, but the queue by construction holds only the minority routed to it; the rest stays invisible."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el sistema de registro es la cola de revisión, el 100% de cobertura es una ilusión: solo se registra lo que ya se envió a un humano. La correcta hace que el registro cubra toda la población con su decisión y alimenta el muestreo desde ahí.",
+      "tip_en": "If the system of record is the review queue, 100% coverage is an illusion: only what was already sent to a human gets recorded. The correct answer makes the record span the whole population with its decision and feeds sampling from it."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "Stratified Random Sampling",
+        "quote": "High-confidence items are automated, so nobody sees them."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "Stratified Random Sampling",
+        "quote": "Sample high-confidence extractions as well as low-confidence ones."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.5-010",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "After a calibration project the team adopts a single automation threshold of 0.92 for every extracted field, because on invoiceDate the calibration curve maps 0.92 to 94% accuracy, which the controller accepts as good enough. The same curve puts 0.92 on totalAmount at 78%. Amounts are auto-posted with that threshold and three months later vendor totals are off by 40,000 euros.",
+    "question": "What was wrong with the threshold decision?",
+    "options": {
+      "A": "The threshold should have been 0.95, since a higher cut always improves precision and the only cost is extra review.",
+      "B": "A calibrated threshold is per field type and per segment: 0.92 on dates is not 0.92 on amounts, so one number carried a measured 94% into a field where the same score measures 78%.",
+      "C": "The calibration should have been re-run monthly, so the mapping between score and accuracy stays current.",
+      "D": "Amounts should never be automated, because currency conversion makes them inherently unreliable."
+    },
+    "correct": "B",
+    "why_correct_es": "Una puntuación no es una tasa: la curva de calibración es distinta por campo y por tipo de documento, así que el umbral también lo es. Reutilizar el número validado para fechas en el campo de importe importó una precisión del 94% a un punto donde la medición dice 78%.",
+    "why_correct_en": "A score is not a rate: the calibration curve differs per field and per document type, so the threshold does too. Reusing the number validated for dates on the amount field imported 94% accuracy into a point where the measurement says 78%.",
+    "option_rationales_es": {
+      "A": "Subir el corte es un movimiento a ciegas: la correspondencia entre 0.95 e importes tampoco está medida, y el equilibrio entre precisión y cobertura es una decisión de negocio posterior a la calibración.",
+      "C": "Recalibrar periódicamente es buena práctica, pero no arregla el error de diseño: el desajuste 0.92→78% en importes existía el primer día.",
+      "D": "Excluir importes en bloque es una sobrerreacción: con un umbral medido para ese campo, los importes por encima pueden automatizarse y vigilarse con muestreo."
+    },
+    "option_rationales_en": {
+      "A": "Raising the cut is a blind move: the mapping between 0.95 and amounts is unmeasured too, and the precision-versus-coverage trade-off is a business decision that comes after calibration.",
+      "C": "Periodic recalibration is good practice but does not fix the design error: the 0.92 to 78% mismatch on amounts existed on day one.",
+      "D": "Excluding amounts wholesale is an over-correction: with a threshold measured for that field, amounts above it can be automated and watched with sampling."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Un único umbral global para todos los campos es el distractor: la calibración es por campo y por segmento. La correcta mueve el número validado en fechas al campo de importe y muestra que ahí mide otra cosa.",
+      "tip_en": "A single global threshold for all fields is the distractor: calibration is per field and per segment. The correct answer moves the number validated on dates onto the amount field and shows it measures something else there."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "Field-Level Confidence Calibration",
+        "quote": "The score is not a measured accuracy rate, so equal scores on different fields do not promise equal accuracy."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "Field-Level Confidence Calibration",
+        "quote": "The curve might show that 0.90 on date fields is correct 94% of the time."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

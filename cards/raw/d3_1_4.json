@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D3-3.4-001",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer-productivity team owns an internal CLI. A ticket reports that `parse_retention` returns 0 for every user because a `>=` was typed as `>` in one comparison; the stack trace names the exact function and line. The engineer answers the ticket with 'fix this, in plan mode', waits for the approval step, then reviews a five-step plan that restates the same one-line change before any file is touched.",
+    "question": "What is the correct way to handle this ticket?",
+    "options": {
+      "A": "Stay in plan mode but trim the plan to a single step, so the approval records the change before the edit lands.",
+      "B": "Fix it in direct execution: the problem, the location and the solution are all known, so the plan only restates what the edit already says.",
+      "C": "Keep plan mode for the audit trail it produces on every ticket, and accept the extra turn as the cost of traceability.",
+      "D": "Start in direct execution and switch to plan mode just before saving, so the edit is reviewed against a written strategy."
+    },
+    "correct": "B",
+    "why_correct_es": "El modo se elige por la ambigüedad pendiente, no por la dificultad ni por el rastro que deje: aquí el fallo, la función y la corrección están identificados, así que no queda ninguna decisión de diseño que resolver. Un plan solo añade un turno de aprobación sobre un cambio ya determinado.",
+    "why_correct_en": "The mode follows the ambiguity that is still open, not the difficulty nor the trail it leaves: here the failure, the function and the correction are identified, so no design decision is left to make. A plan only adds an approval turn over a change that is already determined.",
+    "option_rationales_es": {
+      "A": "Recortar el plan a un paso sigue siendo ceremonia: el modo no cambia porque el documento sea más corto, y el turno de aprobación no aporta ninguna decisión.",
+      "C": "El rastro de auditoría lo dan el commit y el diff; usar plan mode para generarlo impone un ciclo de aprobación en un arreglo cuyo contenido ya está fijado.",
+      "D": "Entrar en plan mode justo antes de guardar llega tarde: en ese modo no se escribe nada hasta aprobar, así que el arreglo se queda sin aplicar."
+    },
+    "option_rationales_en": {
+      "A": "Trimming the plan to one step is still ceremony: the mode does not change because the document is shorter, and the approval turn adds no decision.",
+      "C": "The audit trail comes from the commit and the diff; using plan mode to produce it imposes an approval cycle on a fix whose content is already fixed.",
+      "D": "Entering plan mode just before saving is too late: nothing is written in that mode until approval, so the fix never gets applied."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el escenario trae stack trace, una sola función y la causa identificada, la respuesta es ejecución directa. Plan mode sobre un arreglo de una línea es sobre-planificación, no rigor.",
+      "tip_en": "If the scenario brings a stack trace, a single function and an identified cause, direct execution is the answer. Plan mode over a one-line fix is over-planning, not rigor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "Direct Execution: When to Use It",
+        "quote": "A plan resolves design decisions. A simple, well-defined task has no design decisions, so planning adds nothing."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 — Task Statement 3.4 (Skills in)",
+        "quote": "Direct execution is appropriate for simple, well-scoped changes (e.g., adding a single validation check to one function)"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.4-002",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A review bot flagged 20 files in a payments repo that build SQL by string concatenation. The engineer tells Claude 'replace every f-string query with the parameterized helper' and lets it run in direct execution. The pipeline goes green, but two files end up wrapping the helper in a retry loop, three pass the table name as a bound parameter, and nobody can say which shape is canonical.",
+    "question": "Which decision should have come before the first edit?",
+    "options": {
+      "A": "Nothing: the instruction named the target helper, so consistent application across the 20 files was already guaranteed.",
+      "B": "A longer CLAUDE.md section spelling out the helper signature for every module that builds a query.",
+      "C": "A single larger direct-execution pass that rewrites all 20 files in one turn, so no file stays on the old pattern.",
+      "D": "Plan mode first: map the call sites and the differing table-name patterns, settle on one migration shape, then execute that shape."
+    },
+    "correct": "D",
+    "why_correct_es": "Veinte archivos con formas de llamada distintas son una decisión de diseño pendiente, no una edición repetida: hay que mapear los puntos de llamada, elegir una sola forma de migración y recién entonces aplicarla. Sin esa decisión cada archivo se resuelve por su cuenta y el patrón se dispersa.",
+    "why_correct_en": "Twenty files with differing call shapes are a pending design decision, not a repeated edit: you map the call sites, settle on one migration shape, and only then apply it. Without that decision each file is resolved on its own and the pattern scatters.",
+    "option_rationales_es": {
+      "A": "Nombrar el destino no fija el patrón: con 20 puntos de llamada y firmas distintas, cada archivo decide cómo adaptarse y el resultado diverge.",
+      "B": "Documentar la firma informa, pero no obliga a una misma forma en 20 archivos; la decisión de cómo migrar cada variante sigue tomándose archivo a archivo.",
+      "C": "Meter más archivos en un solo turno agrava el problema: sin una estrategia decidida antes, el lote aplica variantes distintas con más rapidez."
+    },
+    "option_rationales_en": {
+      "A": "Naming the destination does not fix the pattern: with 20 call sites and differing signatures, each file decides how to adapt and the result diverges.",
+      "B": "Documenting the signature informs, but it does not force one shape across 20 files; the decision of how to migrate each variant is still taken file by file.",
+      "C": "Packing more files into one turn makes it worse: without a strategy settled first, the batch applies different variants faster."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Muchos archivos más varias formas válidas de resolverlos es plan mode. Si la opción correcta dice mapear y decidir una estrategia antes de editar, es la buena.",
+      "tip_en": "Many files plus several valid ways to resolve them means plan mode. If the correct option says map and settle a strategy before editing, it is the right one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "Exam Traps",
+        "quote": "Multi-file modifications with multiple valid approaches require plan mode. Direct execution risks costly rework when dependencies are discovered late."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "Plan Mode: When to Use It",
+        "quote": "A library migration affecting 45+ files requires a consistent strategy. Without a plan, you risk applying the migration inconsistently across files."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.4-003",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "The approved plan for a support platform reads: extract the SLA timer from the ticket controller into `sla_service.py` and update its three callers. Halfway through execution Claude also renames `sla_hours()` to `sla_window_hours()` across the notification workers, edits the metrics dashboard and adds an index migration. The suite is green, the diff is small, and the engineer merges.",
+    "question": "What should have happened when the first unplanned edit appeared?",
+    "options": {
+      "A": "Stop, surface the deviation, and go back to plan mode so the widened scope is approved before those edits land.",
+      "B": "Let the extra edits stand and describe them in the PR body, since the tests passed and the change is an improvement.",
+      "C": "Discard the branch, because a deviation from the plan means the plan itself was wrong.",
+      "D": "Ask Claude in the chat to confirm the extra edits are safe, so the approval stays inside the session."
+    },
+    "correct": "A",
+    "why_correct_es": "El plan aprobado fija qué archivos y qué módulos se tocan; cuando la ejecución quiere ampliarlo, la decisión vuelve a plan mode y el alcance nuevo se aprueba antes de escribir. Dejar que el diff crezca en silencio entrega al revisor cambios que nadie autorizó.",
+    "why_correct_en": "The approved plan fixes which files and modules get touched; when execution wants to widen it, the decision returns to plan mode and the new scope is approved before writing. Letting the diff grow silently hands the reviewer changes nobody authorized.",
+    "option_rationales_es": {
+      "B": "Describirlos en el PR no los somete a aprobación: el alcance acordado era el contrato y el revisor recibe un diff que nunca aceptó.",
+      "C": "Tirar la rama confunde el desvío con un plan inválido: lo aprobado sigue siendo válido y lo que falta es decidir si el alcance se amplía.",
+      "D": "Una confirmación en el chat no es una aprobación del plan: el alcance nuevo toca otros módulos y necesita su propio turno de plan mode."
+    },
+    "option_rationales_en": {
+      "B": "Describing them in the PR does not submit them for approval: the agreed scope was the contract, and the reviewer receives a diff nobody accepted.",
+      "C": "Dropping the branch confuses deviation with an invalid plan: what was approved is still valid, and the open question is whether the scope widens.",
+      "D": "A chat confirmation is not a plan approval: the new scope touches other modules and needs its own plan-mode turn."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el diff incluye archivos que no estaban en el plan aprobado, no es ejecución: es alcance nuevo sin aprobar. La respuesta correcta vuelve a plan mode antes de que esos cambios entren.",
+      "tip_en": "If the diff includes files that were not in the approved plan, it is not execution: it is unapproved new scope. The correct answer returns to plan mode before those changes land."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "Plan Mode: When to Use It",
+        "quote": "Service boundaries, module dependencies and API contracts have consequences for later work. Planning prevents costly rework."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "Plan Mode: When to Use It",
+        "quote": "Plan mode is for complex tasks where you need to explore the codebase, evaluate multiple approaches and design a strategy before making changes."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.4-004",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research pipeline repo holds about 1,800 files. Before deciding anything, an engineer asks Claude in direct execution to find every place the retriever config is built, and reads the raw answer: 60 file listings with code excerpts. They then enter plan mode, where Claude walks the same directories again and pastes the listings into the plan. By the second phase the session has compacted twice and the design notes are gone.",
+    "question": "Which two changes keep this run on track? (Select 2)",
+    "options": {
+      "A": "Enter plan mode only after the plan exists, so the exploration stays in direct execution where files can be read freely.",
+      "B": "Run the discovery inside plan mode once, so the search feeds the design instead of being discarded and repeated.",
+      "C": "Raise the compaction threshold so the raw listings survive longer in the main context.",
+      "D": "Hand the verbose discovery to the Explore subagent and bring back its summary, keeping the main context for the design.",
+      "E": "Paste the 60 file listings into CLAUDE.md so every later turn sees the same map without re-reading anything."
+    },
+    "correct": [
+      "B",
+      "D"
+    ],
+    "select_n": 2,
+    "why_correct_es": "La exploración se hace una vez y dentro de la fase que la necesita: plan mode explora, decide y produce el diseño, y el Explore subagente aísla la salida cruda y devuelve solo el resumen. Así el mismo descubrimiento no se paga dos veces ni llena la ventana de contexto.",
+    "why_correct_en": "Discovery happens once and inside the phase that needs it: plan mode explores, decides and produces the design, while the Explore subagent isolates the raw output and returns only the summary. That way the same discovery is not paid for twice and does not fill the context window.",
+    "option_rationales_es": {
+      "A": "Planificar después de tener el plan invierte el orden: la exploración existe para alimentar el diseño, y en direct execution no hay plan que la reciba.",
+      "C": "Subir el umbral solo retrasa la compactación: los listados crudos siguen ocupando la ventana y las notas de diseño acaban desplazadas igual.",
+      "E": "Volcar listados en CLAUDE.md mete el ruido en cada turno y en cada sesión; lo que hace falta es un resumen del mapa, no 60 extractos."
+    },
+    "option_rationales_en": {
+      "A": "Planning after the plan exists inverts the order: discovery exists to feed the design, and direct execution has no plan to receive it.",
+      "C": "Raising the threshold only delays compaction: the raw listings still occupy the window and the design notes end up displaced anyway.",
+      "E": "Dumping listings into CLAUDE.md injects the noise into every turn and every session; what is needed is a summary of the map, not 60 excerpts."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Si el escenario repite la misma búsqueda en dos fases, el fallo es de aislamiento: la exploración va una sola vez y su salida cruda no vive en la conversación principal.",
+      "tip_en": "If the scenario repeats the same search in two phases, the failure is isolation: discovery runs once and its raw output does not live in the main conversation."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "The Explore Subagent",
+        "quote": "When that output stays in the main conversation, it fills the context window and degrades later responses."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "The Explore Subagent",
+        "quote": "The Explore subagent runs the exploration in isolation and returns summaries, keeping the main context free for implementation."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.4-005",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agent-platform service must add a retry wrapper to its webhook dispatcher, and the plan is already approved. The lead starts the session with `claude --permission-mode plan`, has Claude write the plan, approves it, then replies 'go ahead'. Claude answers with a summary of what it would change and stops; three sessions and two hours later nothing is on disk and the lead reports that plan mode is broken in CI.",
+    "question": "What is the actual cause of the missing changes?",
+    "options": {
+      "A": "`--permission-mode plan` needs `acceptEdits` set alongside it, otherwise approvals are never recorded.",
+      "B": "The approval was given in the wrong place; it has to be entered while the plan is still being drafted.",
+      "C": "Plan mode never writes: approval ends the planning phase, and the implementation has to run in a mode that can edit files.",
+      "D": "The retry wrapper touched too many files, so the writes were held back until each one was approved separately."
+    },
+    "correct": "C",
+    "why_correct_es": "Plan mode es exploración y diseño: Claude lee, analiza y propone sin tocar el disco, y aprobar el plan solo cierra esa fase. Para que el cambio exista hay que ejecutarlo en un modo que pueda editar; ninguna aprobación convierte un modo de solo lectura en escritura.",
+    "why_correct_en": "Plan mode is exploration and design: Claude reads, analyses and proposes without touching the disk, and approving the plan only closes that phase. For the change to exist it has to run in a mode that can edit; no approval turns a read-only mode into writing.",
+    "option_rationales_es": {
+      "A": "No hay ninguna combinación que convierta plan mode en escritura: los modos de permiso se eligen de a uno y plan mode no habilita ediciones en ningún caso.",
+      "B": "La aprobación no es un botón escondido dentro de plan mode: aprobar cierra la planificación y devuelve el control, y sin cambiar de modo no hay escritura.",
+      "D": "El número de archivos no decide si se escribe: plan mode no escribe por definición, así que ninguna aprobación por archivo produce ediciones."
+    },
+    "option_rationales_en": {
+      "A": "No combination turns plan mode into writing: permission modes are chosen one at a time and plan mode never enables edits.",
+      "B": "Approval is not a hidden button inside plan mode: approving closes the planning phase and hands back control, and without changing mode there is no writing.",
+      "D": "The number of files does not decide whether anything is written: plan mode does not write by definition, so no per-file approval produces edits."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Aprobar un plan no equivale a conceder permiso de escritura. Si el escenario espera archivos nuevos saliendo de plan mode, la respuesta correcta cambia de modo para implementar.",
+      "tip_en": "Approving a plan is not the same as granting write permission. If the scenario expects new files to come out of plan mode, the correct answer switches mode to implement."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "What You Need to Know",
+        "quote": "In plan mode, Claude reads the codebase, analyses dependencies and proposes an approach without modifying any files."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 — Task Statement 3.4 (Knowledge of)",
+        "quote": "Plan mode enables safe codebase exploration and design before committing to changes, preventing costly rework"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.4-006",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A team wants every risky change to start with a plan, so their prompt template now opens with 'You are in plan mode: analyse the repo and propose a plan before editing anything.' Claude does read the repo, but on that same turn it also rewrites two handlers and creates a migration. The team logs a bug: plan mode does not hold when it is requested in the prompt.",
+    "question": "What is wrong with how plan mode was entered?",
+    "options": {
+      "A": "Plan mode is switched, not requested: `claude --permission-mode plan`, `/plan` at the start of the prompt, or Shift+Tab. Text in the prompt body changes nothing.",
+      "B": "The sentence must come before every other instruction and be repeated at the end, so the constraint survives the whole turn.",
+      "C": "Plan mode has to be enabled per directory in settings.json, and the prompt wording is irrelevant once that file is set.",
+      "D": "Claude must be told to run `/plan` itself, since only the model can move a session into plan mode."
+    },
+    "correct": "A",
+    "why_correct_es": "El modo se cambia con un mecanismo de la interfaz: arrancar con `--permission-mode plan`, escribir `/plan` al inicio del prompt o pulsar Shift+Tab hasta verlo en la barra de estado. Declarar el modo en el cuerpo del prompt no lo activa, así que Claude sigue pudiendo escribir.",
+    "why_correct_en": "The mode is changed through a mechanism of the tool: start with `--permission-mode plan`, type `/plan` at the start of the prompt, or press Shift+Tab until the status bar shows it. Declaring the mode in the prompt body does not activate it, so Claude can still write.",
+    "option_rationales_es": {
+      "B": "Repetir la frase no la convierte en un modo: el texto del prompt no altera el modo de permiso de la sesión, así que las ediciones siguen permitidas.",
+      "C": "No existe una habilitación por directorio de plan mode; el modo se elige por sesión o por prompt, no por ruta.",
+      "D": "`/plan` es un comando que escribe la persona en el prompt, no algo que Claude ejecute para cambiar su propio modo."
+    },
+    "option_rationales_en": {
+      "B": "Repeating the sentence does not turn it into a mode: prompt text does not alter the session's permission mode, so edits stay allowed.",
+      "C": "There is no per-directory enablement of plan mode; the mode is chosen per session or per prompt, not per path.",
+      "D": "`/plan` is a command the person types into the prompt, not something Claude runs to switch its own mode."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el escenario pide plan mode en prosa, la trampa es el mecanismo: el modo se activa con `/plan`, Shift+Tab o `--permission-mode plan`, no escribiéndolo en el texto.",
+      "tip_en": "If the scenario asks for plan mode in prose, the trap is the mechanism: the mode is activated with `/plan`, Shift+Tab or `--permission-mode plan`, not by writing it into the text."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "Plan Mode: When to Use It",
+        "quote": "Claude then writes nothing to disk until you approve the plan. Writing \"in plan mode\" into the body of a prompt does nothing."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "What You Need to Know",
+        "quote": "Claude Code works in two main modes. In plan mode, Claude reads the codebase, analyses dependencies and proposes an approach without modifying any files."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.4-007",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A logging migration covers 30 files: `log4j` to `structlog`, with different level names and a new way of binding request context. The engineer plans it in plan mode, listing the 30 importers and agreeing one conversion pattern, then re-enters plan mode for each file to double-check the approach. Three files end up keeping `%s` placeholders and one binds context at module level.",
+    "question": "Where did this run go wrong?",
+    "options": {
+      "A": "The plan phase was too shallow; a good plan would have spelled out the exact edit for all 30 files.",
+      "B": "The execute phase should run in direct execution applying the agreed pattern file by file; re-planning per file reopens a decision already made.",
+      "C": "Plan mode should have covered the whole migration, since a 30-file change stays complex until the last file is done.",
+      "D": "The plan phase needed to produce a code snippet per file before any edit, so each edit would have had a reference."
+    },
+    "correct": "B",
+    "why_correct_es": "El patrón híbrido tiene dos fases: plan mode decide la estrategia una vez y la ejecución la aplica archivo por archivo. Volver a plan mode por cada archivo reabre la decisión en cada paso, y cada reapertura produce una variante distinta del mismo cambio.",
+    "why_correct_en": "The hybrid pattern has two phases: plan mode settles the strategy once and execution applies it file by file. Returning to plan mode for each file reopens the decision at every step, and each reopening produces a different variant of the same change.",
+    "option_rationales_es": {
+      "A": "Un plan no enumera 30 ediciones literales: decide el patrón, y la consistencia viene de aplicarlo sin reabrirlo archivo por archivo.",
+      "C": "Quedarse en plan mode no escribe nada; el cambio complejo se completa cuando la estrategia baja a ejecución, no cuando el plan se alarga.",
+      "D": "Snippets por archivo no evitan la divergencia: mientras la estrategia se renegocie en cada vuelta, los archivos seguirán saliendo distintos."
+    },
+    "option_rationales_en": {
+      "A": "A plan does not enumerate 30 literal edits: it settles the pattern, and consistency comes from applying it without reopening it file by file.",
+      "C": "Staying in plan mode writes nothing; the complex change completes when the strategy drops into execution, not when the plan grows longer.",
+      "D": "Per-file snippets do not prevent divergence: while the strategy is renegotiated on every round, the files keep coming out different."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Planificar una migración y luego re-planificar cada archivo es el anti-patrón del híbrido: el plan se decide una vez y la ejecución lo aplica sin reabrirlo.",
+      "tip_en": "Planning a migration and then re-planning every file is the hybrid anti-pattern: the plan is settled once and execution applies it without reopening it."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "The Hybrid Approach: Plan Then Execute",
+        "quote": "Use plan mode to explore the codebase, understand dependencies, evaluate approaches and design the implementation strategy."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "The Hybrid Approach: Plan Then Execute",
+        "quote": "Switch to direct execution and implement the planned approach file by file. The strategy is already decided."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.4-008",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "'Add a currency column to the invoice extractor' reads like a small job, so the engineer starts in direct execution. By file 12 the work has spread into the export schema, three downstream report templates and a backfill script, each shaped by a different local decision. Two of the templates now disagree about rounding and the schema change has already been written.",
+    "question": "What does this case teach about choosing the mode?",
+    "options": {
+      "A": "Direct execution was right until the change crossed ten files; the switch should have happened at that threshold.",
+      "B": "The requirements should have carried a file count before any mode was chosen, so the size was measurable.",
+      "C": "The request already named a schema, downstream consumers and a backfill, so plan mode belonged upfront; the complexity was in the description, not a surprise.",
+      "D": "The engineer should have stayed in direct execution and let the test suite expose the missing decisions at the end."
+    },
+    "correct": "C",
+    "why_correct_es": "La complejidad estaba en el enunciado: una columna nueva toca el esquema de exportación, los consumidores y un backfill, y hay que elegir cómo se propaga. Cuando el pedido ya describe esa ambigüedad, plan mode va primero, no después de que aparezcan los archivos.",
+    "why_correct_en": "The complexity was in the statement: a new column touches the export schema, the consumers and a backfill, and the propagation has to be chosen. When the request already describes that ambiguity, plan mode comes first, not after the files show up.",
+    "option_rationales_es": {
+      "A": "Un umbral de archivos llega tarde por definición: cuando se descubre el archivo doce ya hay doce decisiones tomadas sin estrategia.",
+      "B": "Contar archivos antes de mirar el código no es planificar: la ambigüedad la enuncia el pedido, que habla de esquema, plantillas y backfill.",
+      "D": "Dejar que los tests decidan al final es la ruta más cara: el redondeo y el esquema son decisiones de diseño, no defectos que la suite detecte."
+    },
+    "option_rationales_en": {
+      "A": "A file threshold is too late by definition: by the time file twelve is discovered there are twelve decisions taken with no strategy.",
+      "B": "Counting files before looking at the code is not planning: the ambiguity is stated by the request, which mentions schema, templates and backfill.",
+      "D": "Letting the tests decide at the end is the costliest route: rounding and schema are design decisions, not defects the suite detects."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "No empieces en ejecución esperando que la complejidad aparezca: si el pedido menciona esquema, consumidores o migración, ya es complejo.",
+      "tip_en": "Do not start in execution waiting for complexity to appear: if the request mentions schema, consumers or migration, it is already complex."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "Recognising Complexity Upfront",
+        "quote": "Do not start in direct execution and wait for complexity to appear. When the requirements already say that the task is complex, such as \"restructure the monolith into microservices\", choose plan mode straight away."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "Exam Traps",
+        "quote": "When complexity is already stated in the requirements (e.g., monolith restructuring), plan mode should be chosen upfront. The complexity is known, not speculative."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.4-009",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agent-tooling team gets a deceptively small request: let users pin a run to a dashboard. The repo offers three plausible shapes - a column on runs, a join table, or a JSON field in workspace settings - and pinning flows through the SDK client, the API layer and the web console. The lead writes a 40-line prompt that names the join table and opens direct execution.",
+    "question": "Which two steps fit the decision framework? (Select 2)",
+    "options": {
+      "A": "Choose plan mode before any edit: three valid approaches across three layers is exactly the design decision planning exists for.",
+      "B": "Keep lengthening the prompt until it names every file the change touches, then execute in one pass.",
+      "C": "Use the Explore subagent to map how pinning flows through the client, the API and the console, and return a summary before the design is fixed.",
+      "D": "Start in direct execution and stop at the first sign that the design is unclear.",
+      "E": "Build all three shapes behind feature flags and keep whichever one performs best in production."
+    },
+    "correct": [
+      "A",
+      "C"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Tres enfoques válidos sobre tres capas definen una tarea de plan mode, y averiguar cómo fluye el pinning por cliente, API y consola es justo el descubrimiento verboso que el Explore subagente aísla y devuelve resumido. Decisión primero, implementación después, con el contexto principal limpio.",
+    "why_correct_en": "Three valid approaches across three layers define a plan-mode task, and finding out how pinning flows through client, API and console is exactly the verbose discovery the Explore subagent isolates and returns as a summary. Decision first, implementation after, with the main context clean.",
+    "option_rationales_es": {
+      "B": "Alargar el prompt con una lista de archivos fija el cómo sin haber evaluado las tres alternativas: la decisión de diseño la toma el texto, no el código.",
+      "D": "Empezar en ejecución y frenar cuando aparezca la duda es el cambio tardío: para entonces ya hay archivos editados y el diseño sigue sin decidirse.",
+      "E": "Implementar tres variantes para elegir después multiplica el trabajo y pospone la decisión; el diseño se elige antes, no se prueba en producción."
+    },
+    "option_rationales_en": {
+      "B": "Lengthening the prompt with a file list fixes the how without evaluating the three alternatives: the design decision is taken by the text, not by the code.",
+      "D": "Starting in execution and stopping when doubt appears is the late switch: by then there are edited files and the design is still undecided.",
+      "E": "Building three variants to choose later multiplies the work and postpones the decision; the design is chosen beforehand, not tested in production."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el pedido admite varias implementaciones y toca varias capas, la respuesta pide plan mode y exploración aislada, no un prompt más largo ni un arranque que se frena después.",
+      "tip_en": "If the request allows several implementations and touches several layers, the answer asks for plan mode and isolated discovery, not a longer prompt nor a start that stops later."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "Key Concept",
+        "quote": "A seemingly simple feature request that could be implemented three different ways and affects multiple modules suits plan mode."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "The Explore Subagent",
+        "quote": "Use the Explore subagent when discovery is verbose but implementation needs focused context. Mapping the billing service files that import the old logging library is one such discovery."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.4-010",
+    "domain": 3,
+    "subdomain": "3.4",
+    "task_statement": "3.4 — Determine when to use plan mode vs direct execution",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An extraction service drops the last page of every PDF over 400 pages. The stack trace points at one function in `paginate.py`: a `<` that should be `<=`, interacting with a retry that resets the cursor. Understanding it took the on-call engineer two hours, though the cause is now certain and the fix is one operator. They open plan mode for the patch because the bug was hard.",
+    "question": "Which choice matches the decision framework?",
+    "options": {
+      "A": "Plan mode, because a bug that took two hours to understand is a complex task by definition.",
+      "B": "Plan mode, because the retry interaction means the fix has architectural consequences for the extractor.",
+      "C": "A written plan without plan mode, so the fix is documented but files can still be edited.",
+      "D": "Direct execution: cause, location and approach are known, and the mode follows ambiguity, not how long the diagnosis took."
+    },
+    "correct": "D",
+    "why_correct_es": "La clave del marco es que decide la ambigüedad y no la dificultad: un fallo difícil pero bien definido, con traza clara, una sola función y causa conocida, se resuelve en ejecución directa. El tiempo de diagnóstico no cambia cuántas decisiones quedan pendientes.",
+    "why_correct_en": "The key of the framework is that ambiguity decides, not difficulty: a hard but well-defined failure, with a clear trace, a single function and a known cause, is resolved in direct execution. Diagnosis time does not change how many decisions are still open.",
+    "option_rationales_es": {
+      "A": "La dificultad del diagnóstico no crea ambigüedad: el modo se elige por lo que falta decidir, y aquí ya está decidido qué operador cambia.",
+      "B": "El reintento explica el síntoma, pero la corrección sigue siendo un operador en una función; no hay límites de servicio ni contratos que rediseñar.",
+      "C": "Escribir un plan aparte reproduce el coste de plan mode sin su fase de exploración; para un cambio de una línea el documento no decide nada."
+    },
+    "option_rationales_en": {
+      "A": "The difficulty of the diagnosis does not create ambiguity: the mode follows what is left to decide, and here it is already decided which operator changes.",
+      "B": "The retry explains the symptom, but the correction is still one operator inside one function; there are no service boundaries or contracts to redesign.",
+      "C": "Writing a separate plan reproduces the cost of plan mode without its exploration phase; for a one-line change the document decides nothing."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Dificultad no es ambigüedad. Si la causa, la ubicación y el arreglo ya están identificados, la respuesta es ejecución directa aunque el bug haya costado horas.",
+      "tip_en": "Difficulty is not ambiguity. If the cause, the location and the fix are already identified, the answer is direct execution even when the bug took hours."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.4",
+        "section": "Key Concept",
+        "quote": "The choice of mode depends on ambiguity, not difficulty. A difficult but well-defined bug fix (clear stack trace, single function, known cause) suits direct execution."
+      },
+      {
+        "source_id": "lesson-3.4",
+        "section": "Exam Traps",
+        "quote": "A single-function fix with a known cause and clear stack trace is the clearest case for direct execution."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

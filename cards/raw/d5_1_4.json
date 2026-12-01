@@ -1,0 +1,512 @@
+[
+  {
+    "domain": 5,
+    "subdomain": "5.4",
+    "task_statement": "5.4 — Manage context effectively in large codebase exploration",
+    "type": "scenario_mcq",
+    "origin": "generated",
+    "id": "D5-5.4-001",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "difficulty": "core",
+    "scenario": "A developer-productivity agent has spent three hours mapping an unfamiliar payments repository for a platform team. Early on it correctly reported that `LedgerEntry` in `src/ledger/entry.ts` validates currency codes inside `normalize()`. Six modules later it answers \"the ledger follows the typical validation pattern\" and points the team at a class that does not exist. The tech lead proposes moving the session to a model with a much larger context window.",
+    "question": "Which change actually stops the findings from degrading?",
+    "options": {
+      "A": "Pre-load the repository tree and every file the agent might need into the initial prompt, so nothing is ever pushed out of the window.",
+      "B": "Have the agent maintain a scratchpad file with the specific findings — file paths, class names, dependency chains — and read it back for later questions.",
+      "C": "Move the early findings into the system prompt and instruct the agent to re-read that block before answering any later question.",
+      "D": "Restart the session every two hours and re-run the exploration from the top with a sharper \"be specific\" instruction."
+    },
+    "correct": "B",
+    "why_correct_es": "La degradación no es falta de tokens: el output verboso empuja los hallazgos anteriores hacia atrás y el modelo deja de usarlos, así que una ventana mayor se llena igual. El scratchpad vive fuera de la conversación y conserva los nombres concretos aunque el contexto se sature.",
+    "why_correct_en": "Degradation is not a token shortage: verbose output pushes the earlier findings further back and the model stops using them, so a larger window fills in exactly the same way. The scratchpad lives outside the conversation and keeps the specific names even when the context saturates.",
+    "option_rationales_es": {
+      "A": "Precargar todo añade aún más output verboso y no frena el desplazamiento de atención: la ventana acaba igual de llena y los hallazgos siguen enterrados.",
+      "C": "El system prompt es contexto como cualquier otro: crece con la sesión y compite con el output reciente, así que el modelo sigue perdiendo los detalles.",
+      "D": "Reiniciar tira los hallazgos: sin scratchpad ni manifiesto la segunda pasada empieza de cero y puede llegar a conclusiones distintas."
+    },
+    "option_rationales_en": {
+      "A": "Pre-loading everything adds even more verbose output and does not slow the attention shift: the window ends up just as full and the findings stay buried.",
+      "C": "The system prompt is context like any other: it grows with the session and competes with recent output, so the model still loses the details.",
+      "D": "Restarting throws the findings away: without a scratchpad or a manifest the second pass starts from zero and can reach different conclusions."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el síntoma es \"patrones típicos\" en vez de clases concretas y la propuesta es una ventana mayor, la respuesta es scratchpad. La degradación es de atención, no de capacidad.",
+      "tip_en": "If the symptom is \"typical patterns\" instead of concrete classes and the proposal is a bigger window, the answer is a scratchpad. Degradation is about attention, not capacity."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.4",
+        "section": "Context Degradation",
+        "quote": "So a larger context window does not fix context degradation. The model no longer uses details that come before newer verbose output. It has not exhausted its space."
+      },
+      {
+        "source_id": "lesson-5.4",
+        "section": "Scratchpad Files",
+        "quote": "Scratchpad files are the primary way to limit context degradation. The agent writes important findings to a file and reads that file again for later questions."
+      }
+    ]
+  },
+  {
+    "domain": 5,
+    "subdomain": "5.4",
+    "task_statement": "5.4 — Manage context effectively in large codebase exploration",
+    "type": "scenario_mcq",
+    "origin": "generated",
+    "id": "D5-5.4-002",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "difficulty": "hard",
+    "scenario": "A CI review agent must review a pull request that touches `src/billing/`. The team's wrapper builds a \"full context\" by concatenating every file under `src/` — roughly 900k tokens of source — into the system prompt, because \"the reviewer should see everything\". Reviews now take twelve minutes, the model comments on formatting in unrelated files, and it missed the real defect, a missing `await` in `charge.ts`.",
+    "question": "Which change fixes the design of this review step?",
+    "options": {
+      "A": "Compress the concatenation with a summarisation call first, so the model reviews a condensed version of the whole repository instead of the raw files.",
+      "B": "Move the concatenated dump from the system prompt into the first user message, where long input is handled more reliably.",
+      "C": "Raise `max_tokens` so the review has room to quote the file it is commenting on, and keep the dump unchanged.",
+      "D": "Give the agent the diff and let it search for the changed symbols, reading only the files that reference them and recording each finding with its path."
+    },
+    "correct": "D",
+    "why_correct_es": "Volcar el repo entero no da visión global: diluye la señal y entierra lo que importa entre código irrelevante. La exploración debe dirigirse por la pregunta; el diff acota qué símbolos mirar y el agente lee solo los ficheros que los referencian, anotando lo encontrado.",
+    "why_correct_en": "Dumping the whole repo gives no global view: it dilutes the signal and buries what matters under irrelevant code. Exploration has to be driven by the question; the diff narrows which symbols to look at and the agent reads only the files that reference them, recording what it finds.",
+    "option_rationales_es": {
+      "A": "Resumir el repo primero destruye justo el detalle que permite ver un `await` ausente y sigue pagando el coste de leerlo todo.",
+      "B": "El mismo contenido en otro canal no cambia nada: la dilución viene de la cantidad de código, no de si viaja como system o como user.",
+      "C": "`max_tokens` limita la salida, no la atención sobre la entrada; el defecto seguiría perdido entre 900k tokens."
+    },
+    "option_rationales_en": {
+      "A": "Summarising the repo first destroys exactly the detail that lets you spot a missing `await` and still pays the cost of reading everything.",
+      "B": "The same content in another channel changes nothing: the dilution comes from the volume of code, not from whether it travels as system or user.",
+      "C": "`max_tokens` bounds the output, not attention over the input; the defect would still be lost among 900k tokens."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Si el escenario mete el repositorio completo en un prompt, la respuesta correcta nunca es moverlo, resumirlo ni ampliar la salida: es explorar dirigido por la pregunta y leer pocos ficheros.",
+      "tip_en": "If the scenario stuffs the whole repository into one prompt, the correct answer is never to move it, compress it or widen the output: it is to explore driven by the question and read few files."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.4",
+        "section": "What You Need to Know",
+        "quote": "Long sessions cause context degradation. The model loses its grip on earlier findings as the context fills with verbose discovery output."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.4 (Skills in)",
+        "quote": "Spawning subagents to investigate speciﬁc questions (e.g., \"ﬁnd all test ﬁles,\" \"trace refund ﬂow dependencies\") while the main agent preserves high-level coordination"
+      }
+    ]
+  },
+  {
+    "domain": 5,
+    "subdomain": "5.4",
+    "task_statement": "5.4 — Manage context effectively in large codebase exploration",
+    "type": "scenario_mcq",
+    "origin": "generated",
+    "id": "D5-5.4-003",
+    "item_type": "multi",
+    "select_n": 2,
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "difficulty": "hard",
+    "scenario": "A coordinator agent delegates refund-flow tracing to four subagents. Each subagent returns the full text of the thirty files it read, about 40k tokens each, because the wrapper forwards the tool output verbatim. After two phases the coordinator's context is at 380k tokens: it confuses `PaymentGateway` with `OrderService` and re-reads a file it already has in the conversation.",
+    "question": "Which two changes restore the context isolation subagents are meant to provide? (Select 2)",
+    "options": {
+      "A": "Require each subagent to return a structured summary — key findings, file paths, class names — and keep the raw file contents inside its own context.",
+      "B": "Give the coordinator a much larger context window so it can hold all four dumps at once without eviction.",
+      "C": "Have the coordinator copy the four dumps into the scratchpad file, so the detail survives even if the conversation does not.",
+      "D": "Split the delegation into narrower questions and pass each subagent only the context that its question needs.",
+      "E": "Instruct the subagents to truncate every file to its first two hundred lines before returning it to the coordinator."
+    },
+    "correct": [
+      "A",
+      "D"
+    ],
+    "why_correct_es": "La delegación sirve para aislar el output verboso: el subagente explora en su propio contexto y devuelve solo hallazgos, mientras el coordinador conserva la visión de alto nivel. Eso exige dos cosas, un contrato de retorno estructurado y preguntas estrechas con el contexto justo, no volcar ficheros ni ensanchar la ventana.",
+    "why_correct_en": "Delegation exists to isolate verbose output: the subagent explores in its own context and returns only findings, while the coordinator keeps the high-level view. That needs two things, a structured return contract and narrow questions with just enough context, not file dumps or a wider window.",
+    "option_rationales_es": {
+      "B": "Una ventana mayor retrasa el problema: los cuatro volcados siguen ocupando el contexto del coordinador y siguen empujando los hallazgos hacia atrás.",
+      "C": "Copiar los volcados al scratchpad conserva el ruido, no el conocimiento: el coordinador ya pagó el coste de recibirlos y el fichero queda lleno de código sin destilar.",
+      "E": "Truncar a doscientas líneas devuelve fragmentos sin sus definiciones: el coordinador recibe menos código pero igual de crudo y sin hallazgos utilizables."
+    },
+    "option_rationales_en": {
+      "B": "A bigger window postpones the problem: the four dumps still occupy the coordinator's context and still push the findings backwards.",
+      "C": "Copying the dumps into the scratchpad preserves the noise, not the knowledge: the coordinator already paid to receive them and the file fills with undistilled code.",
+      "E": "Truncating to two hundred lines returns fragments without their definitions: the coordinator gets less code but just as raw and with no usable findings."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Un subagente que devuelve ficheros crudos no aísla nada: el output verboso acaba en el coordinador. La respuesta correcta combina resumen estructurado y preguntas acotadas.",
+      "tip_en": "A subagent that returns raw files isolates nothing: the verbose output lands in the coordinator. The correct answer combines a structured summary with narrowly scoped questions."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.4",
+        "section": "Subagent Delegation",
+        "quote": "Each subagent explores verbosely in its own isolated context, then returns a structured summary. The coordinator keeps only the main findings, so its context stays free of verbose output for high-level coordination."
+      },
+      {
+        "source_id": "lesson-5.4",
+        "section": "Subagent Delegation",
+        "quote": "The main agent context stays free of verbose output for high-level coordination while subagents handle verbose exploration."
+      }
+    ]
+  },
+  {
+    "domain": 5,
+    "subdomain": "5.4",
+    "task_statement": "5.4 — Manage context effectively in large codebase exploration",
+    "type": "scenario_mcq",
+    "origin": "generated",
+    "id": "D5-5.4-004",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "difficulty": "core",
+    "scenario": "An extraction team's agent is mapping a legacy 2016 parser repository before adding a new document type. Ninety minutes in, a network drop kills the session. The wrapper restarts the agent from the original prompt: it re-runs the same `grep` for the parser registry, re-reads the same fourteen files, and this time claims the XML fallback lives in a different module. Nothing had recorded which files were read or what had been concluded.",
+    "question": "What should the wrapper have done to make the restart usable?",
+    "options": {
+      "A": "Written a state manifest with phase, explored paths, key findings and next steps, then loaded it on resume and injected it into the agent's prompt.",
+      "B": "Kept the full conversation in Redis and replayed it verbatim into the new session as its first message.",
+      "C": "Asked the new agent to \"continue where the previous one left off\", using the same prompt and tool set.",
+      "D": "Narrowed the exploration so that no single session could ever run long enough to be interrupted."
+    },
+    "correct": "A",
+    "why_correct_es": "Reanudar exige estado estructurado, no memoria: el manifiesto guarda qué se exploró, qué se concluyó y qué queda pendiente, y el coordinador lo inyecta al arrancar. Así el agente sigue desde el checkpoint en vez de repetir búsquedas y llegar a conclusiones distintas.",
+    "why_correct_en": "Resuming needs structured state, not memory: the manifest records what was explored, what was concluded and what is still pending, and the coordinator injects it on startup. That way the agent continues from the checkpoint instead of repeating searches and reaching different conclusions.",
+    "option_rationales_es": {
+      "B": "Replayar la transcripción completa reintroduce todo el output verboso que degradó la sesión y puede exceder el presupuesto; además no dice cuál es el siguiente paso.",
+      "C": "Un agente nuevo no sabe nada de la sesión anterior: pedirle que continúe es una instrucción sin estado detrás, y repetirá el mismo recorrido.",
+      "D": "Acotar el alcance no es recuperación: las interrupciones siguen ocurriendo y el progreso se pierde igual, solo que antes."
+    },
+    "option_rationales_en": {
+      "B": "Replaying the full transcript reintroduces all the verbose output that degraded the session and can exceed the budget; it also does not say what the next step is.",
+      "C": "A new agent knows nothing about the previous session: asking it to continue is an instruction with no state behind it, and it repeats the same traversal.",
+      "D": "Narrowing the scope is not recovery: interruptions still happen and progress is lost just the same, only sooner."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el reinicio hace trabajo duplicado o cambia conclusiones, falta el manifiesto. La respuesta correcta nombra exploredPaths, keyFindings y nextSteps inyectados al reanudar.",
+      "tip_en": "If the restart duplicates work or changes conclusions, the manifest is missing. The correct answer names exploredPaths, keyFindings and nextSteps injected on resume."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.4",
+        "section": "Crash Recovery via Structured State Manifests",
+        "quote": "Extended sessions can fail because of session crashes, network interruptions or context exhaustion. Without a recovery mechanism, all exploration progress is lost."
+      },
+      {
+        "source_id": "lesson-5.4",
+        "section": "Crash Recovery via Structured State Manifests",
+        "quote": "When the work resumes, the coordinator loads the manifest and injects it into agent prompts. The agent continues from the point where it stopped, without repeating earlier exploration."
+      }
+    ]
+  },
+  {
+    "domain": 5,
+    "subdomain": "5.4",
+    "task_statement": "5.4 — Manage context effectively in large codebase exploration",
+    "type": "scenario_mcq",
+    "origin": "generated",
+    "id": "D5-5.4-005",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "difficulty": "hard",
+    "scenario": "A developer runs `/compact` in Claude Code only when the warning about context usage appears, and types it with no instructions. The resulting summary keeps \"error handling was reviewed across the service layer\" and drops the concrete finding that `RefundProcessor` has no retry around the Stripe call. Two questions later the agent proposes \"adding a retry wrapper\" as if it were new, and the developer re-opens three files to check it.",
+    "question": "What is the correct fix?",
+    "options": {
+      "A": "Stop using `/compact`: any mechanism that replaces the conversation will eventually lose the findings.",
+      "B": "Run `/compact` far more often, so each summary covers a smaller slice of the conversation and therefore loses less.",
+      "C": "Use `/compact` proactively and name what must survive in the summary, with the precise findings already written to the scratchpad file.",
+      "D": "Raise the context window so that `/compact` is never needed during exploration."
+    },
+    "correct": "C",
+    "why_correct_es": "El resumen sustituye la conversación, así que todo lo que no nombre desaparece, y llega tarde cuando solo se usa al límite. Se usa de forma proactiva, se le dice explícitamente qué conservar y los hallazgos que se necesitarán después viven en el scratchpad.",
+    "why_correct_en": "The summary replaces the conversation, so anything it does not name is gone, and arriving only at the limit is too late. You use it proactively, state explicitly what must be kept, and the findings needed later live in the scratchpad file.",
+    "option_rationales_es": {
+      "A": "Prescindir de `/compact` deja el contexto lleno de output verboso y acelera la degradación; el problema es cómo y cuándo se usa, no la herramienta.",
+      "B": "Compactar más a menudo multiplica las pérdidas: cada resumen descarta detalles no nombrados, así que resumir más veces olvida más, no menos.",
+      "D": "Una ventana mayor solo retrasa el aviso: el output verboso sigue ocupando espacio y la compactación acaba llegando igual, sin instrucciones."
+    },
+    "option_rationales_en": {
+      "A": "Dropping `/compact` leaves the context full of verbose output and speeds up degradation; the problem is how and when it is used, not the tool.",
+      "B": "Compacting more often multiplies the losses: each summary discards details it does not name, so summarising more times forgets more, not less.",
+      "D": "A bigger window only delays the warning: verbose output still fills it and compaction arrives anyway, without instructions."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Dos señales: `/compact` usado solo al llegar al límite, y una instrucción de qué conservar ausente. La respuesta correcta lo usa antes y protege los hallazgos fuera del contexto.",
+      "tip_en": "Two signals: `/compact` used only at the limit, and no instruction about what to keep. The correct answer uses it earlier and protects the findings outside the context."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.4",
+        "section": "The /compact Command",
+        "quote": "The summary replaces the conversation, so any detail that the summary does not include is no longer in the context."
+      },
+      {
+        "source_id": "lesson-5.4",
+        "section": "The /compact Command",
+        "quote": "When verbose discovery output fills the context, `/compact` summarises the conversation to free space. Use it proactively, not only when you reach context limits."
+      }
+    ]
+  },
+  {
+    "domain": 5,
+    "subdomain": "5.4",
+    "task_statement": "5.4 — Manage context effectively in large codebase exploration",
+    "type": "scenario_mcq",
+    "origin": "generated",
+    "id": "D5-5.4-006",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "difficulty": "core",
+    "scenario": "Phase 1 mapped the build graph of a monorepo and produced a clear picture of the layering. For Phase 2 the engineer spawns three subagents and pastes the entire Phase 1 transcript, about 120k tokens, into each prompt \"so they inherit the context\". Two of them re-trace the same call chain from `RefundController`, and the third runs out of budget while composing its answer.",
+    "question": "How should Phase 1 knowledge reach the Phase 2 subagents?",
+    "options": {
+      "A": "Point each subagent at the coordinator's session, since a subagent runs in its own context and can read the parent thread from there.",
+      "B": "Summarise the Phase 1 findings — architecture, key call chain, open concerns — and inject that summary into each Phase 2 subagent's initial prompt.",
+      "C": "Let each Phase 2 subagent re-explore Phase 1 on its own, so its conclusions are not biased by somebody else's summary.",
+      "D": "Replace the phases with one long-running subagent that keeps every finding in a single conversation."
+    },
+    "correct": "B",
+    "why_correct_es": "Un subagente arranca con su propio contexto aislado y no ve el historial del padre, así que heredar no ocurre solo. Sin un resumen inyectado repite la exploración previa, y la transcripción completa puede exceder su presupuesto: se resume lo esencial y se inyecta en el prompt inicial.",
+    "why_correct_en": "A subagent starts with its own isolated context and does not see the parent's history, so inheritance does not happen by itself. Without an injected summary it repeats the earlier exploration, and the full transcript can exceed its budget: you summarise the essentials and inject them into the initial prompt.",
+    "option_rationales_es": {
+      "A": "No hay herencia de conversación entre padre y subagente: apuntarlo a la sesión del coordinador no le da contenido que pueda leer, y el resumen sigue haciendo falta.",
+      "C": "Reexplorar la fase anterior es el problema de cold start: duplica el trabajo y gasta el presupuesto del subagente en redescubrir la arquitectura.",
+      "D": "Un único subagente largo acumula exactamente el output verboso del que los subagentes protegen al coordinador y acaba degradándose igual."
+    },
+    "option_rationales_en": {
+      "A": "There is no conversation inheritance between parent and subagent: pointing it at the coordinator's session gives it no content it can read, and the summary is still needed.",
+      "C": "Re-exploring the previous phase is the cold start problem: it duplicates the work and spends the subagent's budget rediscovering the architecture.",
+      "D": "One long subagent accumulates exactly the verbose output subagents shield the coordinator from, and degrades in the same way."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Pegar la transcripción entera o esperar herencia implícita rompe el hub-and-spoke: el resumen de la fase anterior es el contrato que se inyecta en cada subagente.",
+      "tip_en": "Pasting the whole transcript or expecting implicit inheritance breaks the hub-and-spoke: the previous phase's summary is the contract injected into each subagent."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.4",
+        "section": "Summary Injection Between Phases",
+        "quote": "Without this summary, the Phase 2 subagents duplicate Phase 1's exploration, because nobody gave them the findings."
+      },
+      {
+        "source_id": "lesson-5.4",
+        "section": "Summary Injection Between Phases",
+        "quote": "Before spawning Phase 2 subagents, summarise the main Phase 1 findings and inject them into the initial context of those subagents."
+      }
+    ]
+  },
+  {
+    "domain": 5,
+    "subdomain": "5.4",
+    "task_statement": "5.4 — Manage context effectively in large codebase exploration",
+    "type": "scenario_mcq",
+    "origin": "generated",
+    "id": "D5-5.4-007",
+    "item_type": "multi",
+    "select_n": 2,
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "difficulty": "hard",
+    "scenario": "An exploration run crashes in Phase 2. The coordinator's manifest at `.explore/state.json` contains `{\"sessionId\": \"explore-billing-001\", \"phase\": 2, \"notes\": \"looking into invoice generation\"}`. On resume the coordinator loads it, learns nothing it can act on, and the agent starts the invoice investigation from the top: nine files re-read, four searches re-run, one conclusion quietly reversed.",
+    "question": "Which two fields would have made that resume work? (Select 2)",
+    "options": {
+      "A": "The complete transcript of the crashed session, so the new agent can re-read everything it had already seen.",
+      "B": "`keyFindings` and `nextSteps`: the specifics discovered so far and the questions still open when the crash happened.",
+      "C": "A timestamp for every file read, so the coordinator can decide which work was most recent.",
+      "D": "`exploredPaths`: the files already read and the searches already performed, so the resumed agent does not repeat them.",
+      "E": "A hash of the repository HEAD, so any file that changed can be re-read before continuing."
+    },
+    "correct": [
+      "B",
+      "D"
+    ],
+    "why_correct_es": "Un manifiesto sirve para reanudar sin repetir: necesita qué se exploró (ficheros y búsquedas) y qué se concluyó junto con lo que queda pendiente. `phase` y una nota vaga no permiten ni evitar el trabajo hecho ni saber por dónde seguir.",
+    "why_correct_en": "A manifest exists to resume without repeating: it needs what was explored (files and searches) and what was concluded together with what remains. `phase` plus a vague note lets the agent neither avoid the work already done nor know where to continue.",
+    "option_rationales_es": {
+      "A": "La transcripción completa es el registro verboso que causó la degradación, y puede exceder el presupuesto de la sesión nueva; el manifiesto es estado estructurado, no un replay.",
+      "C": "Las marcas de tiempo no dicen qué se aprendió: ordenan el trabajo sin evitar que se repita ni que se invierta una conclusión anterior.",
+      "E": "Un hash de HEAD detecta cambios pero no aporta hallazgos: el agente sigue sin saber qué módulos ya entendió ni qué preguntas quedaron abiertas."
+    },
+    "option_rationales_en": {
+      "A": "The full transcript is the verbose record that caused the degradation and can exceed the new session's budget; the manifest is structured state, not a replay.",
+      "C": "Timestamps do not say what was learned: they order the work without preventing it from being repeated or an earlier conclusion from being reversed.",
+      "E": "A HEAD hash detects changes but supplies no findings: the agent still does not know which modules it already understood or which questions stayed open."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Un manifiesto con solo `sessionId`, `phase` y una nota es un esquema vacío: sin `exploredPaths`, `keyFindings` y `nextSteps` el resume se convierte en un reinicio.",
+      "tip_en": "A manifest holding only `sessionId`, `phase` and a note is an empty schema: without `exploredPaths`, `keyFindings` and `nextSteps` the resume becomes a restart."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.4 (Skills in)",
+        "quote": "Designing crash recovery using structured agent state exports (manifests) that the coordinator loads on resume and injects into agent prompts"
+      },
+      {
+        "source_id": "lesson-5.4",
+        "section": "Crash Recovery via Structured State Manifests",
+        "quote": "When the work resumes, the coordinator loads the manifest and injects it into agent prompts. The agent continues from the point where it stopped, without repeating earlier exploration."
+      }
+    ]
+  },
+  {
+    "domain": 5,
+    "subdomain": "5.4",
+    "task_statement": "5.4 — Manage context effectively in large codebase exploration",
+    "type": "scenario_mcq",
+    "origin": "generated",
+    "id": "D5-5.4-008",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "difficulty": "core",
+    "scenario": "A research agent must answer \"which module decides citation ordering?\" in a 400-file repository. Its instruction is \"read the codebase so your answer is well grounded\", so it opens files alphabetically under `src/`, reads sixty-three of them front to back, and twenty-five minutes later answers from \"the typical sort utility pattern\" without naming a single file.",
+    "question": "Which change addresses the root cause?",
+    "options": {
+      "A": "Truncate every file to its first hundred lines so the alphabetical sweep costs less of the budget.",
+      "B": "Read the files in parallel so the sweep finishes in a fraction of the wall-clock time.",
+      "C": "Cache the sixty-three file contents so later questions reuse them instead of re-reading the same files.",
+      "D": "Start from the question: search for `citation` and the ordering symbols, read only the files that reference them, and record each finding with its path."
+    },
+    "correct": "D",
+    "why_correct_es": "Leer ficheros por orden alfabético no tiene relación con la pregunta: llena el contexto de código irrelevante y empuja los detalles útiles fuera del foco. La exploración parte del símbolo buscado, lee solo lo que lo referencia y anota el hallazgo con su ruta.",
+    "why_correct_en": "Reading files in alphabetical order has no relation to the question: it fills the context with irrelevant code and pushes the useful details out of focus. Exploration starts from the symbol being looked for, reads only what references it, and records the finding with its path.",
+    "option_rationales_es": {
+      "A": "Truncar corta las definiciones que se buscan y el barrido sigue metiendo en contexto código que no responde a la pregunta.",
+      "B": "El paralelismo cambia la latencia, no lo que acaba en el contexto: el barrido sigue siendo ciego a la pregunta y sigue diluyendo la señal.",
+      "C": "Cachear abarata reenviar el historial, pero el código irrelevante sigue ocupando el contexto y desplazando la atención."
+    },
+    "option_rationales_en": {
+      "A": "Truncating cuts off the definitions being looked for and the sweep still loads code that does not answer the question.",
+      "B": "Parallelism changes latency, not what ends up in the context: the sweep is still blind to the question and still dilutes the signal.",
+      "C": "Caching makes resending the history cheaper, but the irrelevant code still occupies the context and shifts attention."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Un barrido completo \"para estar bien fundamentado\" es el anti-patrón de leer todo por delante. La correcta convierte la pregunta en búsqueda y lectura dirigida.",
+      "tip_en": "A full sweep \"to be well grounded\" is the read-everything-up-front anti-pattern. The correct one turns the question into a search and a targeted read."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.4 (Knowledge of)",
+        "quote": "Context degradation in extended sessions: models start giving inconsistent answers and referencing \"typical patterns\" rather than speciﬁc classes discovered earlier"
+      },
+      {
+        "source_id": "lesson-5.4",
+        "section": "What You Need to Know",
+        "quote": "Long sessions cause context degradation. The model loses its grip on earlier findings as the context fills with verbose discovery output."
+      }
+    ]
+  },
+  {
+    "domain": 5,
+    "subdomain": "5.4",
+    "task_statement": "5.4 — Manage context effectively in large codebase exploration",
+    "type": "scenario_mcq",
+    "origin": "generated",
+    "id": "D5-5.4-009",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "difficulty": "hard",
+    "scenario": "A support-platform team uses an agent to explore its ticketing service before changing routing rules. After three hours the answers go vague, so the engineer starts a fresh session with the instruction \"restart and explore more efficiently this time\". The new run repeats the same traversal order, never learns the earlier finding that `RoutingTable` re-reads its config from env on every request, and the afternoon is gone.",
+    "question": "What should have happened before restarting?",
+    "options": {
+      "A": "Persist the specifics — a scratchpad file plus a state manifest with explored paths and next steps — and inject them into the new session.",
+      "B": "Restart with a stricter system prompt telling the agent to remember class names and file paths it encounters.",
+      "C": "Leave the old session open read-only so the new agent can copy what it needs whenever it gets stuck.",
+      "D": "Raise `max_tokens` in the new session so the descriptions of the classes can be longer and more precise."
+    },
+    "correct": "A",
+    "why_correct_es": "Reiniciar borra todo el conocimiento acumulado, y \"explorar mejor\" no devuelve lo ya aprendido. Antes de reiniciar se persisten los hallazgos en scratchpad y manifiesto, y al arrancar se inyectan en la sesión nueva para que siga desde ahí.",
+    "why_correct_en": "Restarting erases all accumulated knowledge, and \"explore better\" does not bring back what was already learned. Before restarting you persist the findings in a scratchpad and a manifest, and on startup you inject them into the new session so it continues from there.",
+    "option_rationales_es": {
+      "B": "Una instrucción más estricta no transporta hallazgos: la sesión nueva empieza vacía y volverá a derivar lo mismo, quizá con otra conclusión.",
+      "C": "Un agente no puede leer la sesión de otro agente; aunque se copiara su transcripción, se reintroduce el output verboso que causó la vaguedad.",
+      "D": "`max_tokens` limita la longitud de la respuesta, no lo que el agente sabe; descripciones más largas no sustituyen al estado guardado."
+    },
+    "option_rationales_en": {
+      "B": "A stricter instruction does not carry findings: the new session starts empty and will derive the same things again, possibly with a different conclusion.",
+      "C": "An agent cannot read another agent's session; even copying its transcript reintroduces the verbose output that caused the vagueness.",
+      "D": "`max_tokens` bounds the length of the reply, not what the agent knows; longer descriptions do not replace saved state."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "\"Reinicia y explora mejor\" es un ajuste de prompt cuando el problema pide mecanismo: scratchpad y manifiesto escritos antes del reinicio e inyectados después.",
+      "tip_en": "\"Restart and explore better\" is a prompt tweak when the problem calls for a mechanism: a scratchpad and manifest written before the restart and injected after it."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.4",
+        "section": "Exam Traps",
+        "quote": "Restarting loses all accumulated knowledge. Use scratchpad files and state manifests to persist findings before restarting, then inject them into the new session."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.4 (Knowledge of)",
+        "quote": "Having agents maintain scratchpad ﬁles recording key ﬁndings, referencing them for subsequent questions to counteract context degradation"
+      }
+    ]
+  },
+  {
+    "domain": 5,
+    "subdomain": "5.4",
+    "task_statement": "5.4 — Manage context effectively in large codebase exploration",
+    "type": "scenario_mcq",
+    "origin": "generated",
+    "id": "D5-5.4-010",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "difficulty": "core",
+    "scenario": "After adopting scratchpad files the agent's `docs/explore.md` reads: \"Order service: standard layered layout. Refunds: handled in the service layer. Tests: some gaps.\" The next day, asked where to add retry logic, it cannot say where `RefundProcessor` sits in the call chain and re-reads five files. The scratchpad grew in prose but never in specifics.",
+    "question": "What is wrong with the scratchpad, and what should it contain?",
+    "options": {
+      "A": "The scratchpad is too narrow; the agent should also keep the last twenty tool outputs in context next to it.",
+      "B": "The scratchpad should be rewritten by a summarisation call at the end of each phase, so the notes stay short and readable.",
+      "C": "It holds generic prose instead of specifics: it must record class names, file paths, dependency chains and coverage numbers that later questions can use.",
+      "D": "The scratchpad should be pasted into the system prompt on every turn, so the agent cannot drift away from it."
+    },
+    "correct": "C",
+    "why_correct_es": "Un scratchpad con \"arquitectura por capas\" no responde a la pregunta siguiente: lo que sobrevive a la degradación son los nombres y las rutas concretas. Se anotan clases, ficheros, cadenas de dependencia y cifras de cobertura, no resúmenes.",
+    "why_correct_en": "A scratchpad saying \"layered architecture\" does not answer the next question: what survives degradation is concrete names and paths. You record classes, files, dependency chains and coverage figures, not summaries.",
+    "option_rationales_es": {
+      "A": "Mantener más tool outputs en contexto reintroduce el output verboso que degrada la atención y no añade los nombres que faltan en el fichero.",
+      "B": "Resumir el scratchpad en cada fase lo aleja de lo específico: cada resumen puede descartar justo los nombres y rutas que hacen útil el fichero.",
+      "D": "Pegarlo en el system prompt en cada turno lo convierte en contexto sometido a la misma degradación y consume espacio en todas las peticiones."
+    },
+    "option_rationales_en": {
+      "A": "Keeping more tool outputs in context reintroduces the verbose output that degrades attention and does not add the names missing from the file.",
+      "B": "Summarising the scratchpad at the end of every phase moves it away from specificity: each summary can discard exactly the names and paths that make the file useful.",
+      "D": "Pasting it into the system prompt every turn makes it context subject to the same degradation and spends space on every request."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el scratchpad existe pero las respuestas siguen siendo genéricas, mira su contenido: debe listar clases, rutas y cadenas de dependencia, no descripciones.",
+      "tip_en": "If the scratchpad exists but the answers stay generic, look at its content: it must list classes, paths and dependency chains, not descriptions."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.4",
+        "section": "Build a Context-Resilient Codebase Explorer",
+        "quote": "An agent that writes structured findings to a scratchpad file after each exploration step and reads the scratchpad at the start of each subsequent step. The scratchpad should contain specific class names, file paths, and dependency chains, not summaries."
+      },
+      {
+        "source_id": "lesson-5.4",
+        "section": "Scratchpad Files",
+        "quote": "Scratchpad files are the primary way to limit context degradation. The agent writes important findings to a file and reads that file again for later questions."
+      }
+    ]
+  }
+]

@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D5-5.6-001",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "An equity-research desk runs four subagents (filings, news, patents, broker notes) whose findings feed a synthesis agent. Every subagent returns two paragraphs of prose and the synthesis agent rewrites them into one 'Key findings' section. A portfolio manager asks which desk found the $495B investment figure and nobody can answer: the number survives the rewrite, the subagent that found it and the report it came from do not.",
+    "question": "Which change keeps each finding attributable after synthesis?",
+    "options": {
+      "A": "Instruct the synthesis agent in its system prompt to name the source whenever it repeats a number, and leave the subagents' prose format as it is.",
+      "B": "Have every subagent emit structured claim-source mappings (claim, sourceUrl, documentName, relevantExcerpt, publicationDate) and require the synthesis agent to merge those records into its output.",
+      "C": "Pass the subagents' full transcripts to the synthesis agent with a larger context window, so the original prose is still there when someone wants to check a figure.",
+      "D": "Archive the four subagent transcripts under the report id and print that id in the report footer, so any figure can be looked up afterwards."
+    },
+    "correct": "B",
+    "why_correct_es": "Un mapeo claim-source es un dato, no prosa: sobrevive a la compresión porque el agente de síntesis lo fusiona en lugar de reescribirlo. Si los subagentes solo devuelven párrafos, la paráfrasis borra el documento y el agente de origen, y la cifra queda sin rastro aunque el número sea correcto.",
+    "why_correct_en": "A claim-source mapping is data, not prose: it survives compression because the synthesis agent merges the records instead of rewriting them. If the subagents return paragraphs only, paraphrasing erases the document and the originating agent, and the figure is left untraceable even when the number itself is right.",
+    "option_rationales_es": {
+      "A": "Pedir en el prompt que se nombre la fuente deja la conservación a merced de la redacción: en cuanto el agente comprime dos frases en una, el nombre del documento desaparece.",
+      "C": "Tener el transcript disponible no atribuye nada en la salida; el lector sigue sin poder enlazar la cifra publicada con su origen y además se paga contexto en cada llamada.",
+      "D": "El archivo conserva bytes pero no crea el mapeo: auditar exige releer cuatro transcripts y adivinar cuál sostiene la cifra, que es exactamente el trabajo que la procedencia debe ahorrar."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Cuando el informe conserva el dato pero pierde quién lo dijo y de dónde salió, la compresión se comió el mapeo. La respuesta correcta hace que el subagente emita estructura y que la síntesis la fusione.",
+      "tip_en": "When the report keeps the datum but loses who reported it and where it came from, compression ate the mapping. The correct answer has the subagent emit structure and the synthesis step merge it."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "Why Attribution Dies in Synthesis",
+        "quote": "Attribution is lost during summarisation. A synthesis agent that combines findings from several subagents compresses and paraphrases those findings."
+      },
+      {
+        "source_id": "lesson-5.6",
+        "section": "Exam Traps",
+        "quote": "Subagents emit structured claim-source mappings. These are data rather than prose. The synthesis agent preserves and merges them."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated",
+    "option_rationales_en": {
+      "A": "Asking the prompt to name the source leaves preservation to the wording: as soon as the agent compresses two sentences into one, the document name disappears.",
+      "C": "Having the transcript available attributes nothing in the output; the reader still cannot link the published figure to its origin, and the run pays for extra context on every call.",
+      "D": "The archive keeps bytes but creates no mapping: auditing means re-reading four transcripts and guessing which one supports the figure, exactly the work provenance should save."
+    }
+  },
+  {
+    "id": "D5-5.6-002",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A lease-extraction pipeline chains three agents: an extractor that reads each PDF, a normaliser that reformats values, and an aggregator that fills a renewal-risk table. The extractor marks dates read from a stamped or handwritten clause with `\"basis\": \"inferred\"` and `\"confidence\": 0.6`. The normaliser keeps only the normalised value, and the aggregator writes every row as a confirmed renewal date. Legal notices three dates that were never printed on the page.",
+    "question": "Where does the uncertainty disappear, and what fixes it?",
+    "options": {
+      "A": "In the extractor: it should suppress any value below 0.8 confidence so only reliable rows ever reach the table.",
+      "B": "In the aggregator: it should reopen the source PDFs itself and recompute confidence before writing the table.",
+      "C": "Nowhere: confidence is a model self-report, so the schema should drop the field and let reviewers judge from the text.",
+      "D": "In the normaliser: it must pass `basis` and `confidence` through unchanged, and the aggregator must render them beside each value instead of flattening the row into a confirmed date."
+    },
+    "correct": "D",
+    "why_correct_es": "La incertidumbre es parte del hallazgo, igual que la URL o la fecha: cada salto tiene que transportarla intacta hasta la salida. Si el normalizador descarta `basis` y `confidence`, el agregador no puede distinguir un dato leído de uno inferido y lo publica como certeza.",
+    "why_correct_en": "Uncertainty is part of the finding, just like the URL or the date: every hop has to carry it intact to the output. If the normaliser drops `basis` and `confidence`, the aggregator cannot tell a read value from an inferred one and publishes it as certain.",
+    "option_rationales_es": {
+      "A": "Suprimir los valores dudosos cambia un problema de procedencia por una pérdida silenciosa de datos: la fila desaparece y nadie sabe que existía una cláusula con ese dato.",
+      "B": "Releer los PDF en el agregador duplica trabajo y crea una segunda interpretación del documento; lo que falta no es otra lectura sino el campo que se tiró en el salto anterior.",
+      "C": "Quitar el campo elimina la señal en lugar de corregir su tránsito, y deja al revisor sin nada con qué priorizar las filas que necesitan comprobación."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Sigue el campo, no la cifra: si `basis` y `confidence` existen en el extractor y no en la tabla, algún salto los borró. La respuesta correcta los transporta sin cambios y los muestra junto al valor.",
+      "tip_en": "Follow the field, not the number: if `basis` and `confidence` exist in the extractor but not in the table, some hop erased them. The correct answer carries them unchanged and shows them next to the value."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "Why Attribution Dies in Synthesis",
+        "quote": "Downstream agents must explicitly preserve and merge claim-source mappings through synthesis. That needs three things:"
+      },
+      {
+        "source_id": "lesson-5.6",
+        "section": "Structured Claim-Source Mappings",
+        "quote": "The mapping is the structure that ensures the final output can be traced to specific sources."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated",
+    "option_rationales_en": {
+      "A": "Suppressing doubtful values swaps a provenance problem for silent data loss: the row vanishes and nobody learns that a clause carried that datum.",
+      "B": "Re-reading the PDFs in the aggregator duplicates work and creates a second reading of the document; what is missing is not another read but the field dropped at the previous hop.",
+      "C": "Dropping the field removes the signal instead of fixing its transit through the pipeline, and leaves the reviewer with nothing to prioritise the rows that need checking."
+    }
+  },
+  {
+    "id": "D5-5.6-003",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer assistant keeps a shared facts store written by two subagents: one reads the service catalogue, the other greps the monorepo. For `/payments/charge` the catalogue agent writes `{\"endpoint\": \"/payments/charge\", \"status\": \"deprecated\"}` and the code agent writes `{\"endpoint\": \"/payments/charge\", \"status\": \"active, 41 callers\"}`. The merge is `facts.update(new_findings)`, so the brief says the endpoint is active and the deprecation notice is gone.",
+    "question": "Which change to the merge keeps the disagreement visible to the reader?",
+    "options": {
+      "A": "Emit both records as an annotated conflict — the field, both values, and for each one its source document and observation date — and let the caller decide what to act on.",
+      "B": "Run the subagents in a fixed order and let the catalogue agent write last, since the catalogue is the system of record for service status.",
+      "C": "Compare the two records and keep the one with the longer supporting excerpt, so the better-evidenced value wins the merge.",
+      "D": "Have both subagents read the same repository snapshot before writing, so their records agree and the merge has nothing to reconcile."
+    },
+    "correct": "A",
+    "why_correct_es": "`dict.update` resuelve el conflicto por orden de llegada, que es la peor de las reglas: no mira la evidencia, no deja rastro y convierte dos observaciones en una certeza inventada. El conflicto se anota con los dos valores y su atribución, y decide quien consume el resultado.",
+    "why_correct_en": "`dict.update` settles the conflict by arrival order, the worst possible rule: it ignores the evidence, leaves no trace and turns two observations into an invented certainty. The conflict gets annotated with both values and their attribution, and whoever consumes the output decides.",
+    "option_rationales_es": {
+      "B": "Fijar el orden solo cambia qué fuente gana siempre: es la variante de elegir la más autoritativa, y sigue destruyendo la otra observación.",
+      "C": "El extracto más largo no es mejor evidencia; es un criterio arbitrario que además premia la verbosidad y oculta el desacuerdo real entre catálogo y código.",
+      "D": "Un snapshot común no arregla nada: los dos agentes observan cosas distintas —una declaración de estado y un recuento de llamadas—, así que forzar acuerdo borra una señal verdadera."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Un merge que sobrescribe por orden, por longitud o por autoridad es selección arbitraria de valor. La respuesta correcta conserva ambos valores con su fuente y su fecha.",
+      "tip_en": "A merge that overwrites by order, by length or by authority is arbitrary value selection. The correct answer preserves both values with their source and date."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "Conflict Handling",
+        "quote": "The wrong approach is to arbitrarily select one value: the more recent source, the average, or the more authoritative publisher."
+      },
+      {
+        "source_id": "lesson-5.6",
+        "section": "Completing Analysis with Conflicts Intact",
+        "quote": "The analysis agent does not resolve the conflict, because the coordinator or the consumer makes that decision."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated",
+    "option_rationales_en": {
+      "B": "Fixing the order only changes which source always wins: it is the pick-the-most-authoritative variant and still destroys the other observation.",
+      "C": "The longest excerpt is not better evidence; it is an arbitrary rule that rewards verbosity and hides the real disagreement between catalogue and code.",
+      "D": "A shared snapshot fixes nothing: the two agents observe different things, a status declaration and a caller count, so forcing agreement erases a true signal."
+    }
+  },
+  {
+    "id": "D5-5.6-004",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A support copilot answers from a knowledge base. Asked whether an opened item can be returned after 45 days, it writes a fluent paragraph ending 'this is covered by our returns policy'. The paragraph quietly merges a 30-day window from one article with a damaged-goods exception from another. No citation is attached, and the retrieved chunks are discarded when the turn closes.",
+    "question": "Which change makes that answer checkable after the turn?",
+    "options": {
+      "A": "Persist the retrieved chunks with a 30-day TTL and expose a debug endpoint keyed by conversation id.",
+      "B": "Add a system-prompt rule to always cite sources at the end of the answer, keeping the current answer pipeline.",
+      "C": "Produce the answer as claims, each carrying sourceUrl, documentName, relevantExcerpt and the article's effective date, rendered beside the sentence it supports.",
+      "D": "Lower the sampling temperature and cap the answer at three sentences, so there is less room for unsupported statements."
+    },
+    "correct": "C",
+    "why_correct_es": "Una regla de prompt no crea procedencia: el modelo puede citar mal o inventar el nombre del artículo. Lo que hace verificable la respuesta es que cada afirmación viaje con su mapeo a la fuente y que ese mapeo se muestre junto a la frase que sostiene.",
+    "why_correct_en": "A prompt rule does not create provenance: Claude can cite the wrong article or invent its name. What makes the answer verifiable is that every claim travels with its mapping to the source and that the mapping is shown beside the sentence it supports.",
+    "option_rationales_es": {
+      "A": "Guardar los fragmentos conserva bytes, no atribución: el lector sigue sin saber qué frase se apoyó en qué artículo y el endpoint caduca antes que la respuesta.",
+      "B": "La instrucción puede mejorar el estilo de las citas, pero no garantiza que existan ni que apunten al artículo correcto; sin estructura no hay nada que validar.",
+      "D": "Acortar y enfriar la respuesta reduce la superficie del error sin aportar trazabilidad: una frase corta y segura sigue siendo imposible de comprobar."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la propuesta es \\\"pedirle al modelo que cite\\\", es la trampa: la trazabilidad se resuelve con estructura en la salida, no con una instrucción de estilo.",
+      "tip_en": "If the proposal is \\\"ask the model to cite\\\", that is the trap: traceability is solved with structure in the output, not with a style instruction."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "What You Need to Know",
+        "quote": "Provenance is the difference between a research system with trustworthy outputs and a research system that produces plausible claims that nobody can trace to a source."
+      },
+      {
+        "source_id": "lesson-5.6",
+        "section": "Why Attribution Dies in Synthesis",
+        "quote": "A synthesis agent that combines findings from several subagents compresses and paraphrases those findings. Without explicit instructions to keep the mappings, the source details are lost."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated",
+    "option_rationales_en": {
+      "A": "Keeping the chunks keeps bytes, not attribution: the reader still cannot tell which sentence rested on which article, and the stored data expires before the answer does.",
+      "B": "The instruction can improve citation style, but it guarantees neither that citations exist nor that they point at the right article; without structure there is nothing to validate.",
+      "D": "A shorter and cooler answer reduces the surface for error without adding traceability: a short, confident sentence remains impossible to check."
+    }
+  },
+  {
+    "id": "D5-5.6-005",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A code-review service spawns four checker subagents (security, performance, API compatibility, test coverage) plus a reporting agent. Each checker returns a free-text paragraph such as 'Found a race condition in the retry helper — looks serious.' The reporting agent concatenates the paragraphs, drops the checker names to avoid repetition, and posts one summary comment. A reviewer asks which check produced the race-condition finding and on which hunk, and the comment gives no answer.",
+    "question": "Which two changes let every finding in the posted comment be traced to its checker and the code it came from? (Select 2)",
+    "options": {
+      "A": "Have the reporting agent re-run each checker itself, so the findings are regenerated at the same time as the comment.",
+      "B": "Define a finding schema each checker must return: claim, file path and line range, rule id, excerpt of the flagged code, and checker name, instead of a paragraph.",
+      "C": "Keep the paragraph format but instruct the reporting agent to preserve the checker names when it summarises.",
+      "D": "Have the reporting agent merge the structured findings without discarding their fields, and render each comment line with its checker and its location.",
+      "E": "Raise the reporting agent's max_tokens so it can quote each checker's paragraph in full inside the comment."
+    },
+    "correct": [
+      "B",
+      "D"
+    ],
+    "select_n": 2,
+    "why_correct_es": "La procedencia se sostiene en dos puntos: los subagentes emiten estructura desde el origen, y el agente que agrega fusiona esa estructura sin tirar campos. Con hallazgos en prosa, el nombre del checker y el rango de líneas ya se perdieron antes de que el informe se escriba.",
+    "why_correct_en": "Provenance holds at two points: the subagents emit structure at the source, and the aggregating agent merges that structure without dropping fields. With findings in prose, the checker name and the line range are already gone before the comment is written.",
+    "option_rationales_es": {
+      "A": "Repetir los chequeos dentro del informe multiplica coste y latencia y sigue produciendo prosa: no hay registro del checker ni del hunk que originó el hallazgo.",
+      "C": "Pedir en el prompt que se conserven los nombres no aporta la ubicación ni sobrevive a la compresión; el agente sigue reescribiendo y decidiendo qué omitir.",
+      "E": "Copiar el párrafo entero no es trazabilidad: el texto no identifica archivo, líneas ni regla, y el comentario crece sin volverse comprobable."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Cuando el subagente devuelve prosa al coordinador, la atribución muere en el hub: no queda identidad de origen ni ubicación. La respuesta correcta exige esquema en el checker y merge que conserve los campos.",
+      "tip_en": "When the subagent hands prose back to the coordinator, attribution dies at the hub: neither origin identity nor location remains. The correct answer requires a schema at the checker and a merge that keeps the fields."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.6 (Skills in)",
+        "quote": "Requiring subagents to output structured claim-source mappings (source URLs, document names,\nrelevant excerpts) that downstream agents preserve through synthesis"
+      },
+      {
+        "source_id": "lesson-5.6",
+        "section": "Why Attribution Dies in Synthesis",
+        "quote": "The synthesis agent is instructed to maintain these mappings when it combines findings."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated",
+    "option_rationales_en": {
+      "A": "Re-running the checks inside the report multiplies cost and latency and still produces prose: no record of the checker or of the hunk that raised the finding.",
+      "C": "Asking the prompt to keep the names supplies no location and does not survive compression; the agent still rewrites and decides what to omit.",
+      "E": "Copying the whole paragraph is not traceability: the text names no file, line range or rule, and the comment grows without becoming checkable."
+    }
+  },
+  {
+    "id": "D5-5.6-006",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support-resolution pipeline escalates hard tickets through a triage agent and a summariser agent. The summariser must return `{\"resolution\": ..., \"confidence\": ...}` for the ops dashboard, so it fills `confidence` with 0.92 on tickets where triage never retrieved a policy article. The number reflects how fluently the paragraph reads, and the dashboard routes those tickets to auto-send as 'high confidence'.",
+    "question": "What is wrong with that confidence value, and where should it come from?",
+    "options": {
+      "A": "Only the threshold: raising the auto-send cut-off to 0.97 will remove the fluent-but-unsupported tickets from the queue.",
+      "B": "The summariser lacks inputs: give it the retrieved articles in its prompt so its self-reported confidence is grounded.",
+      "C": "The field itself: confidence should be replaced by a boolean 'needs review' that only a human can set.",
+      "D": "It is fabricated at that hop: confidence must be derived from recorded provenance — which policy article supports the resolution, how many independent sources back it — and marked unknown when nothing was retrieved."
+    },
+    "correct": "D",
+    "why_correct_es": "El resumidor no vio ninguna evidencia y aun así rellenó el campo porque el esquema lo exigía: eso es certeza inventada. La confianza tiene que derivarse de la procedencia registrada —qué artículo sostiene la resolución y cuántas fuentes independientes la apoyan— y declararse desconocida cuando no hubo recuperación.",
+    "why_correct_en": "The summariser saw no evidence and still filled the field because the schema required it: that is invented certainty. Confidence has to be derived from recorded provenance — which article supports the resolution, how many independent sources back it — and declared unknown when nothing was retrieved.",
+    "option_rationales_es": {
+      "A": "Mover el umbral no cambia el significado del número: un 0.92 sin evidencia y un 0.97 sin evidencia son la misma invención, solo que en otro rango.",
+      "B": "Dar artículos al resumidor puede ayudar a redactar, pero mientras el campo se rellene por obligación del esquema seguirá sin depender de la evidencia recuperada.",
+      "C": "Sustituir la confianza por un booleano humano elimina la señal de enrutado y no escala: el revisor acabaría viendo la cola entera en lugar de priorizar."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si un agente rellena un campo obligatorio sin tener la evidencia que ese campo describe, está invocando el esquema, no midiendo nada. La respuesta correcta ancla la confianza a la procedencia registrada.",
+      "tip_en": "If an agent fills a required field without the evidence the field describes, it is satisfying the schema rather than measuring anything. The correct answer anchors confidence to recorded provenance."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "What You Need to Know",
+        "quote": "Information provenance is knowing where every claim comes from and how confident you should be in it."
+      },
+      {
+        "source_id": "lesson-5.6",
+        "section": "Why Attribution Dies in Synthesis",
+        "quote": "A finding that three independent sources support differs from a finding that is based on a single report."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated",
+    "option_rationales_en": {
+      "A": "Moving the threshold does not change what the number means: 0.92 without evidence and 0.97 without evidence are the same invention, only in another range.",
+      "B": "Giving the summariser the articles may help it write, but while the field is filled because the schema demands it, the value still does not depend on retrieved evidence.",
+      "C": "Replacing confidence with a human boolean removes the routing signal and does not scale: the reviewer ends up seeing the whole queue instead of prioritising it."
+    }
+  },
+  {
+    "id": "D5-5.6-007",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An extraction service pulls revenue for one subsidiary from two filings. The 10-K reports $4.2M for the fiscal year ending December 2023, audited. A Q4 press release reports $3.8M for calendar 2023, preliminary and unaudited. The warehouse has a single `annualRevenue` column, and the extraction agent keeps whichever document was published later because 'newer data wins'. The dashboard now shows a 10% decline that never happened.",
+    "question": "How should the extractor represent this disagreement?",
+    "options": {
+      "A": "Keep $4.2M, since audited statements outrank press releases, and note the other figure in a footnote.",
+      "B": "Emit `conflictDetected: true` with both values, each carrying its source, its reporting period and whether it is audited, plus a note that the difference may be audited versus preliminary and fiscal versus calendar year.",
+      "C": "Average the two to $4.0M and flag the row as estimated, since the midpoint minimises error whichever period is right.",
+      "D": "Keep $3.8M because the loader already orders by publication date, and write the other figure to the ingestion log."
+    },
+    "correct": "B",
+    "why_correct_es": "Elegir la publicación más reciente, la más autoritativa o la media son tres formas de lo mismo: destruir una observación y publicar certeza falsa. El registro de conflicto conserva ambos valores con fuente, periodo y carácter de auditoría, y el consumidor juzga.",
+    "why_correct_en": "Picking the latest publication, the most authoritative publisher or the average are three forms of the same move: destroy one observation and publish false certainty. The conflict record keeps both values with source, period and audit status, and the consumer judges.",
+    "option_rationales_es": {
+      "A": "La autoridad del emisor es un criterio arbitrario: el 10-K y el comunicado miden periodos distintos, así que el valor auditado no invalida el otro, solo lo explica.",
+      "C": "La media inventa una cifra que ninguna fuente publicó y borra tanto el periodo fiscal como el calendario, que son la causa real de la diferencia.",
+      "D": "Ordenar por fecha de publicación es el mismo error con otro nombre: convierte un cambio de periodo contable en una caída de ingresos."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Ante dos cifras creíbles para la misma medida, cualquier opción que elija una, las promedie o priorice por autoridad es distractor. La correcta anota el conflicto con atribución, periodo y fecha.",
+      "tip_en": "Given two credible figures for one measure, any option that picks one, averages them or ranks by authority is a distractor. The correct one annotates the conflict with attribution, period and date."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "Conflict Handling",
+        "quote": "The correct approach is to annotate the conflict with both values and full source attribution, and let the consumer, who reads the output, decide."
+      },
+      {
+        "source_id": "lesson-5.6",
+        "section": "Exam Traps",
+        "quote": "Arbitrarily selecting one value destroys information. Annotate both values with source attribution and publication dates."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated",
+    "option_rationales_en": {
+      "A": "Publisher authority is an arbitrary rule: the 10-K and the release measure different periods, so the audited value does not invalidate the other, it only explains it.",
+      "C": "The average invents a figure no source published and erases both the fiscal and the calendar period, which are the actual cause of the difference.",
+      "D": "Ordering by publication date is the same error under another name: it turns a change of accounting period into a revenue decline."
+    }
+  },
+  {
+    "id": "D5-5.6-008",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A macro research pipeline compares solar-capacity growth in two annual reviews. One subagent returns 8% growth with publicationDate 2023; another returns 12% with publicationDate 2024. The coordinator's normalisation step keeps only `metric` and `value`, so the synthesis agent receives 8% and 12% for the same measure with nothing else. It flags the pair as a data-quality contradiction and drops both figures from the report.",
+    "question": "Which change prevents this false contradiction?",
+    "options": {
+      "A": "Require publication or data-collection dates in every structured finding and carry them through normalisation, so synthesis can order the values in time.",
+      "B": "Have the synthesis agent keep the higher value when two figures cannot be reconciled, which avoids printing a stale number.",
+      "C": "Add a review step that asks the two subagents which of their numbers is correct before the pair is published.",
+      "D": "Stop covering both reviews in one report and give each its own section, so the two numbers never meet."
+    },
+    "correct": "A",
+    "why_correct_es": "Con las fechas, 8% y 12% dejan de ser una contradicción y pasan a ser una tendencia: el crecimiento se aceleró. Sin fechas el agente no puede ordenarlas y solo le queda sospechar de los datos; por eso la fecha se exige en la salida estructurada y se conserva en cada fusión.",
+    "why_correct_en": "With the dates, 8% and 12% stop being a contradiction and become a trend: growth accelerated. Without dates the agent cannot order them and can only suspect the data, which is why the date is required in the structured output and preserved on every merge.",
+    "option_rationales_es": {
+      "B": "Quedarse con el valor mayor es selección arbitraria: descarta una observación válida y además impide ver la aceleración que las dos cifras describen.",
+      "C": "Preguntar a los subagentes no aporta contexto temporal: cada uno reafirmará su cifra y el sistema seguirá sin saber que los periodos difieren.",
+      "D": "Separar las cifras evita el choque pero no informa: el lector pierde la comparación entre periodos, que era justamente el valor del informe."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Dos números distintos no son un conflicto hasta que falta la fecha. Si la normalización tira `publicationDate`, la síntesis no puede distinguir tendencia de error; la respuesta correcta exige fechas y las conserva.",
+      "tip_en": "Two different numbers are not a conflict until the date is missing. If normalisation drops `publicationDate`, synthesis cannot tell a trend from an error; the correct answer requires dates and preserves them."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "Temporal Awareness",
+        "quote": "Without these dates, the synthesis agent cannot put two numbers for one measure in date order."
+      },
+      {
+        "source_id": "lesson-5.6",
+        "section": "Temporal Awareness",
+        "quote": "Different publication dates explain different numbers. The publication dates are temporal context, and they have to be preserved."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated",
+    "option_rationales_en": {
+      "B": "Keeping the higher value is arbitrary selection: it discards a valid observation and hides the acceleration the two figures describe.",
+      "C": "Asking the subagents adds no temporal context: each one restates its figure and the system still does not know that the periods differ.",
+      "D": "Separating the figures avoids the clash but does not inform: the reader loses the comparison across periods, which was the point of the report."
+    }
+  },
+  {
+    "id": "D5-5.6-009",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A due-diligence agent deduplicates findings by claim text before scoring support. Four subagents each report 'the plant will reach 200 MW by 2027'. Two of them read the same company press release; the other two quote an independent grid-operator filing. Dedup collapses all four into one record, so the scoring agent labels the claim 'single source, low confidence' — while a claim one agent restated twice across two searches scores higher.",
+    "question": "What does the deduplication step destroy?",
+    "options": {
+      "A": "Nothing material: identical claim text means redundant records, and one is enough for the report.",
+      "B": "Only formatting: the scoring agent should weight by how many subagents mentioned the claim, which restores the count.",
+      "C": "The difference between repetition and independent corroboration: provenance must record the originating document per finding, and support must be counted per independent source, not per mention or per collapsed claim.",
+      "D": "Nothing, provided each subagent is given a different search query so their findings cannot overlap in the first place."
+    },
+    "correct": "C",
+    "why_correct_es": "Dos agentes que leyeron el mismo comunicado no son dos fuentes: son una repetida. Al deduplicar por texto se pierde el documento de origen, y sin él el scoring confunde repetición con corroboración y premia al agente que insistió más.",
+    "why_correct_en": "Two agents that read the same press release are not two sources: they are one, repeated. Deduplicating on claim text loses the originating document, and without it the scoring confuses repetition with corroboration and rewards the agent that repeated itself most.",
+    "option_rationales_es": {
+      "A": "El texto idéntico no implica evidencia idéntica: dos comunicados del mismo emisor y dos filings independientes dicen lo mismo con fiabilidad muy distinta, y esa diferencia es la que el informe debe reflejar.",
+      "B": "Contar menciones premia la insistencia: un agente que repite una búsqueda vale lo mismo que dos fuentes independientes, que es exactamente el error que el scoring debe evitar.",
+      "D": "Fragmentar las consultas evita el solapamiento por casualidad y destruye la señal de corroboración; el solapamiento entre agentes es información, no ruido."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Cuando el scoring cuenta registros en lugar de fuentes independientes, la compresión ya borró el documento de origen. La respuesta correcta conserva ese campo y cuenta por fuente independiente.",
+      "tip_en": "When scoring counts records instead of independent sources, compression already erased the originating document. The correct answer keeps that field and counts per independent source."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "Why Attribution Dies in Synthesis",
+        "quote": "A finding that three independent sources support differs from a finding that is based on a single report."
+      },
+      {
+        "source_id": "lesson-5.6",
+        "section": "Why Attribution Dies in Synthesis",
+        "quote": "Reports should also include explicit sections separating well-established findings from contested ones, preserving original source characterisations and methodological context."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated",
+    "option_rationales_en": {
+      "A": "Identical claim text does not imply identical evidence: two releases from one issuer and two independent filings say the same thing with very different reliability, and that difference is what the report must show.",
+      "B": "Counting mentions rewards insistence: one agent repeating a search weighs the same as two independent sources, exactly the error scoring must avoid.",
+      "D": "Fragmenting the queries avoids overlap by luck and destroys the corroboration signal; overlap between agents is information, not noise."
+    }
+  },
+  {
+    "id": "D5-5.6-010",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research report on battery recycling ships on a weekly schedule with no human in the loop. Two credible sources disagree on collection-rate growth: Source A says 12% using 2023 calendar data, Source B says 8% using July 2022 to June 2023 data. The pipeline keeps the most recent publication and prints one figure, so last week's edition reported a 'slowdown' that was really a change of reporting window.",
+    "question": "Which two changes make the automated report handle this disagreement correctly? (Select 2)",
+    "options": {
+      "A": "Report both values with source, publication date and data period, and say the difference may reflect period or methodology.",
+      "B": "Keep the most recent publication but footnote the earlier figure, so a curious reader can still find it.",
+      "C": "Have the synthesis step merge conflicting records as an annotated conflict instead of resolving them, leaving the comparison in the report.",
+      "D": "Average the two figures and publish the midpoint with a variance note.",
+      "E": "Instruct both subagents to report on the same calendar window, so future figures are directly comparable."
+    },
+    "correct": [
+      "A",
+      "C"
+    ],
+    "select_n": 2,
+    "why_correct_es": "El informe semanal no tiene humano que arbitre, así que la salida debe llevar el desacuerdo completo: ambos valores con fuente, fecha y periodo, y el conflicto fusionado sin resolver. Así el lector ve un posible cambio de metodología en lugar de una caída inventada.",
+    "why_correct_en": "The weekly report has no human to arbitrate, so the output has to carry the disagreement in full: both values with source, date and period, and the conflict merged without being resolved. The reader then sees a possible change of methodology instead of an invented decline.",
+    "option_rationales_es": {
+      "B": "Destacar una cifra y enterrar la otra repite la selección arbitraria: el titular sigue afirmando una sola verdad y la nota al pie no explica el periodo ni el método.",
+      "D": "La media inventa un valor que ninguna fuente publicó y elimina las dos observaciones que explicaban la diferencia.",
+      "E": "Reescribir el periodo de la fuente falsea lo que la fuente dijo; la caracterización original y el contexto metodológico deben conservarse, no normalizarse."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "En un pipeline sin humano, el sistema no elige ni promedia: arrastra el conflicto anotado con fechas y periodos. Cualquier opción que reduzca dos valores a uno es distractor.",
+      "tip_en": "In a pipeline with no human, the system neither picks nor averages: it carries the conflict forward, annotated with dates and periods. Any option that reduces two values to one is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "Conflict Handling",
+        "quote": "The consumer sees both values and sources and judges which value better fits their needs."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.6 (Knowledge of)",
+        "quote": "Temporal data: requiring publication/collection dates in structured outputs to prevent temporal\ndifferences from being misinterpreted as contradictions"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated",
+    "option_rationales_en": {
+      "B": "Featuring one figure and burying the other repeats arbitrary selection: the headline still asserts a single truth and the footnote explains neither period nor method.",
+      "D": "The average invents a value no source published and removes the two observations that explained the difference.",
+      "E": "Rewriting the source's period falsifies what the source said; the original characterisation and methodological context must be preserved, not normalised."
+    }
+  }
+]

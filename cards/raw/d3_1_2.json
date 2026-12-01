@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D3-3.2-001",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A platform team commits `.claude/skills/review.md` — a flat Markdown file holding the team's code-review checklist — to main. Every developer pulls, but `/review` never appears in the command menu, and typing it by hand returns an unknown-command error. The same content works for the one developer who keeps a copy under `~/.claude/commands/`.",
+    "question": "What is wrong with the committed setup?",
+    "options": {
+      "A": "The file must be renamed to `SKILL.md` at the repository root, because Claude Code resolves skill entrypoints from the project root rather than from inside `.claude/`.",
+      "B": "A skill is a directory: the checklist belongs in `.claude/skills/review/SKILL.md`, while a flat file only creates a command when it sits under `.claude/commands/`.",
+      "C": "The file needs the executable bit committed, since entries inside `.claude/skills/` are ignored unless git records them as runnable.",
+      "D": "The file needs `name: review` in YAML frontmatter, because a flat file inside `.claude/skills/` only registers a command once its name is declared there."
+    },
+    "correct": "B",
+    "why_correct_es": "Las dos rutas crean el mismo `/comando` pero con formas de archivo distintas: la skill es un directorio con `SKILL.md` como punto de entrada obligatorio, y el comando plano solo existe dentro de `.claude/commands/`. Un `.md` suelto dentro de `.claude/skills/` no crea nada, por eso `/review` no aparece.",
+    "why_correct_en": "Both paths create the same `/command` but with different file shapes: a skill is a directory whose required entrypoint is `SKILL.md`, and a flat command only exists inside `.claude/commands/`. A loose `.md` inside `.claude/skills/` creates nothing, which is why `/review` never shows up.",
+    "option_rationales_es": {
+      "A": "Mover el archivo a la raíz no le da forma de skill: el punto de entrada sigue siendo `SKILL.md` dentro de un directorio, y en la raíz tampoco se descubre.",
+      "C": "Los permisos de ejecución de git no intervienen en el descubrimiento de comandos; son archivos Markdown interpretados por Claude Code, no scripts que se ejecuten.",
+      "D": "Añadir `name` no cambia la forma del archivo, y además `name` es justo uno de los campos que un archivo de comando no acepta."
+    },
+    "option_rationales_en": {
+      "A": "Moving the file to the root does not give it skill shape: the entrypoint is still `SKILL.md` inside a directory, and at the root it is not discovered either.",
+      "C": "Git executable bits play no part in command discovery; these are Markdown files interpreted by Claude Code, not scripts that get run.",
+      "D": "Adding `name` does not change the file shape, and `name` is precisely one of the fields a command file does not accept."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Distingue forma de archivo de ubicación: skill = carpeta con `SKILL.md`; comando = `.md` plano bajo `.claude/commands/`. Un `.md` plano en `.claude/skills/` es siempre la trampa.",
+      "tip_en": "Separate file shape from location: skill = a directory with `SKILL.md`; command = a flat `.md` under `.claude/commands/`. A flat `.md` inside `.claude/skills/` is always the trap."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.2",
+        "section": "The Unified Skills System",
+        "quote": "Because `SKILL.md` is the required entrypoint, a flat file placed directly inside `.claude/skills/` does not create a command."
+      },
+      {
+        "source_id": "lesson-3.2",
+        "section": "The Unified Skills System",
+        "quote": "The `.claude/skills/` path is the canonical location, which means the standard one. `.claude/commands/` still works for backward compatibility."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.2-002",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A payments team ships `.claude/skills/refund-audit/SKILL.md` with a five-step procedure for auditing refund logs. Its frontmatter contains only `allowed-tools`. Typing `/refund-audit` runs the audit correctly, but when a developer writes \"audit last week's refunds\" Claude answers from memory and never loads the skill, so the procedure is skipped entirely.",
+    "question": "What should be added so the skill is selected for matching requests?",
+    "options": {
+      "A": "Move the skill to `~/.claude/skills/`, because skills under `.claude/` are excluded from automatic discovery.",
+      "B": "Add `context: fork`, since a skill is only auto-selected when it runs in an isolated sub-agent.",
+      "C": "Copy the five steps into `CLAUDE.md` so the procedure is in context for every session and does not depend on discovery.",
+      "D": "Add a `description` to the frontmatter; without one Claude has nothing to match the request against and the skill runs only when typed explicitly."
+    },
+    "correct": "D",
+    "why_correct_es": "La descripción es lo único que Claude tiene para decidir si la skill encaja con lo que acaba de pedir el usuario; su cuerpo completo solo se carga cuando la skill se invoca. Sin `description`, la skill existe pero solo responde al nombre escrito a mano.",
+    "why_correct_en": "The description is the only thing Claude has for deciding whether the skill fits what the user just asked; its full body loads only once the skill is invoked. Without a `description` the skill exists but answers only to its name typed by hand.",
+    "option_rationales_es": {
+      "A": "La ubicación de usuario no mejora el descubrimiento: el problema es que falta el texto con el que el modelo empareja la petición, no la carpeta donde vive el archivo.",
+      "B": "`context: fork` decide dónde se ejecuta la skill, no si se selecciona; con la descripción ausente seguiría sin dispararse automáticamente.",
+      "C": "Duplicar el procedimiento en `CLAUDE.md` lo carga en todas las sesiones, justo lo contrario de un flujo bajo demanda, y mantiene el defecto de la skill."
+    },
+    "option_rationales_en": {
+      "A": "User scope does not improve discovery: the missing piece is the text the model matches the request against, not the folder the file lives in.",
+      "B": "`context: fork` decides where the skill executes, not whether it is selected; with no description it would still never fire automatically.",
+      "C": "Duplicating the procedure in `CLAUDE.md` loads it in every session, the opposite of an on-demand workflow, and leaves the skill broken."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Cuando una skill \"solo funciona si la escribes a mano\", falta `description`. El cuerpo de la skill nunca está en contexto de antemano: solo su descripción.",
+      "tip_en": "When a skill \"only works if you type it\", the `description` is missing. A skill's body is never in context ahead of time: only its description is."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills Frontmatter: Optional Configuration",
+        "quote": "Omit it from a real skill and Claude has nothing to match your request against. The skill then runs only when you type `/analyse-feature` yourself."
+      },
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills vs CLAUDE.md",
+        "quote": "Claude reads it to decide whether a skill applies to what you just asked. A skill without a useful `description` only ever runs when you type `/name` yourself."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.2-003",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer writes `~/.claude/skills/analyse-feature/SKILL.md` with `argument-hint: \"Specify the module path (e.g., src/api/auth)\"` and a body that reads \"Analyse the feature area and report structure, patterns and risks\". She runs `/analyse-feature src/api/auth`; every run analyses the whole repository, and the path she typed never reaches the instructions.",
+    "question": "What is missing from the skill file?",
+    "options": {
+      "A": "The body never references the argument: it must place `$ARGUMENTS` where the module path belongs, because `argument-hint` only documents the expected input.",
+      "B": "`argument-hint` must be repeated inside the body, so its value is copied into the instructions at invocation time.",
+      "C": "The argument has to be declared in `allowed-tools` as well, otherwise anything typed after the command name is discarded.",
+      "D": "The skill must be project-scoped, because user-scoped skills cannot receive arguments from the prompt."
+    },
+    "correct": "A",
+    "why_correct_es": "`argument-hint` es una etiqueta de autocompletado: describe qué espera la skill, pero no inyecta nada en el texto de la skill. El valor tecleado solo llega al cuerpo si este lo referencia, y la forma de recibir la cadena completa es `$ARGUMENTS`.",
+    "why_correct_en": "`argument-hint` is an autocomplete label: it describes what the skill expects but injects nothing into the skill text. The typed value reaches the body only if the body references it, and the way to receive the whole string is `$ARGUMENTS`.",
+    "option_rationales_es": {
+      "B": "Repetir el hint en el cuerpo solo duplica texto literal; no es un mecanismo de sustitución y el valor tecleado sigue sin aparecer.",
+      "C": "`allowed-tools` enumera herramientas, no argumentos; declarar ahí el parámetro no cambia qué recibe el cuerpo de la skill.",
+      "D": "El alcance decide quién ve la skill, no si acepta argumentos; las skills de usuario reciben argumentos igual que las de proyecto."
+    },
+    "option_rationales_en": {
+      "B": "Repeating the hint in the body only duplicates literal text; it is not a substitution mechanism and the typed value still never appears.",
+      "C": "`allowed-tools` lists tools, not arguments; declaring the parameter there changes nothing about what the skill body receives.",
+      "D": "Scope decides who sees the skill, not whether it takes arguments; user-scoped skills receive arguments just like project ones."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "`argument-hint` documenta, no sustituye. Si el cuerpo no menciona `$ARGUMENTS` ni el valor tecleado, lo que el desarrollador escribe se pierde.",
+      "tip_en": "`argument-hint` documents, it does not substitute. If the body never mentions `$ARGUMENTS` or the typed value, whatever the developer writes is lost."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills Frontmatter: Optional Configuration",
+        "quote": "`argument-hint` is a hint shown during autocomplete to indicate the arguments the skill expects. Autocomplete is the list of suggestions that appears while you type a command."
+      },
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills Frontmatter: Optional Configuration",
+        "quote": "It is a label, not an interactive prompt. When you invoke the skill with no arguments, it does not stop and ask for them."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.2-004",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A `/migrate` command in `.claude/commands/migrate.md` declares `argument-hint: \"Describe the target area and the destination framework\"`. Its body opens with `Apply the migration described here to $1`. A developer runs `/migrate all handlers in src/billing to the new SDK`, and the command body receives only `all`; the rest of the sentence is dropped and the run edits the wrong layer.",
+    "question": "Which change makes the whole typed argument reach the command body?",
+    "options": {
+      "A": "Replace `$1` with `${1}`, because the brace form is what Claude Code expands to the full argument string.",
+      "B": "Quote the invocation when typing it, so the prompt is treated as one single argument by the command.",
+      "C": "Use `$ARGUMENTS` in the body: it carries the entire argument string, whereas `$1` resolves to the first positional token only.",
+      "D": "Move the sentence into `argument-hint`, which is what Claude actually reads when the command runs."
+    },
+    "correct": "C",
+    "why_correct_es": "`$ARGUMENTS` se sustituye por la cadena completa que el desarrollador escribió tras el nombre del comando, mientras que `$1` toma solo el primer token posicional. Para una descripción en lenguaje libre hay que usar `$ARGUMENTS` y dejar que el cuerpo interprete el texto.",
+    "why_correct_en": "`$ARGUMENTS` is replaced by the whole string the developer typed after the command name, whereas `$1` takes only the first positional token. For a free-form description you must use `$ARGUMENTS` and let the body interpret the text.",
+    "option_rationales_es": {
+      "A": "Las llaves no cambian la semántica posicional: `${1}` sigue siendo el primer token, no la cadena completa.",
+      "B": "Entrecomillar la invocación no altera cómo se reparten los tokens; el cuerpo seguiría leyendo solo el primero.",
+      "D": "`argument-hint` es documentación para el autocompletado; no transporta la entrada al cuerpo ni sustituye al marcador que falta."
+    },
+    "option_rationales_en": {
+      "A": "Braces do not change positional semantics: `${1}` is still the first token, not the whole string.",
+      "B": "Quoting the invocation does not change how tokens are split; the body would still read only the first one.",
+      "D": "`argument-hint` is documentation for autocomplete; it neither carries the input into the body nor replaces the missing placeholder."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Cadena completa → `$ARGUMENTS`; token concreto → `$1`, `$2`... Si el escenario pierde el resto de una frase, el marcador está mal elegido.",
+      "tip_en": "Whole string → `$ARGUMENTS`; a specific token → `$1`, `$2`... If the scenario loses the rest of a sentence, the wrong placeholder is in use."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills Frontmatter: Optional Configuration",
+        "quote": "`argument-hint` is a hint shown during autocomplete to indicate the arguments the skill expects. Autocomplete is the list of suggestions that appears while you type a command."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 — Task Statement 3.2 (Skills in)",
+        "quote": "Using argument-hint frontmatter to prompt developers for required parameters when they invoke the skill without arguments"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.2-005",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "select_n": 2,
+    "scenario": "An invoicing team wants `/review` for every developer who clones the repository. The working checklist lives in one developer's `~/.claude/skills/review/SKILL.md`, so a teammate who pulls main sees no such command. A second copy was committed last sprint as `.claude/skills/review.md`, a flat file that produces nothing, and the pull requests keep landing with both versions in play.",
+    "question": "Which two changes make `/review` work for everyone who clones the repo? (Select 2)",
+    "options": {
+      "A": "Create `.claude/skills/review/SKILL.md` inside the repository and commit it, so the command arrives with the clone.",
+      "B": "Add `name: review` frontmatter to `.claude/skills/review.md` so the flat file registers as a skill.",
+      "C": "Delete the committed flat `.claude/skills/review.md`, since a flat file in that directory never creates a command.",
+      "D": "Have each developer copy the file into their own `~/.claude/commands/` after cloning, because commands are per-machine.",
+      "E": "Rename the personal copy to `/review-personal` and keep the repository copy as the shared one, since renaming the personal file makes it project-scoped."
+    },
+    "correct": [
+      "A",
+      "C"
+    ],
+    "why_correct_es": "Hacen falta las dos cosas: el comando de equipo tiene que existir como skill de proyecto (`.claude/skills/review/SKILL.md`, versionada, así llega con el clon) y el archivo plano que no produce nada debe desaparecer para que nadie lo tome como fuente de verdad.",
+    "why_correct_en": "Both are needed: the team command has to exist as a project-scoped skill (`.claude/skills/review/SKILL.md`, version-controlled so it arrives with the clone) and the flat file that produces nothing must go, so nobody takes it as the source of truth.",
+    "option_rationales_es": {
+      "B": "Ningún campo de frontmatter convierte un `.md` plano en skill: la forma la define el archivo siendo `SKILL.md` dentro de su directorio.",
+      "D": "Copiar a mano en cada máquina reproduce el problema que se quiere eliminar: configuración personal, no compartida ni versionada.",
+      "E": "Renombrar la copia personal no la vuelve de proyecto; sigue viviendo en `~/.claude/` y sigue sin llegar a los compañeros."
+    },
+    "option_rationales_en": {
+      "B": "No frontmatter field turns a flat `.md` into a skill: the shape is defined by the file being `SKILL.md` inside its own directory.",
+      "D": "Hand-copying on every machine reproduces the problem being removed: personal configuration, neither shared nor version-controlled.",
+      "E": "Renaming the personal copy does not make it project-scoped; it still lives in `~/.claude/` and still never reaches teammates."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Dos arreglos distintos: la ubicación/forma correcta en el repo y la retirada del archivo plano. Si dos opciones hacen exactamente lo mismo, una de ellas no es de las correctas.",
+      "tip_en": "Two distinct fixes: the correct location and shape in the repo, and removal of the flat file. If two options do exactly the same thing, one of them cannot be among the correct ones."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.2",
+        "section": "Two Scoping Levels",
+        "quote": "Project scope means `.claude/skills/` (canonical) or `.claude/commands/` (alias) inside your repository. Both are version-controlled and shared via git."
+      },
+      {
+        "source_id": "lesson-3.2",
+        "section": "Two Scoping Levels",
+        "quote": "Every developer who clones or pulls the repository gets these commands automatically, so a committed skill is shared with everyone who works there."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.2-006",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research team's `/literature-scan` skill walks the whole repository, prints file listings and long code excerpts, then proposes three refactoring options. After two or three runs in one session, later answers get noticeably vaguer and the analyst has to start a fresh conversation to recover quality.",
+    "question": "Which frontmatter change fixes the degradation?",
+    "options": {
+      "A": "Add `allowed-tools: [Read, Grep, Glob]` so the skill reads less of the codebase on every run.",
+      "B": "Add `context: fork` so the skill runs in an isolated sub-agent and its verbose output stays out of the main conversation.",
+      "C": "Add `disable-model-invocation: true` so the skill can only be started by hand and cannot fire mid-conversation.",
+      "D": "Add a `paths` glob so the skill loads only when relevant files are open, which keeps its output shorter."
+    },
+    "correct": "B",
+    "why_correct_es": "El problema no es cuánto lee la skill sino dónde aterriza su salida: sin `context: fork`, todo el listado y los extractos entran en la conversación principal y consumen ventana de contexto, degradando las respuestas siguientes. `context: fork` la ejecuta en un sub-agente aislado y solo devuelve el resumen.",
+    "why_correct_en": "The problem is not how much the skill reads but where its output lands: without `context: fork`, all the listings and excerpts enter the main conversation and consume context window tokens, degrading later responses. `context: fork` runs it in an isolated sub-agent and returns only the summary.",
+    "option_rationales_es": {
+      "A": "Limitar herramientas reduce el alcance, pero el análisis verboso sigue volcando su salida en la conversación principal y el contexto se sigue llenando.",
+      "C": "Bloquear la invocación automática no aísla nada: la salida sigue entrando en la sesión cuando el analista la lanza a mano.",
+      "D": "Acotar por rutas cambia cuándo se carga la skill, no dónde va su salida; el ruido exploratorio sigue en el hilo principal."
+    },
+    "option_rationales_en": {
+      "A": "Restricting tools narrows the scope, but the verbose analysis still dumps its output into the main conversation and the context keeps filling.",
+      "C": "Blocking automatic invocation isolates nothing: the output still enters the session when the analyst runs it by hand.",
+      "D": "Path scoping changes when the skill loads, not where its output goes; the exploratory noise still lands in the main thread."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Salida verbosa que contamina la sesión → `context: fork`. Si la opción correcta no menciona sub-agente aislado, sospecha.",
+      "tip_en": "Verbose output polluting the session → `context: fork`. If the correct option does not mention an isolated sub-agent, be suspicious."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills Frontmatter: Optional Configuration",
+        "quote": "Without it, skill output enters the main conversation and consumes context window tokens. For verbose skills, this extra output degrades the quality of later responses."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 — Task Statement 3.2 (Knowledge of)",
+        "quote": "The context: fork frontmatter option for running skills in an isolated sub-agent context, preventing skill outputs from polluting the main conversation"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.2-007",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support team's `/escalate-review` is a flat command at `.claude/commands/escalate-review.md`. It now needs two long references: `escalation-matrix.md` and `refund-limits.md`. A developer commits both files into `.claude/commands/` beside it, expecting the review command to use them; instead two new commands, `/escalation-matrix` and `/refund-limits`, appear in the menu and `/escalate-review` still cannot reach either document.",
+    "question": "What is the correct structure for this workflow?",
+    "options": {
+      "A": "Concatenate both references into `escalate-review.md` and keep the single flat command for the whole workflow.",
+      "B": "Keep the flat command and reference the files with `@escalation-matrix.md` in its body, which loads them from any directory.",
+      "C": "Move the reference files into `.claude/rules/` with `paths:` globs, so the command can read them while it runs.",
+      "D": "Move the workflow to `.claude/skills/escalate-review/SKILL.md` and keep both documents beside it as supporting files."
+    },
+    "correct": "D",
+    "why_correct_es": "La ruta de skills existe justamente porque añade cosas que `.claude/commands/` no tiene, y una de ellas es el directorio de archivos de apoyo junto al `SKILL.md`. Un archivo suelto en `commands/` no es un apoyo: es otro comando con su propio nombre.",
+    "why_correct_en": "The skills path exists precisely because it adds what `.claude/commands/` lacks, and one of those additions is a supporting-files directory alongside `SKILL.md`. A loose file in `commands/` is not support: it is another command with its own name.",
+    "option_rationales_es": {
+      "A": "Pegar todo en un solo archivo plano evita el problema de apoyo pero destruye el comando como unidad legible y mantenible; no es un arreglo de estructura.",
+      "B": "Un `@` en el cuerpo de un comando plano no convierte el archivo vecino en apoyo del comando; la carga de archivos de apoyo es una capacidad de la ruta de skills.",
+      "C": "`.claude/rules/` son reglas de convenciones que se cargan por rutas editadas, no un almacén de documentación que un comando consulte."
+    },
+    "option_rationales_en": {
+      "A": "Pasting everything into one flat file sidesteps the supporting-file problem but destroys the command as a readable, maintainable unit; it is not a structural fix.",
+      "B": "An `@` in a flat command's body does not turn the neighbouring file into support for that command; supporting-file loading is a capability of the skills path.",
+      "C": "`.claude/rules/` holds convention rules loaded by edited paths, not a documentation store a command can consult."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Archivos de apoyo junto al `SKILL.md` → carpeta de skill. En `commands/` cada `.md` se convierte en un comando más, ese es el síntoma del escenario.",
+      "tip_en": "Supporting files next to `SKILL.md` → the skill directory. In `commands/` every `.md` becomes one more command, which is exactly the symptom described."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.2",
+        "section": "The Unified Skills System",
+        "quote": "A command file accepts the same YAML frontmatter as a skill except `name` and `paths`. The skills path is recommended because it adds three features the `.claude/commands/` path lacks."
+      },
+      {
+        "source_id": "lesson-3.2",
+        "section": "Two Scoping Levels",
+        "quote": "Also remember the two file shapes. Skills are directories with a `SKILL.md` inside. Commands are flat `.md` files."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.2-008",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A bank's platform team writes `.claude/skills/no-prod-writes/SKILL.md` whose body says \"never edit files under infra/prod/\". Developers are expected to run it before risky sessions. One afternoon someone forgets, an edit to `infra/prod/main.tf` goes through, and the postmortem asks how to make the block hold on every run rather than on good intentions.",
+    "question": "Where does that rule belong?",
+    "options": {
+      "A": "In `CLAUDE.md`, since always-loaded instructions outrank a skill's on-demand ones.",
+      "B": "In the skill, reinforced with `disallowed-tools: [Edit]`, so the skill itself blocks the write whenever it runs.",
+      "C": "In `settings.json` as a deny rule, or in a hook that runs at a fixed lifecycle event; both are enforced by the client regardless of what Claude decides.",
+      "D": "In the skill's `description`, so Claude matches the rule whenever a prod path is mentioned in a request."
+    },
+    "correct": "C",
+    "why_correct_es": "Una skill es un flujo bajo demanda: solo actúa si se invoca, y su texto orienta al modelo pero no lo obliga. Una regla que debe cumplirse siempre se pone donde el cliente la hace cumplir: `settings.json` o un hook en un evento fijo del ciclo de vida.",
+    "why_correct_en": "A skill is an on-demand workflow: it acts only when invoked, and its text steers Claude without compelling it. A rule that must always hold goes where the client enforces it: `settings.json` or a hook on a fixed lifecycle event.",
+    "option_rationales_es": {
+      "A": "`CLAUDE.md` se carga siempre, pero es texto que orienta al modelo, no una capa de aplicación forzosa; olvidar no se evita con más contexto.",
+      "B": "La skill solo actúa cuando se lanza; el accidente ocurrió precisamente en una sesión en la que nadie la invocó, así que reforzarla no cambia el resultado.",
+      "D": "La descripción sirve para que el modelo decida cargar la skill; no es un mecanismo de bloqueo ni se evalúa en cada edición."
+    },
+    "option_rationales_en": {
+      "A": "`CLAUDE.md` is always loaded, but it is text that steers Claude, not an enforcement layer; more context does not prevent forgetting.",
+      "B": "The skill only acts when launched; the accident happened in a session where nobody invoked it, so hardening it changes nothing.",
+      "D": "The description exists so the model can decide to load the skill; it is not a blocking mechanism and is not evaluated on every edit."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Regla que debe aplicarse siempre (bloquear herramienta, formatear, política de permisos) → `settings.json` o hook, nunca una skill ni `CLAUDE.md`. Skill = bajo demanda.",
+      "tip_en": "A rule that must always apply (block a tool, format code, permission policy) → `settings.json` or a hook, never a skill or `CLAUDE.md`. Skill = on demand."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "Where the rules actually live",
+        "quote": "The client enforces `settings.json` regardless of what Claude decides. Or use a hook, which runs at a fixed lifecycle event."
+      },
+      {
+        "source_id": "lesson-3.2",
+        "section": "Exam Traps",
+        "quote": "Skills load on demand as task-style workflows and do not shape every session by default."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.2-009",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "select_n": 2,
+    "scenario": "An invoicing developer keeps `~/.claude/skills/release-check/SKILL.md`, a long verbose variant she wrote for herself. Her teammates use the committed `.claude/skills/release-check/SKILL.md`. The same file also carries the team's API naming conventions, so a colleague on a fresh clone never sees them unless she happens to type `/release-check`, and CI runs a different checklist on her machine than everyone else's.",
+    "question": "Which two changes fix both problems? (Select 2)",
+    "options": {
+      "A": "Move the API naming conventions into `CLAUDE.md` (or `.claude/rules/`), where they load in every session instead of only when a command is typed.",
+      "B": "Give her personal variant a distinct name such as `deep-release-check`, so it stops shadowing the team skill of the same name.",
+      "C": "Set `context: fork` on the personal skill, so its longer output stops overriding the team checklist.",
+      "D": "Add `argument-hint` to the team skill so the naming conventions can be passed to it as an argument at invocation time.",
+      "E": "Delete the team skill and let her personal file become the shared definition once it is committed to the repository."
+    },
+    "correct": [
+      "A",
+      "B"
+    ],
+    "why_correct_es": "Son dos defectos distintos: una skill con el mismo nombre que la de equipo la sustituye en la máquina de quien la creó, así que la variante personal necesita otro nombre; y las convenciones que deben regir toda edición pertenecen a `CLAUDE.md` o `.claude/rules/`, no al cuerpo de un flujo que solo se carga cuando se invoca.",
+    "why_correct_en": "Two distinct defects: a skill with the same name as the team one replaces it on its creator's machine, so the personal variant needs a different name; and conventions that must govern every edit belong in `CLAUDE.md` or `.claude/rules/`, not in the body of a workflow that loads only when invoked.",
+    "option_rationales_es": {
+      "C": "`context: fork` decide dónde se ejecuta la skill, no resuelve una colisión de nombres: la personal seguiría ganando y las convenciones seguirían fuera de contexto.",
+      "D": "`argument-hint` solo documenta los argumentos esperados en el autocompletado; no convierte convenciones permanentes en algo que se cargue en cada sesión.",
+      "E": "Sustituir la skill de equipo por la personal empeora el reparto: nadie más tendría la versión corta y las convenciones seguirían viviendo dentro de un flujo bajo demanda."
+    },
+    "option_rationales_en": {
+      "C": "`context: fork` decides where the skill executes; it does not resolve a name collision, and the conventions would still sit outside context.",
+      "D": "`argument-hint` only documents expected arguments for autocomplete; it does not turn permanent conventions into something loaded in every session.",
+      "E": "Replacing the team skill with the personal one makes the split worse: nobody else would have the short version, and the conventions would still live inside an on-demand workflow."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Mismo nombre en `~/.claude/` y en `.claude/` → gana la personal. Convenciones que aplican siempre → `CLAUDE.md` o `.claude/rules/`, nunca el cuerpo de una skill.",
+      "tip_en": "Same name under `~/.claude/` and `.claude/` → the personal one wins. Conventions that always apply → `CLAUDE.md` or `.claude/rules/`, never a skill body."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.2",
+        "section": "Personal Skill Customisation",
+        "quote": "A personal skill with the same name overrides the team version. When both exist, `/release-check` runs the personal one for the developer who created it."
+      },
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills vs CLAUDE.md",
+        "quote": "API naming conventions for every code generation task belong in CLAUDE.md (or `.claude/rules/`). A multi-step workflow that analyses the codebase and that you run occasionally belongs in a skill."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.2-010",
+    "domain": 3,
+    "subdomain": "3.2",
+    "task_statement": "3.2 — Create and configure custom slash commands and skills",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A document-extraction team's root `CLAUDE.md` has grown to include a forty-line release-review workflow: diff against the last tag, run the checksum suite, draft the notes. It is used roughly twice a week, yet it sits in context in every single session, including one-line field-mapping fixes, and the team notices that permanent standards get crowded out.",
+    "question": "What is the right placement for that workflow?",
+    "options": {
+      "A": "Move it into a skill or command invoked on demand, leaving in `CLAUDE.md` only the standards that must apply to every session.",
+      "B": "Keep it in `CLAUDE.md` but wrap it in an `@import` of a separate file, which loads only when the workflow is actually needed.",
+      "C": "Move it to `.claude/rules/` with `paths: [\"**/*\"]`, so it applies to every file yet is loaded lazily.",
+      "D": "Move it to `~/.claude/skills/` so it stops loading in every session for the whole team at once."
+    },
+    "correct": "A",
+    "why_correct_es": "La regla es por frecuencia de uso, no por volumen: `CLAUDE.md` es para estándares universales que deben estar en todas las sesiones, y un procedimiento de tarea que se usa de vez en cuando pertenece a una skill que se invoca cuando toca.",
+    "why_correct_en": "The rule is about frequency of use, not volume: `CLAUDE.md` is for universal standards that must be present in every session, while a task procedure used occasionally belongs in a skill invoked when needed.",
+    "option_rationales_es": {
+      "B": "`@import` modulariza el archivo, no lo hace condicional: lo importado se sigue cargando en cada sesión.",
+      "C": "Un glob que casa con todos los archivos no aporta carga condicional; el flujo seguiría entrando en contexto de forma permanente.",
+      "D": "Moverlo a `~/.claude/skills/` lo hace personal: la mitad del equipo dejaría de tener el flujo, así que se cambia un problema de contexto por uno de reparto."
+    },
+    "option_rationales_en": {
+      "B": "`@import` modularises the file, it does not make it conditional: imported content is still loaded in every session.",
+      "C": "A glob that matches every file provides no conditional loading; the workflow would still enter context permanently.",
+      "D": "Moving it to `~/.claude/skills/` makes it personal: half the team would lose the workflow, trading a context problem for a distribution one."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Pregunta siempre por la frecuencia: lo que aplica a toda sesión va en `CLAUDE.md`; el procedimiento ocasional va en una skill. `@import` y globs no abaratan la carga.",
+      "tip_en": "Always ask about frequency: what applies to every session goes in `CLAUDE.md`; an occasional procedure goes in a skill. `@import` and globs do not make loading cheaper."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills vs CLAUDE.md",
+        "quote": "So do not put task-specific procedures in CLAUDE.md, where they would load in every session."
+      },
+      {
+        "source_id": "lesson-3.2",
+        "section": "Skills vs CLAUDE.md",
+        "quote": "Skills are on-demand, task-specific workflows. Their descriptions are always in context, so Claude knows that they exist. But the full body of a skill loads only when the skill is invoked."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D3-3.5-001",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A travel-booking startup is wrapping its API return types in a Result type. A tech lead describes the change in prose — \"every handler should return either the data or an ApiError\" — and asks Claude Code to apply it across the module. Three runs produce three different shapes: one wraps only the outer Promise, one invents a `BookingResult` class, one leaves two handlers untouched. The lead's next message is a longer, more detailed version of the same paragraph.",
+    "question": "What should the lead do instead?",
+    "options": {
+      "A": "Rewrite the description with stricter vocabulary and a numbered rule list, since the model needs a more complete specification before it can be consistent.",
+      "B": "Give 2-3 concrete input/output pairs showing the exact signature before and after — `fetchBookings(customerId: string): Promise<Booking[]>` and `Promise<Result<Booking[], ApiError>>` — then let the model apply the pattern to the remaining handlers.",
+      "C": "Ask Claude Code to interview the lead about requirements, edge cases and constraints before touching the module.",
+      "D": "Write the full test suite for the module first and refine only by pasting failures back into the session."
+    },
+    "correct": "B",
+    "why_correct_es": "Cuando una transformación conocida se interpreta de forma distinta en cada ejecución, el problema no es la falta de detalle sino el canal: la prosa sigue dependiendo de la interpretación. Dos o tres pares de entrada/salida fijan el patrón exacto y el modelo lo generaliza al resto.",
+    "why_correct_en": "When a known transformation comes out differently on every run, the problem is not missing detail but the channel: prose still depends on interpretation. Two or three input/output pairs fix the exact pattern and the model generalises it to the rest.",
+    "option_rationales_es": {
+      "A": "Alargar la prosa no cambia que siga siendo interpretable; más texto del mismo tipo reproduce la misma variación y añade ruido al contexto.",
+      "C": "El patrón de entrevista sirve para dominios desconocidos: aquí el lead sabe exactamente cómo debe quedar el código y las preguntas no revelarían nada nuevo.",
+      "D": "Los tests son potentes para transformaciones complejas, pero aquí la transformación ya está clara y lo que falla es la comunicación del patrón: sería el camino lento."
+    },
+    "option_rationales_en": {
+      "A": "Lengthening the prose does not change that it stays interpretable; more text of the same kind reproduces the same variation and adds noise to the context.",
+      "C": "The interview pattern is for unfamiliar domains: here the lead knows exactly how the code should end up and the questions would reveal nothing new.",
+      "D": "Tests are powerful for complex transformations, but here the transformation is already clear and what fails is how the pattern is communicated: it would be the slow path."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el escenario dice \"lo describí mejor y sigue variando\", la respuesta correcta casi nunca es más prosa: son ejemplos de entrada/salida. La opción que menciona 2-3 pares exactos es la buena.",
+      "tip_en": "If the scenario says \"I described it better and it still varies\", the right answer is almost never more prose: it is input/output examples. The option that mentions 2-3 exact pairs is the good one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "The Technique Hierarchy",
+        "quote": "They are the most effective way to communicate an expected transformation when a prose description is interpreted inconsistently."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "The Technique Hierarchy",
+        "quote": "The model generalises from examples more reliably than from any prose description. Two or three examples set the pattern, and the model applies the pattern to new cases."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.5-002",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A developer is migrating 40,000 booking records to a new format. Claude Code returns one five-part edit: rename the parser, add null handling, change the date format, split a helper, adjust the log line. The developer accepts the whole diff and runs `pytest tests/migration` once, at the end of the day. The run shows eight failures, four of them in assertions that passed before today's edits, and nobody can tell which of the five changes broke them.",
+    "question": "Which working method would have caught the regression while it was still attributable?",
+    "options": {
+      "A": "Run the suite once per pull request instead of once per day, so the regression is caught before review.",
+      "B": "Ask Claude Code to state in its closing message that the tests pass, and merge only when it does.",
+      "C": "Keep the single end-of-day run but commit each of the five edits separately, so the history shows where to look.",
+      "D": "Run the migration suite after each edit and paste the new failure output back into the same session, iterating until the previously passing assertions are green again."
+    },
+    "correct": "D",
+    "why_correct_es": "La iteración se guía con fallos concretos: cada edición se valida contra los tests antes de la siguiente, así el fallo aparece cuando todavía se sabe qué cambio lo causó y el modelo recibe un \"esperaba X, obtuve Y\" que apunta a una aserción concreta.",
+    "why_correct_en": "Iteration is guided by concrete failures: each edit is validated against the tests before the next one, so the failure surfaces while it is still clear which change caused it and the model receives an \"expected X, got Y\" that points at a specific assertion.",
+    "option_rationales_es": {
+      "A": "Una ejecución por pull request sigue agrupando cinco cambios en un solo veredicto: el fallo llega igual de tarde y sin atribución.",
+      "B": "El autoinforme del modelo no es una señal de verificación; puede creer que los tests pasan sin haberlos ejecutado y el error llega a main.",
+      "C": "Separar los commits ayuda a auditar después, pero con una sola ejecución al final los cuatro fallos siguen sin dueño en el momento de arreglarlos."
+    },
+    "option_rationales_en": {
+      "A": "One run per pull request still bundles five changes into a single verdict: the failure arrives just as late and with no attribution.",
+      "B": "The model's self-report is not a verification signal; it can believe the tests pass without having run them, and the error reaches main.",
+      "C": "Separate commits help the audit afterwards, but with a single run at the end the four failures still have no owner at the moment of fixing them."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el equipo edita en lote y comprueba al final, el bucle de refinamiento se ha roto: sin fallo por edición no hay señal que guíe la siguiente. La respuesta correcta vuelve a ejecutar y reinyectar el fallo en cada vuelta.",
+      "tip_en": "If the team edits in a batch and checks at the end, the refinement loop is broken: without a per-edit failure there is no signal to guide the next one. The correct answer re-runs and feeds the failure back on every round."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "Test-driven iteration",
+        "quote": "Then the developer shares the failures with Claude Code. Each failure is concrete, unambiguous feedback: \"Expected X, got Y\" has a single meaning."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "Build Exercise",
+        "quote": "After sharing test failures, Claude Code makes targeted fixes that address the specific failing assertions. Each iteration reduces the number of failing tests."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.5-003",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A data team asks Claude Code to write a normaliser that turns scanned invoice rows into JSON. The first version looks right on the sample file: totals match, dates parse, the payload validates against the schema. The developer merges it the same hour. Two weeks later, rows where `discount` is null come back with `0.0` and multi-currency invoices lose the currency code, so downstream revenue reporting is off by six percent.",
+    "question": "Which refinement step was skipped before merging?",
+    "options": {
+      "A": "Treating the first plausible output as a draft: exercise it on edge cases such as nulls, empty fields and mixed currencies, and keep refining until those behave as intended.",
+      "B": "Sending the same prompt again in a fresh session and comparing the two outputs, keeping the version that looks cleaner.",
+      "C": "Making more fields required in the JSON schema, so semantically wrong payloads are rejected before they reach the warehouse.",
+      "D": "Asking Claude Code to walk through its normalisation logic line by line and reading the explanation before merging."
+    },
+    "correct": "A",
+    "why_correct_es": "Que la primera salida sea plausible no significa que sea correcta: el refinamiento existe porque el primer resultado rara vez es el final. Hay que llevarla a los casos límite reales del dominio —nulos, campos vacíos, varias divisas— y seguir iterando hasta que se comporten como se espera.",
+    "why_correct_en": "A first output being plausible does not make it correct: refinement exists because the first result is rarely the final one. You have to exercise it on the domain's real edge cases — nulls, empty fields, several currencies — and keep iterating until they behave as intended.",
+    "option_rationales_es": {
+      "B": "Comparar dos borradores no verifica nada: ninguno de los dos se ha ejecutado contra los casos que fallan, así que la comparación solo elige el más agradable a la vista.",
+      "C": "El esquema valida forma, no semántica: `0.0` en lugar de null cumple cualquier `required` y la pérdida de divisa también, así que el payload inválido sigue pasando.",
+      "D": "Leer la explicación del modelo no es ejecutar el código; una descripción convincente puede acompañar perfectamente un normalizador que rompe los nulos."
+    },
+    "option_rationales_en": {
+      "B": "Comparing two drafts verifies nothing: neither has been run against the cases that fail, so the comparison only picks the more pleasant-looking one.",
+      "C": "The schema validates shape, not meaning: `0.0` instead of null satisfies any `required`, and the lost currency passes too, so the wrong payload still goes through.",
+      "D": "Reading the model's explanation is not running the code; a convincing description can sit on top of a normaliser that breaks nulls without any trouble."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Aceptar la primera salida que \"parece bien\" es cortar el bucle en la vuelta uno. La respuesta correcta siempre añade una verificación con casos límite antes de dar por cerrada la tarea.",
+      "tip_en": "Accepting the first output that \"looks fine\" is cutting the loop at round one. The correct answer always adds a check against edge cases before calling the task done."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "Test-driven iteration",
+        "quote": "The developer writes the tests before migrating old booking records to a new format. Then the developer shares the failures with Claude Code."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 3 — Task Statement 3.5 (Skills in)",
+        "quote": "Writing test suites covering expected behavior, edge cases, and performance requirements before implementation, then iterating by sharing test failures"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.5-004",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research pipeline turns arXiv abstracts into two-paragraph summaries. A reviewer rejects five consecutive drafts with notes such as \"make it better\", \"this still feels off\" and \"can you improve the tone\". After each round Claude Code changes something different — one draft drops the citation list, the next adds headings, the next shrinks the summary to a single sentence — and none of the five issues the reviewer actually cares about gets fixed.",
+    "question": "Which two changes turn these rounds into actionable feedback? (Select 2)",
+    "options": {
+      "A": "Ask for three alternative drafts per round and keep the closest one, so at least one variant should match the reviewer's intent.",
+      "B": "Name the defect and its location in the draft: which sentence loses the citation, which figure is wrong, which paragraph exceeds the length limit.",
+      "C": "Send the whole draft back with a stricter style guide appended, so the next round has more constraints to satisfy.",
+      "D": "State the expected output for the failing case — the exact sentence the paragraph should contain — instead of an adjective about its quality.",
+      "E": "Raise the sampling temperature so the next draft differs more from the one that was rejected."
+    },
+    "correct": [
+      "B",
+      "D"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Un adjetivo como \"mejóralo\" no tiene un significado único: el modelo elige libremente qué cambiar y cada ronda se desvía a un sitio distinto. El refinamiento avanza cuando cada mensaje señala un defecto concreto en un punto concreto y describe el resultado esperado para ese caso.",
+    "why_correct_en": "An adjective such as \"make it better\" has no single meaning: the model freely picks what to change and each round drifts somewhere else. Refinement moves forward when each message points at a concrete defect in a concrete place and states the expected output for that case.",
+    "option_rationales_es": {
+      "A": "Pedir tres variantes multiplica el coste y sigue sin decir qué está mal; elegir la más cercana es una apuesta, no una corrección guiada.",
+      "C": "Añadir una guía de estilo es más texto normativo: el modelo debe interpretarlo otra vez y no gana ninguna señal sobre el defecto actual.",
+      "E": "Subir la temperatura aumenta la variación justo cuando el problema es la falta de dirección; el resultado se aleja más de lo que el revisor quiere."
+    },
+    "option_rationales_en": {
+      "A": "Asking for three variants multiplies cost and still says nothing about what is wrong; picking the closest one is a bet, not a guided correction.",
+      "C": "Adding a style guide is more normative text: the model has to interpret it again and gains no signal about the current defect.",
+      "E": "Raising the temperature increases variation exactly when the problem is missing direction; the result drifts further from what the reviewer wants."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Ante quejas del tipo \"mejóralo\" o \"no me convence\", la respuesta correcta sustituye el adjetivo por un defecto localizado y una salida esperada. Cualquier opción que añada más instrucciones generales es distractor.",
+      "tip_en": "Faced with complaints such as \"make it better\" or \"this feels off\", the correct answer replaces the adjective with a located defect and an expected output. Any option that adds more general instructions is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "Test-driven iteration",
+        "quote": "The failure below tells Claude Code exactly what to fix, with no prose explanation"
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "Test-driven iteration",
+        "quote": "Each failure is concrete, unambiguous feedback: \"Expected X, got Y\" has a single meaning."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.5-005",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agent-platform team is refactoring a 900-line tool-dispatch module in Claude Code. Round two drifts: two handlers now build their arguments inline instead of through the shared factory. The developer runs `git checkout .`, re-pastes the original brief and starts over. Five rounds later the module still oscillates between the same two shapes, and every round re-derives work that had already been accepted.",
+    "question": "What should the developer change about the loop?",
+    "options": {
+      "A": "Start each round in a fresh session with the brief plus a list of everything that went wrong so far, so the earlier attempt cannot bias the model.",
+      "B": "Keep the shape closest to the target and rewrite the remaining handlers by hand, since the model has shown it cannot hold it.",
+      "C": "Keep the accepted state, revert only the two drifted handlers, and point at that specific deviation in the same session so the next round builds on the work already done.",
+      "D": "Ask for a full regeneration of the module on every round, so drift cannot accumulate from one attempt to the next."
+    },
+    "correct": "C",
+    "why_correct_es": "El refinamiento es progresivo: cada ronda parte del último estado aceptado y corrige una desviación concreta. Volver al brief original tira el trabajo ya validado y devuelve al modelo exactamente al mismo punto de partida, así que las rondas oscilan sin converger.",
+    "why_correct_en": "Refinement is progressive: each round starts from the last accepted state and corrects one specific deviation. Going back to the original brief throws away already validated work and puts the model at exactly the same starting point, so the rounds oscillate without converging.",
+    "option_rationales_es": {
+      "A": "Una sesión nueva por ronda es un reinicio con mejor memoria: se pierde el estado aceptado y el modelo vuelve a derivar el diseño desde cero en cada intento.",
+      "B": "Terminar a mano abandona la técnica en lugar de aplicarla; el problema no es la capacidad del modelo sino que cada ronda borra el progreso anterior.",
+      "D": "Regenerar el módulo completo en cada vuelta es el reinicio por otra vía: garantiza que ninguna corrección sobreviva a la ronda siguiente."
+    },
+    "option_rationales_en": {
+      "A": "A fresh session per round is a restart with better notes: the accepted state is lost and the model re-derives the design from zero on every attempt.",
+      "B": "Finishing by hand abandons the technique instead of applying it; the problem is not the model's ability but that each round erases the previous progress.",
+      "D": "Regenerating the whole module every round is the restart by another route: it guarantees that no correction survives into the next round."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si cada ronda vuelve al brief original, el bucle no acumula nada. La opción correcta conserva el estado aceptado y corrige solo la desviación señalada, en la misma sesión.",
+      "tip_en": "If every round goes back to the original brief, the loop accumulates nothing. The correct option keeps the accepted state and corrects only the named deviation, in the same session."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "What You Need to Know",
+        "quote": "Iterative refinement is the practice of guiding Claude Code to the right result over several rounds, because the first output is rarely the final one."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "Test-driven iteration",
+        "quote": "The failure below tells Claude Code exactly what to fix, with no prose explanation"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.5-006",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support-platform engineer must add a refund flow to a ticketing agent: a new MCP tool, an escape hatch for policy limits, a change to the system prompt and two new evals. They spend an afternoon writing one 1,800-word brief that specifies all of it and send it once. The result compiles, but the tool schema and the eval expectations disagree and the engineer cannot tell which requirement the model misread. Their next move is to write an even longer brief.",
+    "question": "How should this change have been run?",
+    "options": {
+      "A": "Keep the single brief but split it into numbered sections, so the model can follow it requirement by requirement.",
+      "B": "Add a rule to the system prompt — \"if the brief is ambiguous, ask before writing code\" — and re-send the same brief.",
+      "C": "Ask for a plan first, then re-send the same brief with the plan appended, keeping the implementation in one turn.",
+      "D": "Land it in rounds: implement the tool and its schema, check the behaviour, then add the prompt change and the evals on top of the working state, feeding each round the result of the previous one."
+    },
+    "correct": "D",
+    "why_correct_es": "Un brief enorme intenta anticipar por escrito lo que solo se descubre al ejecutar. El refinamiento avanza por rondas: se implementa una parte, se comprueba su comportamiento y la siguiente ronda parte de ese estado, de modo que cada fallo se atribuye a un cambio concreto.",
+    "why_correct_en": "A huge brief tries to anticipate in writing what only running the code reveals. Refinement advances in rounds: implement one part, check how it behaves, and let the next round start from that state, so each failure is attributable to one concrete change.",
+    "option_rationales_es": {
+      "A": "Numerar las secciones mejora la legibilidad del brief, no la atribución: sigue siendo una sola implementación sin verificación intermedia.",
+      "B": "Una instrucción para pedir aclaraciones no cambia el tamaño del salto; el modelo puede no ver la ambigüedad hasta que el código falla.",
+      "C": "Planificar primero ayuda a pensar, pero si la implementación sigue en un solo turno el ingeniero vuelve a tener un diff grande sin puntos de control."
+    },
+    "option_rationales_en": {
+      "A": "Numbering the sections improves how the brief reads, not the attribution: it is still a single implementation with no check in between.",
+      "B": "An instruction to ask for clarifications does not shrink the jump; the model may not see the ambiguity until the code fails.",
+      "C": "Planning first helps thinking, but if the implementation stays in one turn the engineer again gets a large diff with no checkpoints."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Un prompt gigante que lo especifica todo de una vez es el anti-patrón de la ronda única. La respuesta correcta entrega el cambio por rondas verificables y reinyecta el resultado de cada una.",
+      "tip_en": "One giant prompt specifying everything at once is the single-round anti-pattern. The correct answer delivers the change in verifiable rounds and feeds each result into the next."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "What You Need to Know",
+        "quote": "Iterative refinement is the practice of guiding Claude Code to the right result over several rounds, because the first output is rarely the final one."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "Batch vs Sequential Feedback",
+        "quote": "Put interacting problems in a single detailed message, and fix independent ones sequentially."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.5-007",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer-productivity team is changing how their CLI reports API failures. Three things are coupled: the error envelope gains a `code` field, the logger must emit that same code as a structured field, and the generated client types must expose it. The developer sends them as three separate rounds — envelope, then logging, then types — waiting for each result before the next. After round three the client types reference a field the logger no longer emits, and the last change quietly reverted the first.",
+    "question": "Why did the sequence produce an inconsistent result?",
+    "options": {
+      "A": "The three fixes interact, so they belong in one message where the model sees every constraint at once and produces a single coherent change.",
+      "B": "The rounds were correct but too fast; each needed a full test run before the next message was sent.",
+      "C": "The coupling should have been removed first by shipping the envelope change alone and freezing the other two until the next sprint.",
+      "D": "Each round should have gone to a fresh session, so an earlier change could not influence the next one."
+    },
+    "correct": "A",
+    "why_correct_es": "Cuando los arreglos se afectan entre sí, cada ronda parte de un estado que la siguiente modifica: la segunda corrige algo que la tercera vuelve a mover. Enviarlos juntos da al modelo todas las restricciones simultáneamente y produce un cambio coherente entre sobre, log y tipos.",
+    "why_correct_en": "When the fixes affect each other, each round starts from a state the next one changes: the second fixes something the third moves again. Sending them together gives the model all the constraints at once and produces one coherent change across envelope, log and types.",
+    "option_rationales_es": {
+      "B": "Ejecutar tests entre rondas detecta el conflicto, pero no lo evita: el problema es que las tres piezas se diseñan por separado y se pisan entre sí.",
+      "C": "Congelar dos tercios del cambio deja el sistema en un estado intermedio incoherente durante un sprint y no resuelve la interdependencia.",
+      "D": "Aislar cada ronda en una sesión distinta agrava el problema: el modelo pierde las decisiones ya tomadas y cada pieza se rediseña sin ver las otras."
+    },
+    "option_rationales_en": {
+      "B": "Running tests between rounds detects the conflict but does not avoid it: the problem is that the three pieces are designed separately and step on each other.",
+      "C": "Freezing two thirds of the change leaves the system in an incoherent intermediate state for a sprint and does not resolve the interdependence.",
+      "D": "Isolating each round in a separate session makes it worse: the model loses the decisions already made and each piece is redesigned without seeing the others."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "La pregunta clave es si los arreglos se afectan. Si se afectan, un solo mensaje detallado; si son independientes, uno a uno. Aquí sobre, log y tipos comparten el mismo campo: van juntos.",
+      "tip_en": "The key question is whether the fixes affect each other. If they do, one detailed message; if they are independent, one at a time. Here envelope, log and types share the same field: they go together."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "Batch vs Sequential Feedback",
+        "quote": "Fixes that interact need to be seen together. If you send them apart, one fix targets a state that the next fix changes."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "Batch vs Sequential Feedback",
+        "quote": "The model needs to see all the interacting constraints at once to produce a coherent fix"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.5-008",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research team is teaching Claude Code to convert citation styles: `(Smith, 2021)` must become `[Smith 2021]`, and `(Smith et al., 2021, p. 44)` must become `[Smith et al. 2021:44]`. After three input/output pairs the converter handles the standard form every time, but it drops the page locator, mangles two-author entries and leaves `ibid.` untouched. A teammate proposes pasting forty more examples covering every journal style the pipeline has ever seen.",
+    "question": "Which two steps should the team take instead? (Select 2)",
+    "options": {
+      "A": "Run the converter on a citation that was not in the examples and compare the output with the expected form, to confirm the pattern generalised rather than being copied.",
+      "B": "Replace the examples with a longer prose specification of every rule, since the pattern clearly did not take.",
+      "C": "Add two or three examples that specifically show the failing edge cases — page locator, two authors, `ibid.` — rather than a bulk set of forty.",
+      "D": "Have Claude Code interview the team about citation conventions before rewriting the converter.",
+      "E": "Raise the example count to forty so every observed style is covered, because the model cannot generalise beyond what it has seen."
+    },
+    "correct": [
+      "A",
+      "C"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Con 2-3 ejemplos el patrón está fijado; lo que falta es comprobar que generaliza a un caso nuevo y cubrir los límites que sigue fallando con ejemplos específicos. Dos o tres ejemplos bien elegidos que cubran el caso estándar y el límite principal bastan: el modelo generaliza.",
+    "why_correct_en": "With 2-3 examples the pattern is set; what is missing is checking that it generalises to a new case and covering the limits that still fail with specific examples. Two or three well-chosen examples covering the standard case and the main limit are enough: the model generalises.",
+    "option_rationales_es": {
+      "B": "Volver a la prosa deshace lo que ya funcionaba: los ejemplos son justo el canal que resolvió la interpretación inconsistente del formato.",
+      "D": "El patrón de entrevista es para dominios desconocidos; aquí el equipo conoce exactamente el formato esperado y las preguntas no revelarían nada nuevo.",
+      "E": "Cuarenta ejemplos no arreglan un fallo de cobertura: inflan el contexto y diluyen el patrón, cuando bastan dos o tres que muestren los casos que fallan."
+    },
+    "option_rationales_en": {
+      "B": "Going back to prose undoes what already worked: the examples are exactly the channel that resolved the inconsistent reading of the format.",
+      "D": "The interview pattern is for unfamiliar domains; here the team knows the expected format exactly and the questions would reveal nothing new.",
+      "E": "Forty examples do not fix a coverage failure: they bloat the context and dilute the pattern, when two or three that show the failing cases are enough."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Si el modelo acierta el caso estándar y falla los límites, la respuesta no es multiplicar ejemplos: es verificar la generalización y añadir dos o tres que muestren justo esos límites.",
+      "tip_en": "If the model gets the standard case right and fails the limits, the answer is not multiplying examples: it is verifying generalisation and adding two or three that show exactly those limits."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "Switching From Prose to Examples",
+        "quote": "Two or three well-chosen examples that cover the standard case and the main edge case are enough. The model generalises the pattern, so it does not need every possible case."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "Switching From Prose to Examples",
+        "quote": "if the model handles the standard case but misses edge cases, add examples specifically showing edge case handling."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.5-009",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A backend developer who has never operated a cache is asked to add a caching layer to their agent's tool-result store. They write the spec themselves — LRU, five-minute TTL, Redis — and Claude Code implements it exactly. In staging, two workers serve stale tool results after an invalidation, and nobody on the team knows which consistency guarantee the design actually needed.",
+    "question": "Which technique should the developer have used before writing that spec?",
+    "options": {
+      "A": "Concrete input/output examples of a cached read versus a stale read, since the expected transformation was unclear.",
+      "B": "A test suite for the cache first and iterate on the failures, since caching is a complex transformation with many edge cases.",
+      "C": "The interview pattern: ask Claude Code to put questions about requirements, invalidation strategy, TTL, consistency and failure modes before implementing.",
+      "D": "One large prompt listing every caching pattern the model knows, so the implementation covers the plausible alternatives."
+    },
+    "correct": "C",
+    "why_correct_es": "En un dominio que el desarrollador no domina, el riesgo no es que el modelo interprete mal una transformación conocida sino que falten consideraciones que ni siquiera se han planteado. Pedirle que pregunte antes de implementar saca a la luz invalidación, TTL, consistencia y modos de fallo.",
+    "why_correct_en": "In a domain the developer does not command, the risk is not that the model misreads a known transformation but that considerations nobody has even raised are missing. Asking it to put questions before implementing surfaces invalidation, TTL, consistency and failure modes.",
+    "option_rationales_es": {
+      "A": "Los ejemplos sirven cuando se conoce la transformación exacta y el modelo la interpreta mal; aquí el problema es justamente que no se sabe cuál es el comportamiento correcto.",
+      "B": "Los tests codifican lo que ya se sabe comprobar; escribirían asserts sobre una semántica que el equipo todavía no ha decidido, así que no revelarían la garantía que falta.",
+      "D": "Volcar todos los patrones en un prompt traslada la decisión de diseño al modelo y no saca a la luz los requisitos del sistema: sigue sin haber nadie que haya preguntado por la consistencia."
+    },
+    "option_rationales_en": {
+      "A": "Examples work when the exact transformation is known and the model misreads it; here the problem is precisely that nobody knows what the correct behaviour is.",
+      "B": "Tests encode what is already known how to check; they would assert on a semantics the team has not decided yet, so they would not reveal the missing guarantee.",
+      "D": "Dumping every pattern into a prompt moves the design decision onto the model and does not surface the system requirements: nobody has still asked about consistency."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Dominio desconocido no se resuelve con una especificación más larga escrita por quien no lo domina: se resuelve con el patrón de entrevista. Si el escenario dice \"nunca había construido X\", la respuesta es preguntar antes de implementar.",
+      "tip_en": "An unfamiliar domain is not solved by a longer spec written by someone who does not command it: it is solved with the interview pattern. If the scenario says \"had never built X\", the answer is to ask before implementing."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "Interview pattern",
+        "quote": "In a domain where you lack expertise, have Claude ask questions before implementing. The questions reveal considerations that you would otherwise miss."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "Interview pattern",
+        "quote": "Claude might ask about cache invalidation strategies, TTL (time to live) policies, consistency requirements and failure modes."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.5-010",
+    "domain": 3,
+    "subdomain": "3.5",
+    "task_statement": "3.5 — Apply iterative refinement techniques for progressive improvement",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support agent's prompt file has collected four unrelated defects over a sprint: an inconsistent variable name (`ticketId` in one place, `ticket_id` in another), a stray tab in a bullet, an outdated escalation phone number, and a duplicated sentence in the tone section. A developer fixes all four in one message with four numbered bullets. The diff comes back having also rewritten three paragraphs of tone guidance, and the reviewer cannot tell which bullet caused which change.",
+    "question": "How should these four fixes have been delivered?",
+    "options": {
+      "A": "In one message, but with each bullet naming the exact line number, so the model cannot confuse the targets.",
+      "B": "One at a time, waiting for each result: the four issues are independent, and batching them lets the model blur which feedback applies to which part of the file.",
+      "C": "One message is correct here; the extra rewrite is a model error that a stricter instruction would prevent.",
+      "D": "In two messages — naming and tab in the first, phone and duplicate in the second — to balance context size against clarity."
+    },
+    "correct": "B",
+    "why_correct_es": "Cuando los arreglos no se afectan entre sí, el mensaje por lotes obliga al modelo a decidir a qué parte del archivo se refiere cada instrucción y acaba mezclando cambios. Uno a uno, cada ronda tiene un único objetivo y el resultado es atribuible.",
+    "why_correct_en": "When the fixes do not affect each other, a batched message forces the model to decide which part of the file each instruction belongs to and it ends up mixing changes. One at a time, each round has a single target and the result is attributable.",
+    "option_rationales_es": {
+      "A": "Añadir números de línea no separa los objetivos: el modelo sigue viendo cuatro instrucciones sobre un mismo archivo y el alcance del cambio se le escapa igual.",
+      "C": "Atribuir el desbordamiento a una instrucción más estricta deja intacta la causa: mezclar problemas independientes en un mensaje los vuelve ambiguos por construcción.",
+      "D": "Agrupar de dos en dos mantiene el problema a menor escala: los pares siguen siendo independientes y el modelo sigue sin saber qué cambio corresponde a qué petición."
+    },
+    "option_rationales_en": {
+      "A": "Adding line numbers does not separate the targets: the model still sees four instructions over one file and the scope of the change escapes it all the same.",
+      "C": "Blaming the overflow on a stricter instruction leaves the cause intact: mixing independent problems in one message makes them ambiguous by construction.",
+      "D": "Grouping them in twos keeps the problem at a smaller scale: the pairs are still independent and the model still cannot tell which change belongs to which request."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Comprimir rondas independientes en un solo mensaje es el anti-patrón aquí: si un arreglo no condiciona al otro, va en su propia vuelta. El lote se reserva para problemas que interactúan.",
+      "tip_en": "Squeezing independent rounds into one message is the anti-pattern here: if one fix does not condition the other, it gets its own round. Batches are reserved for problems that interact."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.5",
+        "section": "Batch vs Sequential Feedback",
+        "quote": "If a naming convention issue and an indentation issue do not affect each other, fix them one at a time."
+      },
+      {
+        "source_id": "lesson-3.5",
+        "section": "Batch vs Sequential Feedback",
+        "quote": "Batching independent issues can confuse the model about which feedback applies to which part of the code."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

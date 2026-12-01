@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D5-5.3-001",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A four-subagent research pipeline drafts a regulatory brief. The patent subagent's search call times out after 30 seconds; its handler catches the exception and returns `{\"results\": [], \"status\": \"success\"}`. The coordinator synthesises a brief stating that no prior art exists, and legal signs off on it.",
+    "question": "Which change prevents the coordinator from acting on a search that never ran?",
+    "options": {
+      "A": "Add a coordinator-side rule that re-runs any subagent whose result set comes back empty, so a dropped search cannot be mistaken for an answer.",
+      "B": "Have the subagent log the timeout to the pipeline's monitoring stack and return the empty list unchanged, so operators can trace the failure later.",
+      "C": "Return `status: \"partial_failure\"` with `failureType: \"transient\"`, the attempted query and date range, and the results gathered before the timeout.",
+      "D": "Keep the success payload and add a `notes` field describing the timeout, so the coordinator's contract with the search subagent does not change."
+    },
+    "correct": "C",
+    "why_correct_es": "El subagente debe devolver contexto de error estructurado: tipo de fallo, qué intentó y qué recuperó antes del timeout. Con eso el coordinador puede reintentar, buscar en otra fuente o avanzar con resultados parciales; sin eso, un vacío indistinguible de un éxito envenena la síntesis.",
+    "why_correct_en": "The subagent must return structured error context: failure type, what it attempted, and what it retrieved before the timeout. With that the coordinator can retry, try another source, or proceed with partial results; without it, an emptiness indistinguishable from success poisons the synthesis.",
+    "option_rationales_es": {
+      "A": "Reintentar todo resultado vacío confunde un vacío válido con un fallo de acceso y multiplica llamadas sobre consultas que ya se ejecutaron correctamente.",
+      "B": "Dejar rastro en el monitoreo no cambia lo que recibe el coordinador: sigue viendo un éxito vacío y sigue sin poder decidir nada.",
+      "D": "Un campo nuevo dentro de un payload de éxito mantiene la mentira: el contrato dice que la búsqueda funcionó y el coordinador no tiene motivo para leer `notes`."
+    },
+    "option_rationales_en": {
+      "A": "Retrying every empty result confuses a valid empty set with an access failure and multiplies calls against queries that already ran correctly.",
+      "B": "Leaving a trace in monitoring does not change what the coordinator receives: it still sees an empty success and still cannot decide anything.",
+      "D": "A new field inside a success payload keeps the lie: the contract says the search worked and the coordinator has no reason to read `notes`."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Si el manejador convierte un timeout en una lista vacía con estado de éxito, el coordinador nunca sabrá que faltó una fuente. La opción correcta devuelve `partial_failure` con consulta, parciales y alternativas.",
+      "tip_en": "If the handler turns a timeout into an empty list with success status, the coordinator will never learn that a source was missing. The correct option returns `partial_failure` with the query, partials and alternatives."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "The Two Anti-Patterns",
+        "quote": "The subagent times out but returns `{ \"results\": [], \"status\": \"success\" }`. The coordinator believes the search ran and found nothing, so it will not retry or try alternatives."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.3 (Knowledge of)",
+        "quote": "Structured error context (failure type, attempted query, partial results, alternative approaches) as enabling intelligent coordinator recovery decisions"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.3-002",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An invoice coordinator asks an extraction subagent to pull line items from 200 scanned PDFs. The subagent exhausts three retries against a rate-limited OCR endpoint and returns `{\"status\": \"search_unavailable\"}`. The coordinator cancels the batch, and the operator cannot tell which invoices were already extracted.",
+    "question": "What must the failure report carry for the coordinator to recover?",
+    "options": {
+      "A": "The OCR vendor's numeric error code and HTTP status, so the coordinator can map the code onto its own retry policy.",
+      "B": "The full exception traceback and the vendor's response headers, so the coordinator can diagnose the rate limit itself.",
+      "C": "A boolean `failed: true`, leaving the query, the page range and the extracted pages in the pipeline logs.",
+      "D": "`failureType`, the batch and page range attempted, the pages already extracted, and alternatives such as a smaller batch or the secondary OCR vendor."
+    },
+    "correct": "D",
+    "why_correct_es": "Un estado genérico como \"search_unavailable\" oculta justo los tres datos que convierten un fallo en una decisión: qué se intentó, qué se recuperó y qué alternativas existen. Sin la consulta y el rango de páginas el coordinador no puede ajustar nada, y sin los parciales paga dos veces el trabajo ya hecho.",
+    "why_correct_en": "A generic status such as \"search_unavailable\" hides exactly the three facts that turn a failure into a decision: what was attempted, what was retrieved, and which alternatives exist. Without the query and page range the coordinator can adjust nothing, and without the partial results it pays twice for work already done.",
+    "option_rationales_es": {
+      "A": "Un código del proveedor describe el transporte de una llamada concreta; no dice qué lote se procesó ni qué páginas ya están extraídas.",
+      "B": "Un traceback y cabeceras HTTP son diagnóstico de ingeniería, no contexto de recuperación: el coordinador no puede reanudar un lote con ellos.",
+      "C": "Mandar los detalles a los logs deja el fallo fuera del canal que el coordinador consume; tendría que consultar un sistema que no ve."
+    },
+    "option_rationales_en": {
+      "A": "A vendor code describes the transport of one call; it says nothing about which batch was processed or which pages are already extracted.",
+      "B": "A traceback and HTTP headers are engineering diagnostics, not recovery context: the coordinator cannot resume a batch with them.",
+      "C": "Sending the details to the logs leaves the failure outside the channel the coordinator consumes; it would have to query a system it cannot see."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Un estado genérico tras agotar reintentos es una trampa explícita del examen: oculta la consulta, los parciales y las alternativas. La correcta devuelve esos tres campos con el tipo de fallo.",
+      "tip_en": "A generic status after retry exhaustion is an explicit exam trap: it hides the query, the partial results and the alternatives. The correct option returns those three fields alongside the failure type."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "Exam Traps",
+        "quote": "Generic errors hide the query, partial results, and alternative approaches from the coordinator. Structured error context enables informed recovery; generic statuses prevent it."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.3 (Knowledge of)",
+        "quote": "Why generic error statuses (\"search unavailable\") hide valuable context from the coordinator"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.3-003",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A review pipeline chains three agents: one reads the diff, one classifies findings, one writes the comment. The classifier now rejects every payload because `schema_version` is missing. The orchestrator catches the rejection and re-invokes the comment writer five times with the same payload, then labels the pipeline flaky.",
+    "question": "Where does this failure belong?",
+    "options": {
+      "A": "With the diff-reading agent, which must regenerate its payload with the current `schema_version`; the orchestrator propagates the validation failure to the producer instead of re-running the consumer.",
+      "B": "With the orchestrator, which should escalate to the pull-request reviewer after the first rejection instead of retrying.",
+      "C": "With the comment writer, which should default `schema_version` to the latest value whenever the field is absent.",
+      "D": "With the classifier, which should accept payloads without `schema_version` and record a warning instead of failing."
+    },
+    "correct": "A",
+    "why_correct_es": "La causa está aguas arriba: el agente que lee el diff emite un payload sin `schema_version`. Reintentar al consumidor repite el mismo rechazo y llamarlo \"flaky\" esconde el origen. La recuperación local ocurre donde nació el fallo y se propaga hacia el productor del dato, no hacia quien lo consume.",
+    "why_correct_en": "The cause is upstream: the agent that reads the diff emits a payload without `schema_version`. Retrying the consumer reproduces the same rejection, and calling it \"flaky\" hides the origin. Local recovery happens where the failure was born and propagates toward the data producer, not toward its consumer.",
+    "option_rationales_es": {
+      "B": "Escalar al revisor humano tras el primer rechazo gasta una persona en un fallo que el productor corrige solo y descarta el run por un problema de contrato interno.",
+      "C": "Poner un valor por defecto en el consumidor tapa el desajuste de contrato y hace que el clasificador razone sobre un payload que nunca se declaró válido.",
+      "D": "Aceptar payloads inválidos degrada la validación que protege al pipeline y convierte un fallo determinista en datos silenciosamente erróneos."
+    },
+    "option_rationales_en": {
+      "B": "Escalating to the human reviewer after the first rejection spends a person on a failure the producer fixes alone, and discards the run over an internal contract problem.",
+      "C": "Defaulting the value in the consumer masks the contract mismatch and makes the classifier reason over a payload that was never declared valid.",
+      "D": "Accepting invalid payloads weakens the validation that protects the pipeline and turns a deterministic failure into silently wrong data."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el mensaje de error es idéntico en cada intento, el reintento no puede ayudar: el fallo está en el productor del dato. Reintentar al consumidor es el anti-patrón; la correcta sube el fallo al agente que generó el payload.",
+      "tip_en": "If the error message is identical on every attempt, retrying cannot help: the failure lives in the data producer. Retrying the consumer is the anti-pattern; the correct option lifts the failure to the agent that generated the payload."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "Local Recovery for Transient Failures",
+        "quote": "Only propagate errors the subagent cannot resolve locally, and always include what the subagent attempted and any partial results."
+      },
+      {
+        "source_id": "lesson-5.3",
+        "section": "Structured Error Context",
+        "quote": "Validation failures (bad input) need a corrected query. Business failures (a rule violation) need escalation or an alternative."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.3-004",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A migration assistant spawns six subagents, one per service, to inventory deprecated API calls. The auth-service subagent hits a permission error on its repository and raises out of its handler. The coordinator's top-level try/except aborts the run, discarding five completed inventories, and the next attempt starts from zero.",
+    "question": "Which two changes keep the run from losing completed work? (Select 2)",
+    "options": {
+      "A": "Grant every subagent a broader service token so a permission failure cannot occur during an inventory run.",
+      "B": "Have the failing subagent return the permission failure with the repository it could not read and the calls it had already inventoried, instead of raising.",
+      "C": "Re-run all six subagents whenever any single one raises, so the run always ends with a complete inventory.",
+      "D": "Reduce subagent concurrency to one, so a failure stops only the service being scanned at that moment.",
+      "E": "Have the coordinator publish the five completed inventories and mark the auth-service section as a gap with a coverage note naming the unread repository."
+    },
+    "correct": [
+      "B",
+      "E"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Un subagente no debe tumbar el flujo ni mentir: devuelve un fallo de permiso con el repositorio que no pudo leer y lo que ya inventarió. El coordinador, con ese contexto, sigue con los cinco inventarios terminados y anota la sección ausente para que el lector sepa qué falta y por qué.",
+    "why_correct_en": "A subagent must neither kill the flow nor lie: it returns a permission failure with the repository it could not read and what it already inventoried. The coordinator, with that context, continues with the five finished inventories and annotates the missing section so the reader knows what is absent and why.",
+    "option_rationales_es": {
+      "A": "Ampliar el token elimina la señal de un fallo real de autorización y da a los subagentes permisos que la tarea no necesita.",
+      "C": "Repetir los seis repite el trabajo ya terminado y vuelve a fallar en el mismo repositorio: el permiso no cambia entre intentos.",
+      "D": "Bajar la concurrencia no conserva nada: al abortar, el trabajo de los otros cinco se pierde igual, solo que más despacio."
+    },
+    "option_rationales_en": {
+      "A": "Widening the token erases the signal of a real authorisation failure and gives the subagents permissions the task does not need.",
+      "C": "Repeating all six repeats work already finished and fails again on the same repository: the permission does not change between attempts.",
+      "D": "Lowering concurrency preserves nothing: on abort the other five inventories are lost just the same, only more slowly."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Terminar todo el flujo por un fallo es el segundo anti-patrón explícito: se descartan los resultados de los otros cinco. La correcta combina propagación estructurada desde el subagente y decisión del coordinador con anotación de cobertura.",
+      "tip_en": "Ending the whole flow on one failure is the second explicit anti-pattern: the other five results are discarded. The correct pair combines structured propagation from the subagent with a coordinator decision plus a coverage note."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "The Two Anti-Patterns",
+        "quote": "One subagent times out and the whole pipeline crashes. The other four completed successfully, but their results are discarded."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.3 (Skills in)",
+        "quote": "Having subagents implement local recovery for transient failures and only propagate errors they cannot resolve, including what was attempted and partial results"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.3-005",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support orchestrator hands each ticket to a triage agent, which routes work to a billing agent. A billing lookup fails validation on a malformed invoice id, so the billing agent replies \"retry with a corrected id\" to triage, which re-sends the ticket unchanged. After fourteen exchanged messages the iteration cap stops the loop and the ticket closes with no reply to the customer.",
+    "question": "What is missing from this handoff design?",
+    "options": {
+      "A": "A higher iteration cap on the orchestrator, since the exchange was still progressing when it was cut off.",
+      "B": "A named owner for the failure: the orchestrator decides which agent corrects the id, or escalates to a human, instead of letting the two agents bounce the same error.",
+      "C": "A prompt rule in both agents telling them to stop replying when the same error appears twice.",
+      "D": "A shared scratchpad where each agent appends the errors it received, so the next agent reads the accumulated history."
+    },
+    "correct": "B",
+    "why_correct_es": "Ninguno de los dos agentes puede arreglar el id: el bucle existe porque nadie tiene la responsabilidad de decidir. El coordinador debe quedarse con el fallo de validación, asignar quién corrige el dato o escalar, y nunca devolver la pelota al mismo par de agentes.",
+    "why_correct_en": "Neither agent can fix the id: the loop exists because nobody owns the decision. The coordinator must take the validation failure, assign who corrects the data, or escalate, and never hand the ball back to the same pair of agents.",
+    "option_rationales_es": {
+      "A": "Subir el cap alarga un intercambio que no converge: los mensajes se repiten idénticos porque ningún agente puede cambiar el id.",
+      "C": "Una regla en el prompt reduce el síntoma pero deja el ticket sin respuesta; el fallo sigue sin dueño.",
+      "D": "Un scratchpad compartido da visibilidad del bucle pero no una decisión: los agentes seguirían reenviando el mismo error con más historial."
+    },
+    "option_rationales_en": {
+      "A": "Raising the cap stretches an exchange that does not converge: the messages repeat identically because neither agent can change the id.",
+      "C": "A prompt rule reduces the symptom but leaves the ticket unanswered; the failure still has no owner.",
+      "D": "A shared scratchpad gives visibility into the loop but not a decision: the agents would keep resending the same error with more history."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Un bucle de errores entre agentes no se arregla con un cap más alto ni con una regla en el prompt: hace falta un dueño que decida. Si la opción correcta nombra al coordinador como responsable, es esa.",
+      "tip_en": "An error loop between agents is not fixed by a higher cap or a prompt rule: it needs an owner who decides. If the correct option names the coordinator as responsible, that is the one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "The Two Anti-Patterns",
+        "quote": "The approach that avoids both anti-patterns is structured error propagation. The subagent reports what happened. The coordinator assesses the effect of the failure."
+      },
+      {
+        "source_id": "lesson-5.3",
+        "section": "Exam Traps",
+        "quote": "Workflow termination wastes partial results from other subagents that completed successfully. The coordinator should assess the failure and decide on targeted recovery."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.3-006",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A compliance subagent screens vendors against a sanctions list. When the vendor API answers 503 it returns `{\"matches\": [], \"status\": \"success\"}`; when the API answers normally with no match it returns exactly the same payload. Last week the coordinator retried a clean query three times and, in another run, cleared a vendor whose screening had never executed.",
+    "question": "Which change separates the two outcomes?",
+    "options": {
+      "A": "Return the vendor's HTTP status in an `httpCode` field and let the coordinator treat any 5xx response as retryable.",
+      "B": "Make both cases return `status: \"error\"` and let the coordinator inspect the length of `matches` to decide whether a retry is warranted.",
+      "C": "Return `status: \"success\"` with empty `results` and `shouldRetry: false` when the query ran with no matches, and `status: \"error\"` with `failureType: \"transient\"` and `shouldRetry: true` when the API was unreachable.",
+      "D": "Add a `latencyMs` field so the coordinator can tell a fast empty response from a slow failed one."
+    },
+    "correct": "C",
+    "why_correct_es": "Un resultado vacío válido es una consulta que se ejecutó y no encontró coincidencias: es la respuesta y no se reintenta. Un 503 significa que la consulta no llegó a correr y sí exige una decisión de reintento. La diferencia debe estar en la estructura del resultado, no en el texto ni en la latencia.",
+    "why_correct_en": "A valid empty result is a query that ran and found no matches: that is the answer and it is not retried. A 503 means the query never executed and does require a retry decision. The difference must live in the result structure, not in the text or the latency.",
+    "option_rationales_es": {
+      "A": "Un código HTTP describe el transporte de una llamada; el coordinador seguiría sin saber si la consulta llegó a ejecutarse ni qué hacer con el resultado.",
+      "B": "Marcar todo como error convierte cada búsqueda sin coincidencias en un fallo y produce reintentos sobre consultas que siempre devolverán vacío.",
+      "D": "La latencia es un proxy: una consulta rápida puede fallar y una lenta puede responder sin coincidencias; no distingue los dos casos."
+    },
+    "option_rationales_en": {
+      "A": "An HTTP code describes the transport of one call; the coordinator would still not know whether the query executed or what to do with the result.",
+      "B": "Marking everything as an error turns each search without matches into a failure and produces retries against queries that will always return nothing.",
+      "D": "Latency is a proxy: a fast query can fail and a slow one can answer with no matches; it does not separate the two cases."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "La trampa canónica: un mismo payload para \"no hay coincidencias\" y \"no pude consultar\". La correcta usa `status: success` con `shouldRetry: false` frente a `status: error` transitorio con `shouldRetry: true`.",
+      "tip_en": "The canonical trap: one payload for both \"no matches\" and \"could not query\". The correct option uses `status: success` with `shouldRetry: false` versus a transient `status: error` with `shouldRetry: true`."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "What You Need to Know",
+        "quote": "An access failure means a tool never reached its data. A valid empty result means the tool reached the data, ran the query and found nothing."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.3 (Knowledge of)",
+        "quote": "The distinction between access failures (timeouts needing retry decisions) and valid empty results (successful queries with no matches)"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.3-007",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A market-research synthesis agent merges findings from five subagents into a client report. The filings subagent returned a permission failure, so the coordinator dropped that section and published the rest without mentioning it. The client read the report as covering all five sources and made a sourcing decision on it.",
+    "question": "Which addition makes the output honest about its coverage?",
+    "options": {
+      "A": "A footnote in the appendix quoting the internal error string returned by the filings API.",
+      "B": "A retry of the filings subagent until it succeeds, so every report contains all five sources.",
+      "C": "A confidence score per paragraph, computed from how many subagents contributed to it.",
+      "D": "A coverage annotation on the affected section naming the source that was unavailable and the reason, so the gap is visible to the reader."
+    },
+    "correct": "D",
+    "why_correct_es": "Una anotación de cobertura dice qué está bien sostenido y dónde hay un hueco por una fuente caída. Sin ella, el hueco se lee como un tema irrelevante en lugar de una fuente no disponible, y el lector decide sobre un informe que parece completo.",
+    "why_correct_en": "A coverage annotation states what is well supported and where a gap exists because a source was down. Without it, the gap reads as an irrelevant topic instead of an unavailable source, and the reader decides on a report that looks complete.",
+    "option_rationales_es": {
+      "A": "Un string interno en el apéndice no dice qué áreas quedaron sin cubrir y no lo lee nadie que use el informe para decidir.",
+      "B": "Reintentar hasta que funcione no siempre es posible con un fallo de permiso, y mientras tanto el informe sale sin avisar del hueco.",
+      "C": "Una puntuación de confianza por párrafo mide acuerdo entre fuentes, no disponibilidad: un párrafo puede tener confianza alta y apoyarse en cuatro de cinco fuentes."
+    },
+    "option_rationales_en": {
+      "A": "An internal string in the appendix does not say which areas went uncovered, and nobody using the report to decide will read it.",
+      "B": "Retrying until it works is not always possible with a permission failure, and meanwhile the report ships without flagging the gap.",
+      "C": "A per-paragraph confidence score measures agreement between sources, not availability: a paragraph can be highly confident while resting on four of five sources."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Omitir una sección sin avisar convierte una fuente caída en un tema inexistente. La correcta añade una anotación de cobertura con la fuente y el motivo del hueco.",
+      "tip_en": "Omitting a section without notice turns a down source into a nonexistent topic. The correct option adds a coverage annotation with the source and the reason for the gap."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "Coverage Annotations",
+        "quote": "When a synthesis agent combines subagent findings, the output should note which topic areas are well supported and which have gaps."
+      },
+      {
+        "source_id": "lesson-5.3",
+        "section": "Coverage Annotations",
+        "quote": "Coverage annotations tell the consumer of the output what is fully covered and where the known limitations are. Without them, a gap looks like an irrelevant topic, not an unavailable source."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.3-008",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A coordinator fans out to twelve subagents that each call a flaky internal search service. Every subagent propagates its first timeout, so the coordinator has accumulated per-subagent retry tables, source-specific backoff and a 400-line recovery branch. Two thirds of those failures succeed on a second attempt.",
+    "question": "What should change in the error handling?",
+    "options": {
+      "A": "Move retry, fallback and degraded-response handling into each subagent, and propagate only failures that survive those local retries, with what was attempted and any partial results.",
+      "B": "Keep the retries in the coordinator but generate the per-source tables from configuration, so the branch count stops growing with each new subagent.",
+      "C": "Have the coordinator drop any subagent that times out twice, since a source that fails repeatedly cannot be trusted in the final answer.",
+      "D": "Raise the coordinator's iteration cap so the retry table has room to finish before the run is cut off."
+    },
+    "correct": "A",
+    "why_correct_es": "La recuperación local es responsabilidad del subagente: reintenta lo transitorio, prueba una fuente de respaldo y solo escala lo persistente, con lo intentado y los parciales. Así el coordinador deja de mantener lógica de reintento para cada fuente y se queda con la decisión de recuperación.",
+    "why_correct_en": "Local recovery is the subagent's responsibility: it retries transient failures, tries a fallback source and escalates only what persists, with what was attempted and the partial results. That frees the coordinator from retry logic per source and leaves it with the recovery decision.",
+    "option_rationales_es": {
+      "B": "Generar las tablas desde configuración ordena el desorden pero mantiene la lógica de reintento de cada fuente en el coordinador, que es justo lo que crece sin control.",
+      "C": "Descartar al que falla dos veces tira resultados que un tercer intento habría recuperado y no distingue un fallo transitorio de uno persistente.",
+      "D": "Subir el cap no reduce la complejidad del coordinador ni arregla el reparto de responsabilidades; solo permite que la tabla siga creciendo."
+    },
+    "option_rationales_en": {
+      "B": "Generating the tables from configuration tidies the mess but keeps per-source retry logic in the coordinator, which is exactly what grows without bound.",
+      "C": "Dropping the one that fails twice throws away results a third attempt would have recovered, and does not separate transient from persistent failure.",
+      "D": "Raising the cap does not reduce the coordinator's complexity or fix the division of responsibility; it only lets the table keep growing."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Si el coordinador acumula tablas de reintento por subagente, la recuperación local está en el sitio equivocado. La correcta la devuelve al subagente y deja al coordinador solo lo que no se pudo resolver.",
+      "tip_en": "If the coordinator accumulates per-subagent retry tables, local recovery sits in the wrong place. The correct option returns it to the subagent and leaves the coordinator only what could not be resolved."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "Local Recovery for Transient Failures",
+        "quote": "Subagents should recover locally from transient failures (retry logic, fallback sources, lower-quality responses) before propagating errors."
+      },
+      {
+        "source_id": "lesson-5.3",
+        "section": "Local Recovery for Transient Failures",
+        "quote": "Local recovery reduces the complexity of the coordinator. Each subagent handles its own transient failures and escalates only persistent ones, so the coordinator need not manage retry logic for every subagent."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.3-009",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An SDK-built assistant delegates code search to a subagent. When the index query fails, the subagent returns `{\"status\": \"error\", \"message\": \"internal failure\"}` plus a truncated traceback. The coordinator must choose between rephrasing the query and answering from the files it already holds, and it can do neither: it cannot see the query and does not know whether anything was retrieved.",
+    "question": "Which two additions give the coordinator what it needs? (Select 2)",
+    "options": {
+      "A": "The subagent's model name and token usage for the failed call, so the coordinator can estimate what a retry costs.",
+      "B": "The exact query, index and filters that were attempted, so the coordinator can rephrase or narrow the search.",
+      "C": "A retry counter the subagent increments and returns, so the coordinator knows how many attempts remain.",
+      "D": "Any snippets retrieved before the failure, so the coordinator can proceed with a partial answer instead of re-running the search.",
+      "E": "The full stack trace with line numbers, so the coordinator can forward it to the on-call rotation."
+    },
+    "correct": [
+      "B",
+      "D"
+    ],
+    "select_n": 2,
+    "why_correct_es": "El coordinador solo puede decidir con lo que el subagente le cuenta. La consulta y los parámetros intentados le permiten reformular, y los fragmentos ya recuperados le permiten responder en parte en lugar de repetir la búsqueda. Un mensaje genérico con un traceback no contiene ninguno de los dos.",
+    "why_correct_en": "The coordinator can only decide from what the subagent reports. The attempted query and parameters let it rephrase, and the snippets already retrieved let it answer partially instead of repeating the search. A generic message with a traceback contains neither.",
+    "option_rationales_es": {
+      "A": "El coste de un reintento no ayuda a decidir qué hacer; el problema es que faltan la consulta y los resultados, no el precio.",
+      "C": "Saber cuántos intentos quedan describe el contador del subagente, no el trabajo hecho ni la consulta que falló.",
+      "E": "Un traceback sirve para depurar el subagente, pero el coordinador necesita reanudar la tarea, y con líneas de código no puede reformular ni responder en parte."
+    },
+    "option_rationales_en": {
+      "A": "The cost of a retry does not help decide what to do; the problem is the missing query and results, not the price.",
+      "C": "Knowing how many attempts remain describes the subagent's counter, not the work done or the query that failed.",
+      "E": "A traceback helps debug the subagent, but the coordinator needs to resume the task, and with line numbers it can neither rephrase nor answer partially."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Un error con traceback pero sin consulta ni parciales no es contexto: es diagnóstico. La correcta entrega lo intentado y lo recuperado, que son los dos datos que habilitan una decisión.",
+      "tip_en": "An error with a traceback but no query and no partials is not context, it is diagnostics. The correct pair delivers what was attempted and what was retrieved, the two facts that enable a decision."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "What You Need to Know",
+        "quote": "A failing subagent must return structured error context with four elements. This is because the coordinator can only make an intelligent decision about recovery from what the subagent tells it."
+      },
+      {
+        "source_id": "lesson-5.3",
+        "section": "Structured Error Context",
+        "quote": "The subagent knows its domain, so it can suggest a different source, broader search terms or cached results."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D5-5.3-010",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support pipeline runs intake, four lookup subagents and a summariser that compresses their outputs for the reply agent. When the orders lookup returns a permission failure, the error block reaches the summariser's input but not its 200-word summary. The reply agent tells the customer the account has no open orders.",
+    "question": "Which fix keeps the failure reachable by the agent that writes the reply?",
+    "options": {
+      "A": "Raise the summariser's word limit so the error block fits inside the compressed output.",
+      "B": "Have the reply agent re-run the failed lookup itself whenever the customer disputes the answer.",
+      "C": "Have the summariser carry each source's status into its summary, marking the failed one unavailable, and pass the structured error block through unchanged when it cannot be compressed.",
+      "D": "Have the orders subagent return the permission failure as an empty list, so the summariser has nothing to drop."
+    },
+    "correct": "C",
+    "why_correct_es": "Comprimir no puede borrar el estado de las fuentes: el resumen debe llevar, por cada una, si respondió o no, y el bloque de error estructurado tiene que atravesar la summarización intacto. Si desaparece, el agente que redacta lee un vacío como un hecho verificado.",
+    "why_correct_en": "Compression cannot erase source status: the summary must carry, for each source, whether it answered, and the structured error block has to pass through summarisation intact. If it disappears, the writing agent reads an emptiness as a verified fact.",
+    "option_rationales_es": {
+      "A": "Ampliar el límite de palabras pospone el problema: el resumen puede seguir priorizando hallazgos y dejar fuera la marca de fallo, que no parece contenido.",
+      "B": "Reejecutar solo cuando el cliente protesta deja al agente afirmando un hecho falso y traslada la detección del error al usuario.",
+      "D": "Convertir el fallo en una lista vacía es la supresión silenciosa: el resumen no tiene nada que borrar porque el error ya se perdió antes."
+    },
+    "option_rationales_en": {
+      "A": "Raising the word limit postpones the problem: the summary can still favour findings and leave out the failure marker, which does not look like content.",
+      "B": "Re-running only when the customer complains leaves the agent asserting a false fact and shifts error detection onto the user.",
+      "D": "Turning the failure into an empty list is silent suppression: the summary has nothing to drop because the error was already lost upstream."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Si un resumen intermedio se traga el estado de una fuente, el agente final razona sobre un vacío. La correcta obliga a que el estado y el bloque de error atraviesen la summarización.",
+      "tip_en": "If an intermediate summary swallows a source's status, the final agent reasons over an emptiness. The correct option forces the status and the error block through summarisation."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "The Two Anti-Patterns",
+        "quote": "The coordinator believes the search ran and found nothing, so it will not retry or try alternatives."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 5 — Task Statement 5.3 (Skills in)",
+        "quote": "Structuring synthesis output with coverage annotations indicating which ﬁndings are well- supported versus which topic areas have gaps due to unavailable sources"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

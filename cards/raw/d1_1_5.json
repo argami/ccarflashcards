@@ -1,0 +1,467 @@
+[
+  {
+    "id": "D1-1.5-001",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "A logistics support agent calls three MCP tools. track_delivery returns an ETA as a Unix epoch integer, get_order returns an ISO 8601 string with an offset, and check_warehouse returns a numeric status code (1 = packed, 2 = in transit, 3 = delivered). The agent keeps comparing values across the three tools and telling customers the wrong delivery day.",
+    "question": "Where should the format conversion be implemented so the agent reasons over one consistent representation on every call?",
+    "options": {
+      "A": "In the system prompt: enumerate the three formats and the status-code meanings, and instruct the model to convert every value to UTC before it compares them.",
+      "B": "In a PreToolUse hook on all three tools that rewrites the outgoing arguments so each server is asked to answer in one shared format.",
+      "C": "In a PostToolUse hook that converts each tool result to ISO 8601 UTC timestamps and text status labels before the model processes it.",
+      "D": "In the report step, where a formatting function converts the collected values before the answer is shown to the customer."
+    },
+    "correct": "C",
+    "why_correct_es": "PostToolUse recibe el resultado de la herramienta y lo transforma antes de que el modelo lo procese, así que la normalización ocurre en cada llamada y el modelo nunca compara representaciones distintas. Al vivir en código, no depende de que el modelo recuerde convertir nada.",
+    "option_rationales_es": {
+      "A": "Una instrucción de prompt es probabilística y además llega tarde: el modelo ya recibió los valores crudos, y si se salta una conversión no hay nada que lo detecte.",
+      "B": "PreToolUse actúa sobre la petición saliente, no sobre la respuesta; no puede imponer el formato de salida de un servidor que no controlas.",
+      "D": "Convertir al final deja al agente razonando sobre valores crudos durante toda la conversación y solo arregla la presentación."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la opción correcta 'explica los formatos en el prompt' o 'lo arregla al final del flujo', sospecha: la normalización pertenece al punto donde el resultado entra al modelo.",
+      "tip_en": "If the correct option 'explains the formats in the prompt' or 'fixes it at the end of the flow', be suspicious: normalization belongs at the point where the result enters the model."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Skills in",
+        "quote": "Implementing PostToolUse hooks to normalize heterogeneous data formats (Unix timestamps, ISO\n8601, numeric status codes) from different MCP tools before the agent processes them"
+      },
+      {
+        "source_id": "lesson-1.5",
+        "section": "What You Need to Know",
+        "quote": "A hook is deterministic: it applies the same rule every time, inside an otherwise probabilistic system. Hooks run between the model and the tools it calls."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated",
+    "why_correct_en": "PostToolUse receives the tool result and transforms it before the model processes it, so normalization runs on every call and the model never compares two different representations. Because it lives in code, it does not depend on the model remembering to convert anything.",
+    "option_rationales_en": {
+      "A": "A prompt instruction is probabilistic and also arrives too late: the model has already received the raw values, and if it skips a conversion nothing detects that.",
+      "B": "PreToolUse acts on the outgoing request, not on the response; it cannot impose the output format of a server you do not control.",
+      "D": "Converting at the end leaves the agent reasoning over raw values for the whole conversation and only fixes the presentation."
+    }
+  },
+  {
+    "id": "D1-1.5-002",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "A payments agent issues refunds through issue_refund. To enforce a $500 ceiling the team registers a PostToolUse hook on that tool which logs a violation and rewrites the result text to 'refund rejected'. In staging, $900 refunds still move money; only the confirmation the model reads says the refund was rejected.",
+    "question": "Why does the guard fail to prevent the transfer?",
+    "options": {
+      "A": "PostToolUse runs on the tool result, after the refund has already executed; only a PreToolUse hook can stop the call before it runs.",
+      "B": "The callback returns a rewritten result instead of raising an exception, and only exceptions abort an in-flight tool execution.",
+      "C": "The hook is registered without a matcher, so it also fires on read-only tools whose output overwrites the rewritten result.",
+      "D": "The $500 threshold must be expressed in the hook's matcher pattern rather than evaluated inside the callback body."
+    },
+    "correct": "A",
+    "why_correct_es": "La fase es el problema: PostToolUse observa y transforma el resultado cuando el efecto ya se produjo, así que reescribir el texto no revierte el cargo. La interceptación que bloquea es la de la llamada saliente, en PreToolUse.",
+    "option_rationales_es": {
+      "B": "Inventa un mecanismo que no existe: el problema no es el tipo de retorno, y una excepción lanzada en PostToolUse tampoco deshace el pago ya ejecutado.",
+      "C": "El matcher no cambia el momento de ejecución; con o sin matcher, el resultado reescrito llega después del cargo.",
+      "D": "El matcher solo filtra por nombre de herramienta; no evalúa importes ni argumentos, por eso la comprobación va dentro del callback."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Bloquear exige ejecutarse ANTES del efecto: si la opción habla de PostToolUse, de reescribir el resultado o de registrar la violación, no está impidiendo nada.",
+      "tip_en": "Blocking requires running BEFORE the effect: if the option talks about PostToolUse, about rewriting the result, or about logging the violation, it is not preventing anything."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Skills in",
+        "quote": "Implementing tool call interception hooks that block policy-violating actions (e.g., refunds exceeding\n$500) and redirect to alternative workﬂows (e.g., human escalation)"
+      },
+      {
+        "source_id": "lesson-1.5",
+        "section": "What You Need to Know",
+        "quote": "A hook is deterministic: it applies the same rule every time, inside an otherwise probabilistic system. Hooks run between the model and the tools it calls."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated",
+    "why_correct_en": "The phase is the problem: PostToolUse observes and transforms the result once the effect has already happened, so rewriting the text does not reverse the charge. The interception that blocks is the one on the outgoing call, in PreToolUse.",
+    "option_rationales_en": {
+      "B": "It invents a mechanism that does not exist: the root cause is not the return type, and an exception raised in PostToolUse does not undo the payment that already executed either.",
+      "C": "The matcher does not change the moment of execution; with or without a matcher, the rewritten result arrives after the charge.",
+      "D": "The matcher only filters by tool name; it does not evaluate amounts or arguments, which is why the check belongs inside the callback."
+    }
+  },
+  {
+    "id": "D1-1.5-003",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "Compliance requires every refund above $200 to carry a written business justification that is checked before money moves. A PreToolUse hook on issue_refund receives the tool name and the call's input. The architect still needs the model's justification available to that check.",
+    "question": "How should the justification reach the hook?",
+    "options": {
+      "A": "Read it from the model's stated rationale, which the SDK passes to the hook alongside the tool call, and match it against policy keywords.",
+      "B": "Log the justification with a PostToolUse hook on issue_refund and have a nightly job reverse refunds whose justification failed the keyword match.",
+      "C": "State the justification requirement in the system prompt and let the model decide per call whether a justification is warranted.",
+      "D": "Add a required justification field to issue_refund's input schema so the model must supply it in the call, then validate that field in the hook."
+    },
+    "correct": "D",
+    "why_correct_es": "El hook ve el nombre de la herramienta y el input de la llamada, no la cadena de razonamiento del modelo. Si el dato debe existir de forma determinista, tiene que formar parte del esquema de entrada de la herramienta, y el hook lo valida leyéndolo del input.",
+    "option_rationales_es": {
+      "A": "El hook no recibe el razonamiento interno del modelo: solo la llamada, así que no hay texto que leer.",
+      "B": "PostToolUse llega después del pago y un proceso nocturno no bloquea nada; la comprobación dejaría de ser previa.",
+      "C": "El prompt no garantiza que el campo exista en la llamada, de modo que el hook no tendría qué validar y la regla volvería a ser probabilística."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Un hook no hereda la conversación ni el razonamiento: si la decisión necesita un dato, ese dato debe viajar en el input de la herramienta.",
+      "tip_en": "A hook does not inherit the conversation or the reasoning: if the decision needs a datum, that datum must travel inside the tool input."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Knowledge of",
+        "quote": "Hook patterns that intercept outgoing tool calls to enforce compliance rules (e.g., blocking refunds\nabove a threshold)"
+      },
+      {
+        "source_id": "lesson-1.5",
+        "section": "Build Exercise",
+        "quote": "Two callbacks: a PreToolUse hook on transfer_funds that denies until session state records a passing AML check, and a PostToolUse hook on aml_check that sets that state."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated",
+    "why_correct_en": "The hook sees the tool name and the input of the call, not the model's reasoning chain. If the datum must exist deterministically, it has to be part of the tool's input schema, and the hook validates it by reading it from the input.",
+    "option_rationales_en": {
+      "A": "The hook does not receive the model's internal reasoning, only the call, so there is no text to read.",
+      "B": "PostToolUse arrives after the payment and a nightly job blocks nothing; the check would stop being prior.",
+      "C": "The prompt does not guarantee that the field exists in the call, so the hook would have nothing to validate and the rule would become probabilistic again."
+    }
+  },
+  {
+    "id": "D1-1.5-004",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "While reviewing a PreToolUse hook that denies transfers without a passing AML check, a product owner asks what the customer will experience. They fear that a denied call raises an exception that kills the session, or that the SDK retries the identical call until the hook relents.",
+    "question": "What actually happens when the hook blocks a call?",
+    "options": {
+      "A": "The SDK raises an unhandled tool error that terminates the session, so the application must restart the agent from the last checkpoint.",
+      "B": "The tool never executes; the denial is returned to the model as the tool result and the loop continues, so the model can choose another action.",
+      "C": "The tool executes and its side effect is rolled back, after which the model is told that the call was rejected.",
+      "D": "The SDK re-sends the identical call until the hook stops denying it, so the denial only delays the operation."
+    },
+    "correct": "B",
+    "why_correct_es": "El hook se ejecuta entre el modelo y la herramienta: si deniega, la llamada no llega a ejecutarse y esa negativa vuelve al modelo como resultado, de modo que el bucle sigue y el modelo puede replantear o escalar.",
+    "option_rationales_es": {
+      "A": "No hay excepción fatal: negar es una decisión normal del hook, no un fallo del runtime, y la sesión continúa.",
+      "C": "No existe rollback en este punto: si la comprobación no bloqueó antes, el efecto ya es real.",
+      "D": "No hay reintento automático de la misma llamada; el modelo recibe la negativa y decide qué hacer."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Bloquear no es fallar: distingue 'la llamada no se ejecuta y el modelo recibe el motivo' de las opciones que imaginan excepciones, rollback o reintentos automáticos.",
+      "tip_en": "Blocking is not failing: distinguish 'the call does not execute and the model receives the reason' from the options that imagine exceptions, rollback or automatic retries."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.5",
+        "section": "What You Need to Know",
+        "quote": "A hook is deterministic: it applies the same rule every time, inside an otherwise probabilistic system. Hooks run between the model and the tools it calls."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Knowledge of",
+        "quote": "Hook patterns (e.g., PostToolUse) that intercept tool results for transformation before the model\nprocesses them"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated",
+    "why_correct_en": "The hook runs between the model and the tool: if it denies, the call never executes and that denial comes back to the model as the result, so the loop continues and the model can re-plan or escalate.",
+    "option_rationales_en": {
+      "A": "There is no fatal exception: denying is a normal hook decision, not a runtime failure, and the session continues.",
+      "C": "There is no rollback at this point: if the check did not block beforehand, the effect is already real.",
+      "D": "There is no automatic retry of the same call; the model receives the denial and decides what to do next."
+    }
+  },
+  {
+    "id": "D1-1.5-005",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "Blocked refunds must reach the human escalation queue with the order ID and amount. The team's PreToolUse hook returns a denial whose message says only 'not allowed'. Agents then apologise to the customer and close the conversation, and no ticket ever appears in the queue.",
+    "question": "Where should the escalation be triggered?",
+    "options": {
+      "A": "In a PostToolUse hook that spots denial text in the transcript and files a ticket when that text appears.",
+      "B": "In the denial message, instructing the model to open a ticket with the order ID before it replies to the customer.",
+      "C": "In the hook's deny path: the callback writes the case (order ID, amount, reason) to the escalation queue and then returns the denial.",
+      "D": "In a nightly reconciliation job that scans closed conversations for refund attempts that were never completed."
+    },
+    "correct": "C",
+    "why_correct_es": "La redirección forma parte de la regla, así que pertenece al mismo callback determinista: el ticket se crea siempre, con los datos exactos que traía la llamada. Delegarla en el modelo reintroduce el fallo probabilístico que el hook venía a eliminar.",
+    "option_rationales_es": {
+      "A": "Buscar texto de denegación es un proxy frágil: cualquier cambio de redacción desactiva la escalada.",
+      "B": "Depende de que el modelo obedezca y de que copie bien los datos; si se salta el paso, el caso se pierde igual que ahora.",
+      "D": "No hay ticket en el momento de la negativa, así que el cliente se queda sin respuesta y el caso aparece con un día de retraso."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Cuando la regla exige 'bloquear y redirigir', la redirección va en el mismo hook: si la opción pide al modelo que abra el ticket, está saltándose el canal determinista.",
+      "tip_en": "When the rule requires 'block and redirect', the redirection goes in the same hook: if the option asks the model to open the ticket, it is bypassing the deterministic channel."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Skills in",
+        "quote": "Implementing tool call interception hooks that block policy-violating actions (e.g., refunds exceeding\n$500) and redirect to alternative workﬂows (e.g., human escalation)"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated",
+    "why_correct_en": "The redirection is part of the rule, so it belongs in the same deterministic callback: the ticket is always created, carrying the exact data the call already had. Delegating it to the model reintroduces the probabilistic failure that the hook existed to remove.",
+    "option_rationales_en": {
+      "A": "Searching for denial text is a fragile proxy: any change of wording disables the escalation.",
+      "B": "It depends on the model obeying and copying the data correctly; if it skips the step, the case is lost exactly as it is today.",
+      "D": "There is no ticket at the moment of the denial, so the customer is left without an answer and the case surfaces a day late."
+    }
+  },
+  {
+    "id": "D1-1.5-006",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "An inventory MCP tool sometimes answers with an empty body or a proxy HTML error page instead of JSON. The agent reads the empty payload as 'no stock' and tells customers an item is unavailable when the warehouse has it.",
+    "question": "Which change makes the failure explicit to the agent instead of silently plausible?",
+    "options": {
+      "A": "A PreToolUse hook that validates the request parameters so the server can no longer return an error page.",
+      "B": "A prompt rule stating that an empty tool result means the lookup failed and that stock levels must never be inferred from it.",
+      "C": "A PostToolUse hook that detects the empty or unparseable result and replaces it with a structured error payload the model must treat as a failed call.",
+      "D": "A higher HTTP retry count inside the tool wrapper, so an empty body is retried until JSON comes back."
+    },
+    "correct": "C",
+    "why_correct_es": "Validar y sustituir el resultado en PostToolUse convierte un fallo ambiguo en un error explícito antes de que el modelo lo interprete, y cubre también el caso del HTML de error, que no es JSON válido.",
+    "option_rationales_es": {
+      "A": "Actúa sobre la petición: no evita que el servidor falle ni inspecciona lo que devuelve.",
+      "B": "El modelo puede seguir leyendo el vacío como un dato válido; una regla de prompt no cambia la forma del payload.",
+      "D": "Los reintentos reducen la frecuencia pero no eliminan el caso, y el payload vacío acaba llegando al modelo igual."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Validar la petición no es validar la respuesta: si el problema es lo que vuelve de la herramienta, la solución vive en PostToolUse.",
+      "tip_en": "Validating the request is not validating the response: if the problem is what comes back from the tool, the solution lives in PostToolUse."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Knowledge of",
+        "quote": "Hook patterns (e.g., PostToolUse) that intercept tool results for transformation before the model\nprocesses them"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Skills in",
+        "quote": "Implementing PostToolUse hooks to normalize heterogeneous data formats (Unix timestamps, ISO\n8601, numeric status codes) from different MCP tools before the agent processes them"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated",
+    "why_correct_en": "Validating and substituting the result in PostToolUse turns an ambiguous failure into an explicit error before the model interprets it, and it also covers the error-HTML case, which is not valid JSON.",
+    "option_rationales_en": {
+      "A": "It acts on the request: it does not prevent the server from failing and does not inspect what the server returns.",
+      "B": "The model can still read the empty body as valid data; a prompt rule does not change the shape of the payload.",
+      "D": "Retries reduce the frequency but do not eliminate the case, and the empty payload still reaches the model."
+    }
+  },
+  {
+    "id": "D1-1.5-007",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "An auditor asks the bank to prove that no transfer executed without a passing AML check last quarter. Today the rule is a system-prompt paragraph plus a PreToolUse hook that denies when session state holds no passing check. The auditor wants evidence per call, not a policy document.",
+    "question": "Which property of the hook-based design satisfies the audit?",
+    "options": {
+      "A": "The PreToolUse callback runs on every matching call and can emit a structured record of its decision, so each allow or deny is evidenced independently of the model.",
+      "B": "The system-prompt paragraph is versioned in the repository, so the auditor can read the exact wording that was in force.",
+      "C": "The SDK's verbose mode prints the full prompt and the model's messages, which shows the policy was in context for each transfer.",
+      "D": "A random 10% of the quarter's transcripts is reviewed by hand and reconciled against the transfer ledger."
+    },
+    "correct": "A",
+    "why_correct_es": "El hook es código que se ejecuta en cada llamada coincidente, así que puede registrar la decisión concreta: el registro existe aunque el modelo se equivoque, omita mencionar la comprobación o intente otra ruta.",
+    "option_rationales_es": {
+      "B": "Documenta la intención, no la ejecución: prueba qué política estaba escrita, no que se aplicara en cada transferencia.",
+      "C": "Que la política esté en el contexto no demuestra que se haya aplicado; es exactamente el fallo probabilístico que el auditor sospecha.",
+      "D": "Un muestreo no es una garantía por llamada y deja sin evidencia el 90% restante."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "'Demostrar que se ejecutó en cada llamada' apunta al hook, que es código con registro; documentación, contexto o muestreo no son evidencia de ejecución.",
+      "tip_en": "'Prove that it ran on every call' points to the hook, which is code with a record; documentation, context or sampling are not evidence of execution."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Knowledge of",
+        "quote": "The distinction between using hooks for deterministic guarantees versus relying on prompt\ninstructions for probabilistic compliance"
+      },
+      {
+        "source_id": "lesson-1.5",
+        "section": "What You Need to Know",
+        "quote": "The model's choices are probabilistic. A hook is deterministic: it applies the same rule every time, inside an otherwise probabilistic system."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated",
+    "why_correct_en": "The hook is code that runs on every matching call, so it can record the specific decision: the record exists even if the model is wrong, omits mentioning the check, or tries another route.",
+    "option_rationales_en": {
+      "B": "It documents intent, not execution: it proves which policy was written down, not that it was applied on every transfer.",
+      "C": "Having the policy in the context does not prove it was applied; it is exactly the probabilistic failure the auditor suspects.",
+      "D": "A sample is not a per-call guarantee and leaves the remaining 90% without evidence."
+    }
+  },
+  {
+    "id": "D1-1.5-008",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "A team is sorting four requirements into hooks and prompt guidance, to avoid turning every stylistic preference into code that someone must maintain and that can break a workflow.",
+    "question": "Which requirement should NOT be implemented as a hook?",
+    "options": {
+      "A": "Refunds above $500 must be blocked and routed to a human approver.",
+      "B": "A transfer must be denied whenever session state holds no passing AML check.",
+      "C": "Delivery timestamps returned by three MCP tools must reach the model as ISO 8601 UTC.",
+      "D": "Replies to customers should stay under 120 words and avoid internal jargon."
+    },
+    "correct": "D",
+    "why_correct_es": "Una preferencia de estilo no necesita cumplimiento garantizado: si falla una vez, el daño es cosmético y corregible. Los hooks son para reglas cuyo incumplimiento es inaceptable; el tono y la longitud se guían mejor con prompt.",
+    "option_rationales_es": {
+      "A": "Incumplirla mueve dinero sin aprobación: es el caso típico de garantía determinista.",
+      "B": "Es una precondición obligatoria antes de una operación financiera, así que debe bloquearse en código.",
+      "C": "La normalización debe ser idéntica en cada llamada y para cada herramienta, algo que un prompt no asegura."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Pregunta inversa: si el incumplimiento solo produce una respuesta menos elegante, no merece un hook; si produce dinero movido o datos expuestos, sí.",
+      "tip_en": "Ask it backwards: if violating the rule only produces a less elegant reply, it does not deserve a hook; if it moves money or exposes data, it does."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Knowledge of",
+        "quote": "The distinction between using hooks for deterministic guarantees versus relying on prompt\ninstructions for probabilistic compliance"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Skills in",
+        "quote": "Hook patterns that intercept outgoing tool calls to enforce compliance rules (e.g., blocking refunds\nabove a threshold)"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated",
+    "why_correct_en": "A style preference does not need guaranteed enforcement: if it fails once, the damage is cosmetic and correctable. Hooks are for rules whose violation is unacceptable; tone and length are better guided with a prompt.",
+    "option_rationales_en": {
+      "A": "Violating it moves money without approval: this is the textbook case for deterministic enforcement.",
+      "B": "It is a mandatory precondition before a financial operation, so it must be blocked in code.",
+      "C": "Normalization must be identical on every call and for every tool, something a prompt does not ensure."
+    }
+  },
+  {
+    "id": "D1-1.5-009",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "schedule_delivery expects date as YYYY-MM-DD. The model often passes 'next friday' or 'tomorrow', the tool answers HTTP 500 with an opaque message, and the agent retries the same string two or three times before asking the customer to rephrase.",
+    "question": "Which hook intervention removes the wasted retries most directly?",
+    "options": {
+      "A": "A matcher on the PreToolUse hook that only admits calls whose arguments match a date regex, silently dropping the rest.",
+      "B": "A PostToolUse hook that rewrites the HTTP 500 body into a friendlier message so the model understands that something failed.",
+      "C": "A system-prompt paragraph listing every accepted date format and asking the model to normalise dates before calling tools.",
+      "D": "A PreToolUse hook that validates date against the expected format and denies with a reason naming the expected format and the value received, before the call executes."
+    },
+    "correct": "D",
+    "why_correct_es": "Validar en PreToolUse corta la llamada inválida y devuelve al modelo un motivo accionable con el formato esperado y el valor recibido, así que corrige en un solo turno en lugar de reintentar a ciegas.",
+    "option_rationales_es": {
+      "A": "Descartar en silencio deja al modelo sin información: no sabe por qué no ocurrió nada ni cómo arreglarlo.",
+      "B": "El error sigue ocurriendo y el reintento se desperdicia igual; solo cambia el texto que el modelo lee después del fallo.",
+      "C": "Ayuda en la mayoría de casos, pero no garantiza el formato ni aporta el valor recibido para corregir."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Si el síntoma son reintentos repetidos con el mismo argumento inválido, la solución es un rechazo previo con motivo accionable, no un mensaje de error más amable.",
+      "tip_en": "If the symptom is repeated retries with the same invalid argument, the solution is a prior rejection with an actionable reason, not a friendlier error message."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Knowledge of",
+        "quote": "Hook patterns that intercept outgoing tool calls to enforce compliance rules (e.g., blocking refunds\nabove a threshold)"
+      },
+      {
+        "source_id": "lesson-1.5",
+        "section": "What You Need to Know",
+        "quote": "A hook is deterministic: it applies the same rule every time, inside an otherwise probabilistic system. Hooks run between the model and the tools it calls."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated",
+    "why_correct_en": "Validating in PreToolUse cuts the invalid call and returns an actionable reason to the model, naming the expected format and the value received, so it corrects in a single turn instead of retrying blindly.",
+    "option_rationales_en": {
+      "A": "Dropping silently leaves the model without information: it does not know why nothing happened or how to fix it.",
+      "B": "The error still occurs and the retry is wasted just the same; only the text the model reads after the failure changes.",
+      "C": "It helps in most cases, but it does not guarantee the format and does not provide the value received so the model can correct itself."
+    }
+  },
+  {
+    "id": "D1-1.5-010",
+    "domain": 1,
+    "subdomain": "1.5",
+    "task_statement": "1.5 — Apply Agent SDK hooks for tool call interception and data normalization",
+    "type": "scenario_mcq",
+    "scenario": "Support agents read payment records from a get_payment MCP tool, and responses include full card numbers. The current mitigation is a prompt line telling the agent never to repeat a card number, plus a filter on the final answer that masks 16-digit sequences.",
+    "question": "What closes the exposure inside the agent's own reasoning and its intermediate summaries?",
+    "options": {
+      "A": "A stronger prompt rule that also forbids paraphrasing or partially quoting card numbers in any internal note the agent writes.",
+      "B": "A PostToolUse hook on get_payment that masks the card number in the result before the model processes it.",
+      "C": "Extending the final-answer filter to every message the agent emits, including the arguments of the tools it calls.",
+      "D": "Restricting get_payment to a service account whose request logs are redacted at the API gateway."
+    },
+    "correct": "B",
+    "why_correct_es": "Enmascarar en PostToolUse impide que el dato entre en el contexto del modelo: a partir de ahí no puede filtrarse en un resumen, en una nota interna ni en los argumentos de otra herramienta.",
+    "option_rationales_es": {
+      "A": "Sigue siendo probabilístico y, sobre todo, llega tarde: el número completo ya está en el contexto y el modelo ya razonó sobre él.",
+      "C": "Filtrar mensajes es una carrera perdida y no cubre lo que el modelo escribe como argumento de otras herramientas.",
+      "D": "Redacta los logs del gateway, no el contexto del agente; el modelo sigue viendo el número completo."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el dato sensible ya está en el contexto, ninguna instrucción posterior lo protege: la transformación debe ocurrir al entrar, en PostToolUse.",
+      "tip_en": "If the sensitive datum is already in the context, no later instruction protects it: the transformation must happen on entry, in PostToolUse."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Knowledge of",
+        "quote": "Hook patterns (e.g., PostToolUse) that intercept tool results for transformation before the model\nprocesses them"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.5 — Skills in",
+        "quote": "Implementing PostToolUse hooks to normalize heterogeneous data formats (Unix timestamps, ISO\n8601, numeric status codes) from different MCP tools before the agent processes them"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated",
+    "why_correct_en": "Masking in PostToolUse keeps the datum from entering the model's context: from that point on it cannot leak into a summary, an internal note or the arguments of another tool.",
+    "option_rationales_en": {
+      "A": "It is still probabilistic and, above all, it arrives too late: the full number is already in the context and the model has already reasoned over it.",
+      "C": "Filtering messages is a losing race and does not cover what the model writes as arguments to other tools.",
+      "D": "It redacts the logs at the gateway, not the agent's context; the model still sees the full number."
+    }
+  }
+]

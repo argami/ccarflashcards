@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D4-4.4-001",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A freight-audit team extracts line items, `stated_total` and cost centre from carrier invoices and posts them to the ledger. When validation fails, the worker rebuilds the request byte for byte and sends it again with no mention of the failure. Seventy-one percent of retried invoices come back with the same total, and the team has started skipping the retry stage entirely.",
+    "question": "What should the follow-up request contain?",
+    "options": {
+      "A": "A firmer system prompt telling the model to be precise with arithmetic and never to guess amounts.",
+      "B": "The same request with temperature set to 0, so a second attempt cannot drift away from the first.",
+      "C": "The original document, the failed extraction JSON and the specific validation error naming the sums that disagree.",
+      "D": "A short instruction to double-check the extraction before answering, appended to the original prompt."
+    },
+    "correct": "C",
+    "why_correct_es": "Un reintento sin realimentación es casi una repetición ciega: el modelo no sabe qué regla falló y vuelve a producir la misma extracción. El mensaje de reintento debe llevar el documento original, la extracción fallida y el error concreto de validación, que es lo que permite localizar la línea que falta o el campo mal colocado.",
+    "why_correct_en": "A retry with no feedback is close to a blind repeat: the model does not know which rule failed and reproduces the same extraction. The retry message must carry the original document, the failed extraction and the specific validation error, which is what lets the model find the missing line or the misplaced field.",
+    "option_rationales_es": {
+      "A": "Pedir precisión no aporta información sobre este documento: el modelo sigue sin saber que la suma da 450 frente a un total declarado de 500, así que no tiene dónde mirar.",
+      "B": "La temperatura no cambia la causa: con el mismo texto y sin el error, el fallo es sistemático y se reproduce en cada intento.",
+      "D": "«Revisa tu trabajo» es una instrucción genérica; sin el error concreto el modelo no sabe qué comprobar ni qué cifra no cuadra."
+    },
+    "option_rationales_en": {
+      "A": "Asking for precision supplies nothing about this document: the model still does not know that the items sum to 450 against a stated total of 500, so it has nowhere to look.",
+      "B": "Temperature does not change the cause: with the same text and no error, the failure is systematic and reproduces on every attempt.",
+      "D": "\"Check your work\" is a generic instruction; without the specific error the model knows neither what to inspect nor which figure disagrees."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si el reintento se limita a repetir o a endurecer el prompt, no hay realimentación. La respuesta correcta siempre enumera las tres piezas: documento original, extracción fallida y error de validación concreto.",
+      "tip_en": "If the retry only repeats the request or hardens the prompt, there is no feedback. The correct answer always names the three pieces: original document, failed extraction and the specific validation error."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "Retry-with-Error-Feedback",
+        "quote": "This works far better than a naive retry, which sends no specific error. Without the specific error, the model has no guidance and usually repeats the mistake."
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "Retry-with-Error-Feedback",
+        "quote": "With the error, the model can re-examine the document for missed line items, check field placement or recalculate the total."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.4-002",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "An internal tool extracts release-note fields from merged pull requests into a changelog database. Its retry stage is a `while True` that resends until Pydantic stops raising. A release whose notes never mention a ticket number ran for 43 minutes and 312 requests before an engineer killed the job.",
+    "question": "How should the retry stage be bounded?",
+    "options": {
+      "A": "Classify the failure first and bound the attempts: retry format, structural and mathematical errors a couple of times, and send absent-information cases to review instead of retrying.",
+      "B": "Add exponential backoff with jitter and keep looping until validation passes, since a wider gap gives the upstream dependency time to settle.",
+      "C": "Set temperature to 0 so the model becomes deterministic and the loop is guaranteed to converge on one of the attempts.",
+      "D": "Keep the loop unbounded but move it to an overnight queue, so a long retry chain costs nothing during business hours."
+    },
+    "correct": "A",
+    "why_correct_es": "El número de intentos debe ser pequeño y la decisión de reintentar debe depender del tipo de error: formato, estructura o aritmética se pueden corregir releyendo, mientras que un dato que no está en el PR no aparecerá por muchas vueltas que se den. Sin esa clasificación previa, el tope solo existe para que alguien lo mate a mano.",
+    "why_correct_en": "The attempt count must be small and the decision to retry must depend on the error type: format, structure and arithmetic can be corrected by looking again, while a value that is not in the pull request will not appear however many rounds you run. Without that classification, the bound exists only so a human can kill the job.",
+    "option_rationales_es": {
+      "B": "El backoff sirve para fallos transitorios de una dependencia; aquí lo que falla es el contenido de la extracción, y esperar más solo alarga un bucle que nunca va a converger.",
+      "C": "La temperatura 0 no garantiza convergencia: si el dato no está en el origen, el modelo devolverá un fallo estable y el bucle seguirá girando para siempre.",
+      "D": "Mover el bucle infinito a la noche cambia la factura de sitio, no el diseño; el trabajo sigue sin terminar y el coste sigue creciendo sin control."
+    },
+    "option_rationales_en": {
+      "B": "Backoff is for transient dependency failures; here the extraction content is what fails, and waiting longer only stretches a loop that will never converge.",
+      "C": "Temperature 0 does not guarantee convergence: when the value is missing from the source, the model returns a stable failure and the loop keeps spinning forever.",
+      "D": "Moving the infinite loop to the night shifts the bill, not the design; the work still never finishes and the cost still grows without control."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Un `while True` que espera que la validación deje de fallar es el anti-patrón del reintento sin límite. La respuesta correcta acota los intentos y, sobre todo, clasifica el error antes de decidir si merece otro.",
+      "tip_en": "A `while True` waiting for validation to stop failing is the unbounded-retry anti-pattern. The correct answer caps the attempts and, above all, classifies the error before deciding whether it deserves another one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "The Retry Effectiveness Boundary",
+        "quote": "A retry only lets the model look again at what the pipeline gave it. Retries are effective for four kinds of error."
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "The Retry Effectiveness Boundary",
+        "quote": "If a value is absent from the source, no number of retries will produce a correct value. Flag the extraction for human review, or return null if the schema allows null."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.4-003",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A telecom support platform extracts refund requests from customer emails with `strict: true` on the tool schema. The pipeline treats any parsed `tool_use` input as valid, so a request quoting a 450 GBP item and a 500 GBP total is approved and posted, and a request whose due date precedes its issue date enters the same-day payment run.",
+    "question": "What does the pipeline still lack?",
+    "options": {
+      "A": "A second extraction pass over the same email, accepting only the fields on which both passes agree.",
+      "B": "Semantic validators outside the schema: line items summing to the stated total, date ordering, enum membership, the rules a JSON schema cannot express.",
+      "C": "A stricter schema, with `additionalProperties: false` and tighter regex patterns on every string field.",
+      "D": "An audit log of every parsed payload, so reviewers can trace the bad refunds after they are paid."
+    },
+    "correct": "B",
+    "why_correct_es": "`strict: true` garantiza la forma, no el contenido: elimina JSON malformado, campos ausentes y tipos erróneos, pero no puede afirmar que dos números deban coincidir ni que una fecha deba ser posterior a otra. Esas reglas son semánticas y viven en validadores propios; sin ellos, toda extracción bien formada pasa por buena.",
+    "why_correct_en": "`strict: true` guarantees shape, not content: it removes malformed JSON, missing fields and wrong types, but it cannot state that two numbers must agree or that one date must follow another. Those rules are semantic and live in your own validators; without them, every well-formed extraction passes as good.",
+    "option_rationales_es": {
+      "A": "Comparar dos pasadas detecta inestabilidad, no corrección: dos extracciones pueden coincidir en una suma que sigue sin cuadrar con el total declarado.",
+      "C": "Endurecer el esquema sigue moviéndose en el terreno de la forma; ninguna restricción de tipo o de patrón expresa que la suma de las líneas deba igualar el total.",
+      "D": "Registrar lo extraído no valida nada: el reembolso ya está pagado cuando el revisor lo abre, y el error se descubre en la auditoría, no en el pipeline."
+    },
+    "option_rationales_en": {
+      "A": "Comparing two passes detects instability, not correctness: two extractions can agree on a sum that still does not match the stated total.",
+      "C": "Hardening the schema stays in the realm of shape; no type or pattern constraint expresses that the line items must sum to the stated total.",
+      "D": "Logging what was extracted validates nothing: the refund is already paid by the time a reviewer opens the log, and the error surfaces in audit instead of in the pipeline."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el escenario dice «el esquema pasó, luego el dato es bueno», falta la validación semántica. La respuesta correcta añade validadores para sumas, orden de fechas y enums, que el esquema no puede expresar.",
+      "tip_en": "If the scenario says \"the schema passed, so the data is good\", semantic validation is missing. The correct answer adds validators for sums, date order and enums, which a schema cannot express."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "Schema Syntax Errors vs Semantic Validation Errors",
+        "quote": "A schema cannot say that two numbers must agree. So these errors need validation logic outside the schema, and retry loops focus on them."
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "Exam Traps",
+        "quote": "Schemas eliminate syntax errors but cannot express cross-field semantic rules, such as matching sums and ordered dates."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.4-004",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A code-review pipeline extracts findings from diffs into a table of file, line, severity and rule. Its retry loop resends a bare \"Validation failed, try again\" message, and it retries every failure the same way, including findings whose rule needs a config file the pipeline never fetches. Reviewers see the same comment three times and the bill keeps climbing.",
+    "question": "Which two changes make the loop converge instead of spinning? (Select 2)",
+    "options": {
+      "A": "Raise the attempt limit from two to ten, so slowly converging diffs still get a chance to pass validation.",
+      "B": "On each failure, resend the original diff, the failed extraction and the specific per-field validation error.",
+      "C": "Ask the model to report a confidence score per finding and retry only the findings scored below 0.8.",
+      "D": "Normalize paths and line numbers in post-processing and skip validation on those two fields.",
+      "E": "Classify the failure before retrying: retry format and structural errors, and send findings that need an unavailable config file to review with the reason."
+    },
+    "correct": [
+      "B",
+      "E"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Un reintento solo es útil si el modelo ve qué regla rompió y si esa regla se puede arreglar releyendo la entrada. Devolver el diff, la extracción fallida y el error concreto da al modelo algo sobre lo que trabajar; clasificar antes el fallo evita gastar intentos en hallazgos que dependen de un archivo que el pipeline no tiene.",
+    "why_correct_en": "A retry is only useful if the model sees which rule it broke and if that rule can be fixed by looking again at the input. Returning the diff, the failed extraction and the specific error gives the model something to work with; classifying the failure first avoids spending attempts on findings that depend on a file the pipeline does not have.",
+    "option_rationales_es": {
+      "A": "Subir el tope no aporta información: con el mismo mensaje vacío se repite el mismo error diez veces en lugar de tres, y el coste se multiplica.",
+      "C": "La confianza que declara el modelo no es una validación: no dice qué regla se rompió y el reintento sigue sin poder corregirla.",
+      "D": "Saltarse la validación de esos campos esconde el fallo en vez de resolverlo, y los hallazgos siguen llegando con la ruta o la línea equivocadas."
+    },
+    "option_rationales_en": {
+      "A": "Raising the cap adds no information: with the same empty message the same error repeats ten times instead of three, and the cost multiplies.",
+      "C": "A confidence score the model reports about itself is not validation: it does not say which rule broke, and the retry still cannot correct it.",
+      "D": "Skipping validation on those fields hides the failure instead of resolving it, and findings still arrive with the wrong path or line."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Tres distractores intentan arreglar la calidad subiendo el número de intentos o preguntando la confianza. La correcta combina realimentación concreta y clasificación previa del fallo.",
+      "tip_en": "Three distractors try to fix quality by raising the attempt count or asking for confidence. The correct pair combines concrete feedback with prior classification of the failure."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "Retry-with-Error-Feedback",
+        "quote": "when Pydantic or JSON schema validation fails, send a follow-up request including the document, the failed extraction, and the specific validation error"
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "Pydantic as the Validation Layer",
+        "quote": "If a validator fails on information that is absent from the source, the extraction needs human review, not a retry."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.4-005",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agent fleet extracts contract metadata through one shared tool. The tool schema declares `effective_date` as a `YYYY-MM-DD` string, while the system prompt tells the model to copy dates exactly as written, and the counterparty documents write 31/03/2026. Every document fails validation, and every retry appends a louder sentence to the prompt: \"You MUST output ISO dates. Output ISO dates.\" The failure rate stays at 100%.",
+    "question": "What is the right response to this failure pattern?",
+    "options": {
+      "A": "Keep escalating the retry instruction and add two worked examples of the ISO format to the message.",
+      "B": "Raise the retry limit to ten for this tool, since more attempts give the model more chances to comply.",
+      "C": "Fix the contract: put the normalization rule in the prompt and keep the schema constraint, because a failure on every document is a design defect, not a per-document error.",
+      "D": "Add a second model call after extraction that rewrites the date, leaving the prompt and the schema as they are."
+    },
+    "correct": "C",
+    "why_correct_es": "Un fallo al 100% no es estocástico: es una contradicción entre lo que pide el prompt y lo que exige el esquema. Ningún número de reintentos la resuelve, porque cada intento recibe las dos instrucciones incompatibles. Hay que alinear el contrato, indicando en el prompt la normalización de formato y manteniendo la restricción del esquema.",
+    "why_correct_en": "A failure at 100% is not stochastic: it is a contradiction between what the prompt asks and what the schema requires. No number of retries resolves it, because every attempt receives both incompatible instructions. The contract has to be aligned, stating the format normalization in the prompt while keeping the schema constraint.",
+    "option_rationales_es": {
+      "A": "Gritar más fuerte en el reintento añade una tercera instrucción contradictoria; el modelo sigue recibiendo «copia tal cual» y «formato ISO» en el mismo turno.",
+      "B": "Diez intentos producen diez veces el mismo fallo, porque la causa es determinista y está en la definición de la tarea, no en la suerte del muestreo.",
+      "D": "Convertir la fecha después tapa un campo y deja la contradicción viva: el siguiente campo con formato estricto volverá a fallar en todos los documentos."
+    },
+    "option_rationales_en": {
+      "A": "Shouting louder in the retry adds a third contradictory instruction; the model still receives \"copy as written\" and \"ISO format\" in the same turn.",
+      "B": "Ten attempts produce the same failure ten times, because the cause is deterministic and sits in the task definition, not in sampling luck.",
+      "D": "Converting the date afterwards patches one field and leaves the contradiction alive: the next field with a strict format will fail on every document again."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Cuando el fallo afecta al 100% de los documentos, no es un problema de reintentos sino del contrato entre prompt y esquema. La respuesta correcta alinea ambos en lugar de insistir en el mensaje.",
+      "tip_en": "When the failure hits 100% of documents it is not a retry problem but a contract problem between prompt and schema. The correct answer aligns both instead of insisting in the message."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 4 — Task Statement 4.3 (Skills in)",
+        "quote": "Including format normalization rules in prompts alongside strict output schemas to handle inconsistent source formatting"
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "In the exam",
+        "quote": "The platform enforces the schema, your validators enforce the business rules, and the retry loop handles a failure from either of them."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.4-006",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research pipeline extracts claim, `sample_size` and `p_value` from preprints into a screening table. Some preprints state their sample size only in a supplementary table that the fetcher does not download. The loop retries those records up to five times, and the model fills the gap with numbers close to the ones quoted in the abstract.",
+    "question": "What is the correct handling of these records?",
+    "options": {
+      "A": "Retry with the error \"sample_size missing from the text, look more carefully\", so the model searches the abstract again.",
+      "B": "Stop retrying: the value lives outside the supplied source, so fetch the supplementary table or route the record to review with the field marked unknown.",
+      "C": "Accept the model's number when it falls inside the range of the other studies in the batch.",
+      "D": "Add \"never leave a numeric field empty\" to the prompt, so the model always returns a value."
+    },
+    "correct": "B",
+    "why_correct_es": "El reintento solo permite mirar otra vez lo que el pipeline ya entregó. Si el dato está en un anexo que no se descargó, ninguna vuelta lo va a producir: el modelo rellenará el hueco con algo plausible. La salida correcta es conseguir la fuente que falta o marcar el campo como desconocido y mandar el registro a revisión.",
+    "why_correct_en": "A retry only lets the model look again at what the pipeline already delivered. If the value sits in a supplement that was never downloaded, no round will produce it: the model fills the gap with something plausible. The correct outcome is to obtain the missing source or mark the field unknown and send the record to review.",
+    "option_rationales_es": {
+      "A": "Pedir que mire mejor no crea el dato: el anexo no está en el contexto, así que la segunda mirada encuentra lo mismo y el modelo acaba inventando.",
+      "C": "Aceptar un número por parecerse a los del lote es fabricar un dato y contaminar el cribado con una cifra que ninguna fuente respalda.",
+      "D": "Prohibir campos vacíos garantiza una respuesta, no una respuesta correcta; convierte la ausencia de información en una invención sistemática."
+    },
+    "option_rationales_en": {
+      "A": "Asking it to look harder does not create the value: the supplement is not in context, so the second look finds the same nothing and the model ends up inventing.",
+      "C": "Accepting a number because it resembles the batch is fabricating data and contaminating the screening with a figure no source supports.",
+      "D": "Forbidding empty fields guarantees an answer, not a correct one; it turns missing information into systematic invention."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Antes de reintentar, pregunta si el dato existe en lo que el modelo tiene delante. Si solo está en un documento externo no aportado, el reintento es inútil: toca obtener la fuente o marcar el campo como desconocido.",
+      "tip_en": "Before retrying, ask whether the value exists in what the model has in front of it. If it lives only in an external document that was not supplied, the retry is useless: fetch the source or mark the field unknown."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "The Retry Effectiveness Boundary",
+        "quote": "If a value is absent from the source, no number of retries will produce a correct value."
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "Exam Traps",
+        "quote": "Retries fix format mismatches, structural errors and misplaced values, but cannot produce information absent from the source."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.4-007",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "To keep prompts small, an invoice pipeline sends its retry as a single message holding only `{\"previous_extraction\": {...}, \"error\": \"line items sum to 450.00 but stated_total is 500.00\"}`. The model replies with the same 450.00 total, sometimes with a line item renamed, and one attempt returned a supplier name that appears nowhere in the invoice.",
+    "question": "Why do these retries keep failing?",
+    "options": {
+      "A": "The retry turn carries no source document, so the model can only rewrite its own previous output instead of re-reading the page.",
+      "B": "The error text is too terse; a longer explanation of the discrepancy would let the model locate the missing line item.",
+      "C": "A single-message retry bypasses the prompt cache, so the model answers without the earlier turns of the conversation.",
+      "D": "The previous extraction should be dropped, so the model starts from the error alone and is not anchored to the wrong numbers."
+    },
+    "correct": "A",
+    "why_correct_es": "El reintento con realimentación necesita tres piezas: el documento original, la extracción fallida y el error concreto. Aquí faltan el documento y la página que había que releer, así que el modelo solo puede reescribir su propia salida y, al no tener fuente, llega a inventar valores como el proveedor.",
+    "why_correct_en": "Retry with error feedback needs three pieces: the original document, the failed extraction and the specific error. Here the document and the page to re-read are missing, so the model can only rewrite its own output and, with no source at hand, ends up inventing values such as the supplier name.",
+    "option_rationales_es": {
+      "B": "El mensaje de error ya es específico y correcto; el problema no es su longitud sino que no hay documento sobre el que comprobar la suma.",
+      "C": "El prompt caching abarata reenviar contexto, no lo sustituye; ninguna caché devuelve una página que nunca se envió en esa petición.",
+      "D": "Quitar la extracción fallida deja al modelo sin saber qué produjo antes y multiplica la invención, porque tampoco tendría el documento."
+    },
+    "option_rationales_en": {
+      "B": "The error message is already specific and correct; the problem is not its length but that there is no document against which to check the sum.",
+      "C": "Prompt caching makes resending context cheaper, it does not replace it; no cache returns a page that was never sent in that request.",
+      "D": "Dropping the failed extraction leaves the model without knowing what it produced and multiplies invention, since it would not have the document either."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el mensaje de reintento omite el documento original, el modelo no puede releer la fuente. La respuesta correcta exige las tres piezas dentro del turno de reintento.",
+      "tip_en": "If the retry message omits the original document, the model cannot re-read the source. The correct answer requires all three pieces inside the retry turn."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "Key Concept",
+        "quote": "Retry-with-error-feedback sends the original document, the failed extraction and the specific validation error. Retries fix format and structural errors but cannot create absent information."
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "The Retry Effectiveness Boundary",
+        "quote": "A retry only lets the model look again at what the pipeline gave it. Retries are effective for four kinds of error."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.4-008",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A vendor-onboarding tool extracts `payment_terms` from supplier agreements. One agreement says \"payment due: 30 days\" in section 4 and \"net 60\" in the appendix. The model picks one, the schema is satisfied, and the record reaches the ERP with whichever value it happened to choose.",
+    "question": "Which extraction design handles this document correctly?",
+    "options": {
+      "A": "Retry the document and keep the value that appears in both attempts, so an unstable term filters itself out.",
+      "B": "Retry with an instruction to choose the clause appearing later in the document, since later clauses override earlier ones.",
+      "C": "Lower the temperature to 0 so the model always returns the same term for the same document.",
+      "D": "Extract both values with a `conflict_detected` flag, or `calculated_total` alongside `stated_total` for sums, and route the record to review."
+    },
+    "correct": "D",
+    "why_correct_es": "La contradicción está en el documento, no en el modelo: ningún reintento la elimina y elegir un valor es adivinar. La solución es estructural, extraer ambos valores y marcar `conflict_detected` (o exponer `calculated_total` junto a `stated_total` cuando el problema son sumas) para que el caso llegue a una persona con la evidencia.",
+    "why_correct_en": "The contradiction lives in the document, not in the model: no retry removes it and picking one value is guesswork. The fix is structural, extracting both values and setting `conflict_detected` (or exposing `calculated_total` next to `stated_total` when the problem is a sum) so the case reaches a person with the evidence.",
+    "option_rationales_es": {
+      "A": "La intersección de dos intentos no resuelve una discrepancia real: si el modelo elige siempre el mismo valor, el filtro no detecta nada y el error pasa igual.",
+      "B": "Inferir una regla de precedencia que el contrato no declara es inventar política; el pipeline no tiene autoridad para decidir qué cláusula gana.",
+      "C": "La temperatura 0 solo hace que elija siempre lo mismo, lo que oculta la contradicción en lugar de exponerla."
+    },
+    "option_rationales_en": {
+      "A": "The intersection of two attempts does not resolve a real discrepancy: if the model always picks the same value, the filter detects nothing and the error passes through anyway.",
+      "B": "Inferring a precedence rule the contract never states is inventing policy; the pipeline has no authority to decide which clause wins.",
+      "C": "Temperature 0 only makes it pick the same value every time, which hides the contradiction instead of exposing it."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Ante un documento que se contradice, el esquema debe capturar ambos valores y marcar el conflicto. Reintentar o elegir uno son las dos trampas que el examen empareja en este caso.",
+      "tip_en": "When a document contradicts itself, the schema must capture both values and flag the conflict. Retrying or picking one are the two traps the exam pairs on this case."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "Exam Traps",
+        "quote": "A retry cannot resolve a discrepancy that exists in the source, and picking one value is guesswork."
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "Exam Traps",
+        "quote": "Extract both values with calculated_total and stated_total or a conflict_detected flag, then route the case to review."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.4-009",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research pipeline turns papers into findings with severity and a file/line reference, and reviewers dismiss about 40% of the output. Nobody can say which constructs trigger the dismissals, so the team keeps raising the retry count and re-running the same papers hoping for better findings. The dismissal rate does not move.",
+    "question": "Which two changes turn this into a systematic improvement loop? (Select 2)",
+    "options": {
+      "A": "Add a `detected_pattern` field to every finding recording the construct that triggered it, and rank prompt refinements by dismissal rate per pattern.",
+      "B": "Retry each dismissed finding three times and keep the majority answer, so unstable findings filter themselves out.",
+      "C": "Feed the reviewer's dismissal note back into the retry message, so the model avoids that construct on the next attempt.",
+      "D": "Ask reviewers to score each finding from 1 to 5 and retry whenever the score is below 4.",
+      "E": "Treat dismissals as prompt-quality signal rather than as validation failures: a dismissal is not an extraction error, so it should not consume a retry."
+    },
+    "correct": [
+      "A",
+      "E"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Un falso positivo sistemático no es un fallo de extracción: la extracción hizo lo que el prompt pedía y el prompt apunta mal. Reintentar no cambia eso. Lo que sí lo cambia es registrar en cada hallazgo el `detected_pattern` que lo disparó y analizar qué patrones se descartan más, para refinar el prompt de esos patrones concretos.",
+    "why_correct_en": "A systematic false positive is not an extraction failure: the extraction did what the prompt asked, and the prompt aims at the wrong construct. Retrying does not change that. What does is recording the `detected_pattern` that triggered each finding and analysing which patterns get dismissed most, so the prompt for those patterns can be refined.",
+    "option_rationales_es": {
+      "B": "La votación por mayoría asume que el problema es ruido de muestreo; si el patrón está mal apuntado, las tres respuestas coinciden y la mayoría confirma el falso positivo.",
+      "C": "La nota del revisor es un juicio sobre la utilidad del hallazgo, no un error de validación; usarla como realimentación de un reintento por registro esconde la causa y multiplica el coste.",
+      "D": "La puntuación llega después del run y no dice qué constructo hay que corregir; reintentar por nota baja gasta llamadas sin tocar el prompt."
+    },
+    "option_rationales_en": {
+      "B": "Majority voting assumes the problem is sampling noise; if the pattern is mis-targeted, all three answers agree and the majority confirms the false positive.",
+      "C": "The reviewer's note is a judgement about the finding's usefulness, not a validation error; using it as retry feedback per record hides the cause and multiplies cost.",
+      "D": "The score arrives after the run and does not say which construct needs correcting; retrying on a low score spends calls without touching the prompt."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la queja es «los revisores descartan mucho», el arreglo es medir qué constructo dispara cada hallazgo y refinar el prompt, no reintentar. Reintentar un falso positivo sistemático solo lo repite.",
+      "tip_en": "If the complaint is \"reviewers dismiss a lot\", the fix is to measure which construct triggers each finding and refine the prompt, not to retry. Retrying a systematic false positive only repeats it."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "detected_pattern Fields",
+        "quote": "This analysis gives a systematic improvement loop: extract, validate, collect dismissal data, refine prompts, repeat."
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "detected_pattern Fields",
+        "quote": "If developers consistently dismiss a pattern, such as \"variable shadowing in nested scope\", you likely need to refine the prompt for that pattern."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.4-010",
+    "domain": 4,
+    "subdomain": "4.4",
+    "task_statement": "4.4 — Implement validation, retry, and feedback loops for extraction quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A shared-services team extracts `department`, amount and approver from expense receipts. `department` is a required enum in the schema. Receipts from field staff rarely name a department, so the retry loop sends \"department: field required\" and the model answers \"Operations\". About 12% of posted rows now carry a department no receipt ever stated.",
+    "question": "What should change?",
+    "options": {
+      "A": "Make `department` optional, or add an `unclear` enum value, and route the empty result to review instead of retrying for a value the receipt does not contain.",
+      "B": "Retry with an added instruction to infer the department from the merchant category, so the inference is at least explicit.",
+      "C": "Keep the field required and retry up to three times, accepting the most frequent answer across attempts.",
+      "D": "Add the department to the approver's manual checklist and leave the extraction as it is."
+    },
+    "correct": "A",
+    "why_correct_es": "Un campo obligatorio sobre información que el documento a menudo no trae fuerza al modelo a inventar para satisfacer el esquema: el reintento no falla, lo que falla es la definición del campo. Si el origen puede no contener el dato, el campo debe ser opcional o admitir un valor tipo `unclear`, y el vacío va a revisión.",
+    "why_correct_en": "A required field over information the document often omits forces the model to invent in order to satisfy the schema: the retry does not fail, the field definition does. If the source may not contain the value, the field must be optional or accept an `unclear` value, and the empty case goes to review.",
+    "option_rationales_es": {
+      "B": "Pedir inferencia explícita sigue produciendo un dato que el recibo no afirma; solo cambia el disfraz con el que entra en el libro de gastos.",
+      "C": "La mayoría de tres invenciones sigue siendo una invención, y ahora con más confianza porque tres intentos coinciden.",
+      "D": "Mover la comprobación a una lista manual deja el dato fabricado en la base de datos y traslada a una persona el trabajo de detectarlo después."
+    },
+    "option_rationales_en": {
+      "B": "Asking for explicit inference still produces a value the receipt never states; it only changes the disguise in which it enters the expense ledger.",
+      "C": "A majority of three inventions is still an invention, and now with more confidence because three attempts agree.",
+      "D": "Moving the check to a manual list leaves the fabricated value in the database and hands a person the job of spotting it afterwards."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el esquema exige un campo que el origen a veces no trae, el modelo inventará para cumplirlo. La respuesta correcta relaja el esquema (opcional o `unclear`) y manda el vacío a revisión.",
+      "tip_en": "If the schema requires a field the source sometimes lacks, the model will invent to satisfy it. The correct answer relaxes the schema (optional or `unclear`) and sends the empty case to review."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.4",
+        "section": "Exam Traps",
+        "quote": "Retries fix format mismatches, structural errors and misplaced values, but cannot produce information absent from the source. Retry the fixable error with its validation error as feedback."
+      },
+      {
+        "source_id": "lesson-4.4",
+        "section": "The Retry Effectiveness Boundary",
+        "quote": "If a value is absent from the source, no number of retries will produce a correct value."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

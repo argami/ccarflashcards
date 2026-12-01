@@ -1,0 +1,410 @@
+[
+  {
+    "id": "D2-2.3-E01",
+    "domain": 2,
+    "subdomain": "2.3",
+    "task_statement": "2.3 — Distribute tools appropriately across agents and configure tool choice",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A platform team runs a read-only code-review subagent in its Claude Code CI pipeline. The agent was scoped to Read, Grep and Glob only. During a refactor an engineer adds Bash and the team's deploy_service MCP tool because they \"might be handy\", and within a week the reviewer starts invoking deploy_service on branches that were never approved.",
+    "question": "A code-review subagent was originally scoped to Read, Grep, and Glob so it could inspect a codebase without changing it. During a refactor, an engineer also grants it Bash and a deploy_service tool because \"it might be handy.\" Shortly after, the review agent begins running deploy_service mid-review on branches that haven't been approved. What principle explains this outcome and what is the correct fix?",
+    "options": {
+      "A": "Remove Bash and deploy_service from the review agent's tool list and keep only Read, Grep and Glob; an agent will reach for whatever tools it is given, so its toolset should be limited to what the role needs.",
+      "B": "Add stricter JSON schema validation to deploy_service, such as a required branch field and a format check on its parameters, so malformed deployment requests are rejected; the agent keeps Bash and its other tools.",
+      "C": "Remove Bash but keep deploy_service, and rewrite its description to say it applies to approved branches only, so the model can tell when it is appropriate to call it; the agent keeps Read, Grep and Glob.",
+      "D": "Strengthen the review agent's system prompt with a firm instruction that deployment is outside its job, and keep the five tools so Bash stays available for inspection; the instruction then decides what it calls."
+    },
+    "correct": "A",
+    "why_correct_es": "Esto es distribución de herramientas: el conjunto de cada agente se limita a lo que su rol necesita. Un revisor de solo lectura no tiene por qué poder ejecutar shell ni desplegar, y el modelo usará cualquier herramienta que tenga delante, sin importar el esquema ni la redacción del prompt. El arreglo correcto es retirar Bash y deploy_service y dejar Read, Grep y Glob.",
+    "why_correct_en": "This is tool distribution: each agent's tool set is limited to what its role needs. A read-only reviewer must not be able to run a shell or deploy, and the model will reach for whatever tool it is given, regardless of schema checks or prompt wording. The correct fix is to remove Bash and deploy_service and keep Read, Grep and Glob.",
+    "option_rationales_es": {
+      "B": "La validación de esquema solo rechaza peticiones mal formadas: la llamada a deploy_service es válida, el problema es que ese agente no debería poseer la capacidad. Validar el payload deja la herramienta en la lista y el despliegue sigue siendo alcanzable.",
+      "C": "Quitar Bash y conservar deploy_service reescribiendo su descripción sigue dejando la capacidad instalada: la descripción orienta al modelo, no controla el acceso. La restricción tiene que estar en el conjunto de herramientas, no en el texto.",
+      "D": "Una instrucción más firme en el system prompt compite con cinco herramientas que incluyen deploy_service; el prompt no es un mecanismo de aplicación y la capacidad sigue disponible para el siguiente turno del modelo."
+    },
+    "option_rationales_en": {
+      "B": "Schema validation only rejects malformed requests: the deploy_service call is valid, the problem is that this agent should not hold the capability at all. Validating the payload leaves the tool in the list, so deploying stays reachable.",
+      "C": "Removing Bash while keeping deploy_service and rewriting its description still leaves the capability installed: a description guides the model, it does not control access. The restriction has to live in the tool set, not in the text.",
+      "D": "A firmer system-prompt instruction competes with five tools that include deploy_service; prompt text is not an enforcement mechanism, and the capability remains available to the model on the next turn."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Si el síntoma es que un agente hace algo que su rol no contempla, cuenta las herramientas antes de tocar prompts o esquemas: sobra una herramienta. La descripción y la validación no sustituyen al mínimo privilegio.",
+      "tip_en": "If the symptom is an agent doing something its role never covers, count the tools before touching prompts or schemas: one tool too many is the bug. Descriptions and validation are no substitute for least privilege."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.3",
+        "section": "The Tool Overload Problem",
+        "quote": "The relevance of the tools matters as much as their number. An agent that has tools outside its specialisation tends to misuse them."
+      },
+      {
+        "source_id": "lesson-2.3",
+        "section": "The Tool Overload Problem",
+        "quote": "Keep each agent's set of tools small and scoped to its role. In the research system, each agent holds only the few tools that its role needs."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 1
+  },
+  {
+    "id": "D2-2.5-E02",
+    "domain": 2,
+    "subdomain": "2.5",
+    "task_statement": "2.5 — Select and apply built-in tools (Read, Write, Edit, Bash, Grep, Glob) effectively",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "In a payments monorepo, dateUtils.ts re-exports its helpers under short aliases, for example export { formatDate as fmt, parseDate as pd }, and index.ts re-exports the module again. A developer must change the parameter list of formatDate, so every call site has to be updated, including the ones that never mention formatDate.",
+    "question": "A module dateUtils.ts re-exports several functions under different names, such as export { formatDate as fmt, parseDate as pd }. Claude needs to change the parameter list that formatDate accepts, so every call site must be updated to match the new signature — whether it invokes the function by its original name or through a re-exported alias like fmt. Which approach correctly accounts for the re-exports?",
+    "options": {
+      "A": "Run Glob for **/dateUtils* to locate the module and related files, then read each match and update the formatDate calls it contains",
+      "B": "Read dateUtils.ts to list the names formatDate is exported under, then Grep the codebase for each of those names and update the matches",
+      "C": "Read dateUtils.ts to confirm formatDate's current parameters, then Grep the codebase for formatDate and update the call sites it returns",
+      "D": "Grep the codebase for import lines that reference dateUtils, then open each importing file and update the formatDate calls it contains"
+    },
+    "correct": "B",
+    "why_correct_es": "El módulo es un barrel file: el nombre que aparece en los consumidores indirectos es el alias, no el original. Por eso primero se lee dateUtils.ts para enumerar todos los nombres bajo los que se exporta formatDate y después se hace Grep de cada uno de esos nombres; solo así aparecen los call sites que invocan fmt.",
+    "why_correct_en": "The module is a barrel file: what appears in indirect consumers is the alias, not the original name. So you first read dateUtils.ts to list every name formatDate is exported under, then Grep for each of those names; only that finds the call sites that invoke fmt.",
+    "option_rationales_es": {
+      "A": "Glob busca rutas por patrón de nombre: devuelve archivos llamados dateUtils*, no los archivos que llaman a formatDate. Encontrar el módulo no dice nada de quién lo consume.",
+      "C": "Grep por formatDate sí devuelve la definición y los consumidores directos, pero es exactamente el resultado incompleto del problema: los archivos que importan fmt nunca contienen la cadena formatDate.",
+      "D": "Buscar líneas de import que mencionen dateUtils solo encuentra a quien importa del módulo directamente; quien importa el alias desde index.ts no nombra dateUtils y queda fuera."
+    },
+    "option_rationales_en": {
+      "A": "Glob matches file paths by naming pattern: it returns files called dateUtils*, not the files that call formatDate. Locating the module says nothing about who consumes it.",
+      "C": "Grepping for formatDate does return the definition and the direct consumers, but that is exactly the incomplete result at issue: files that import fmt never contain the string formatDate.",
+      "D": "Searching import lines that mention dateUtils only finds whoever imports from the module directly; a file that imports the alias from index.ts never names dateUtils and stays out."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Un Grep no devuelve 'todos los consumidores', devuelve los que contienen esa cadena. Con re-exports, el nombre público y el nombre interno son distintos: enumera los alias leyendo el módulo antes de buscar.",
+      "tip_en": "A Grep does not return 'all consumers', it returns the ones containing that string. With re-exports the public and internal names differ: enumerate the aliases by reading the module before searching."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.5",
+        "section": "Tracing Function Usage Across Wrapper Modules",
+        "quote": "A Grep for the original name misses every consumer that imports through the wrapper, because those files never contain that name."
+      },
+      {
+        "source_id": "lesson-2.5",
+        "section": "Incremental Codebase Understanding",
+        "quote": "Grep for each new name, across the whole codebase, to get the full list of consumers."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 26
+  },
+  {
+    "id": "D2-2.2-E03",
+    "domain": 2,
+    "subdomain": "2.2",
+    "task_statement": "2.2 — Implement structured error responses for MCP tools",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support platform exposes a submit_refund MCP tool. A request comes back rejected because the customer's order is 14 days past the 30-day return window. The engineer writing the tool's error response wants the agent to explain the refusal in plain language and to stop re-issuing that same call.",
+    "question": "A submit_refund MCP tool rejects a request because the customer's order is past the 30-day return window. The engineer designing the error response wants the agent to explain the rejection to the customer in plain language and never attempt this exact call again. Which response body best achieves this?",
+    "options": {
+      "A": "A bare text block reading \"Refund denied\" with no structured metadata.",
+      "B": "A text block plus structured content with errorCategory: \"business\" and a description saying the order is past the 30-day return window and the call should not be repeated.",
+      "C": "A text block plus structured content with errorCategory: \"permission\" and a description saying the account lacks refund rights and an administrator should be contacted.",
+      "D": "A text block plus structured content with errorCategory: \"transient\" and a description saying the service is busy and the call should be resubmitted after 30 seconds."
+    },
+    "correct": "B",
+    "why_correct_es": "Un plazo de devolución excedido es una regla de negocio: la petición está bien formada y el sistema respondió, así que la categoría es business con isRetryable en false. La descripción debe explicar la política en lenguaje de cliente y decir que no se repita la llamada, para que el agente lo comunique y busque otra vía.",
+    "why_correct_en": "Exceeding the return window is a business rule: the request is well formed and the system answered, so the category is business with isRetryable false. The description must explain the policy in customer language and say the call must not be repeated, so the agent relays it and finds another path.",
+    "option_rationales_es": {
+      "A": "Un bloque de texto sin metadatos deja al agente sin errorCategory ni isRetryable: no puede distinguir una regla de negocio de un fallo del sistema, así que vuelve a intentar o escala al azar.",
+      "C": "Marcar la causa como permission describe mal el hecho: la cuenta sí tiene derechos, lo que falla es el plazo. El agente perseguiría credenciales o un administrador en lugar de explicar la política al cliente.",
+      "D": "transient con reintento invita a reenviar una petición que fallará las mismas veces; el plazo no cambia por esperar 30 segundos y se gastan reintentos y turnos."
+    },
+    "option_rationales_en": {
+      "A": "A bare text block with no metadata leaves the agent without errorCategory or isRetryable: it cannot tell a business rule from a system fault, so it retries or escalates blindly.",
+      "C": "Labelling the cause permission misdescribes the fact: the account does hold refund rights, the deadline is what failed. The agent would chase credentials or an administrator instead of explaining the policy.",
+      "D": "transient with a retry invites resubmitting a request that will fail identically; the deadline does not move after 30 seconds, and retries and turns are wasted."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Antes de elegir categoría, pregunta si reenviar la misma llamada puede funcionar. Si el motivo es una política, un límite o un plazo, es business, isRetryable false, y el reintento no es la respuesta.",
+      "tip_en": "Before choosing a category, ask whether resending the same call could work. If the reason is a policy, a limit or a deadline, it is business, isRetryable false, and retrying is not the answer."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.2",
+        "section": "3. Business Errors",
+        "quote": "Business errors have `isRetryable: false` because the same policy violation applies every time. So a retry never resolves a business error."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 2.2",
+        "quote": "The distinction between transient errors (timeouts, service unavailability), validation errors (invalid input), business errors (policy violations), and permission errors"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 31
+  },
+  {
+    "id": "D2-2.1-E04",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agent for retail analysts exposes get_financial_data, a tool that only reads public market quotes. Its description reads \"Gets financial data.\" A few times a week the model calls it hoping to read a customer's private account balance, which the tool can never return.",
+    "question": "A tool intended only for retrieving publicly available stock prices is described as \"Gets financial data.\" Occasionally, the model calls it hoping to retrieve a user's private account balance, which it cannot do. What description change best sets the correct boundary?",
+    "options": {
+      "A": "Rewrite the description to say the tool returns market quotes only and cannot look up account or user-specific data.",
+      "B": "Expand the description with the supported exchanges, ticker symbol formats and the fields returned in each quote.",
+      "C": "Replace the description with a short label, such as 'Financial data lookup', and let the tool name carry the scope.",
+      "D": "Add a private boolean parameter to the input schema and describe it as switching from quotes to account data."
+    },
+    "correct": "A",
+    "why_correct_es": "La descripción debe declarar el límite: qué datos devuelve (cotizaciones públicas) y qué no puede hacer (cuentas o datos de usuario). Esa frase de frontera es lo que impide que el modelo lea \"financial data\" como acceso genérico a finanzas.",
+    "why_correct_en": "The description must state the limit: which data it returns (public quotes) and what it cannot do (accounts or user data). That boundary sentence is what stops the model from reading \"financial data\" as generic access to finances.",
+    "option_rationales_es": {
+      "B": "Ampliar con bolsas, formatos de ticker y campos devueltos añade detalle sobre la consulta de cotizaciones, pero no cierra la puerta: el modelo sigue infiriendo que la herramienta alcanza datos financieros de cuenta.",
+      "C": "Un nombre o etiqueta más corta elimina información en lugar de añadirla; el nombre de la herramienta no puede cargar con el alcance que la descripción nunca declaró.",
+      "D": "Un parámetro booleano que dice cambiar de cotizaciones a datos de cuenta anuncia en el esquema una capacidad que la implementación no tiene: el modelo lo activará y la llamada fallará o devolverá algo distinto."
+    },
+    "option_rationales_en": {
+      "B": "Expanding it with exchanges, ticker formats and returned fields adds detail about quote lookups, but it does not close the door: the model still infers that the tool reaches account-level financial data.",
+      "C": "A shorter name or label removes information instead of adding it; the tool name cannot carry scope that the description never declared.",
+      "D": "A boolean parameter advertised as switching from quotes to account data promises in the schema a capability the implementation does not have: the model will set it and the call will fail or return something else."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Una descripción que solo dice qué hace la herramienta deja el alcance a la imaginación del modelo. Nombra explícitamente lo que la herramienta NO puede hacer y no metas en el esquema capacidades que no existen.",
+      "tip_en": "A description that only says what the tool does leaves scope to the model's imagination. Name explicitly what the tool cannot do, and never put capabilities that do not exist into the schema."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "What Makes a Good Tool Description",
+        "quote": "The second version states explicitly how the tools differ: which identifiers each tool accepts, what each tool returns, and when not to use each tool."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 2.1",
+        "quote": "The importance of including input formats, example queries, edge cases, and boundary explanations in tool descriptions"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 33
+  },
+  {
+    "id": "D2-2.5-E05",
+    "domain": 2,
+    "subdomain": "2.5",
+    "task_statement": "2.5 — Select and apply built-in tools (Read, Write, Edit, Bash, Grep, Glob) effectively",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A release pipeline asks Claude Code to add a brand-new file, config/feature-flags.json, to a service repository. The file exists nowhere yet, and the architect pasted the full desired content into the request.",
+    "question": "Claude Code is asked to create a brand-new configuration file, config/feature-flags.json, that does not yet exist anywhere in the repository, with content fully specified by the architect in the request. Which tool should Claude use to create this file?",
+    "options": {
+      "A": "Bash, writing the content with a heredoc redirect, since Write only replaces files that already exist and cannot make new ones",
+      "B": "Edit, with old_string matching an empty file and the specified content as new_string, since Edit is the usual tool for repo files",
+      "C": "Read on the target path, then Write with the specified content, since Write refuses to run until the file has been read once",
+      "D": "Write, passing the full path and the specified content, since a file that does not exist yet has no earlier contents to read first"
+    },
+    "correct": "D",
+    "why_correct_es": "Write guarda un archivo completo en la ruta indicada, así que sirve tanto para sobrescribir como para crear. Si el archivo no existe no hay contenido previo que leer, de modo que no hace falta un Read antes: se pasa la ruta y el contenido especificado.",
+    "why_correct_en": "Write saves a complete file at the given path, so it covers both overwriting and creating. If the file does not exist there is no earlier content to read, so no prior Read is needed: pass the path and the specified content.",
+    "option_rationales_es": {
+      "A": "Write sí crea archivos; el heredoc con Bash sortea la herramienta de archivos, depende de permisos de shell y escapa peor el contenido, además de dejar el cambio fuera del registro de ediciones.",
+      "B": "Edit sustituye texto existente mediante un ancla única; un archivo que no existe no tiene ancla, así que no hay nada que emparejar y la edición no puede crear el contenido.",
+      "C": "Leer antes de escribir es el fallback para modificar un archivo cuando Edit no encuentra ancla única, no un requisito para crear uno nuevo; un Read sobre una ruta inexistente falla."
+    },
+    "option_rationales_en": {
+      "A": "Write does create files; a Bash heredoc bypasses the file tool, depends on shell permissions, escapes the content worse and leaves the change outside the edit record.",
+      "B": "Edit replaces existing text through a unique anchor; a file that does not exist has no anchor, so there is nothing to match and the edit cannot create the content.",
+      "C": "Reading before writing is the fallback for modifying a file when Edit cannot find a unique anchor, not a precondition for creating a new one; a Read on a missing path fails."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Distingue crear de modificar: crear es Write con la ruta completa; modificar es Edit con ancla única y, si falla, Read + Write. Si una opción inventa un requisito previo, es el distractor.",
+      "tip_en": "Separate creating from modifying: creating is Write with the full path; modifying is Edit with a unique anchor and, if that fails, Read + Write. If an option invents a precondition, it is the decoy."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.5",
+        "section": "Read, Write, and Edit",
+        "quote": "Read loads a file's full contents, Write saves a complete file, and Edit replaces exact text in a file."
+      },
+      {
+        "source_id": "lesson-2.5",
+        "section": "Read, Write, and Edit",
+        "quote": "Edit needs its anchor to be unique in the file. The anchor is the exact text that Edit searches for."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 40
+  },
+  {
+    "id": "D2-2.1-E06",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A content pipeline exposes two tools: translate_text performs a literal conversion, while localize_content also adapts currency, dates and cultural references. Both currently carry the description \"Converts text between languages.\" Requesters keep getting full localization when they only wanted a translation.",
+    "question": "An agent has both translate_text and localize_content, where the latter also adjusts currency, dates, and cultural references beyond direct translation. Both descriptions currently read \"Converts text between languages.\" Which fix best restores reliable routing?",
+    "options": {
+      "A": "Rename the tools to translate_text_basic and translate_text_full, and keep the existing description on each of them.",
+      "B": "Rewrite both descriptions to state scope: translate_text for literal conversion, localize_content for regional adaptation.",
+      "C": "Merge both into one convert_text tool with a localize boolean parameter, and keep a single one-line description for it.",
+      "D": "Remove translate_text and route language requests to localize_content, which then also covers plain translation."
+    },
+    "correct": "B",
+    "why_correct_es": "Con descripciones idénticas nada en el texto permite al modelo elegir; el arreglo de menor esfuerzo y mayor efecto es reescribir ambas para declarar su alcance: conversión literal frente a adaptación regional. La distinción ya existe en la implementación, solo falta decirla.",
+    "why_correct_en": "With identical descriptions nothing in the text lets the model choose; the lowest-effort, highest-effect fix is to rewrite both so each states its scope: literal conversion versus regional adaptation. The distinction already exists in the implementation, it is just not written down.",
+    "option_rationales_es": {
+      "A": "Renombrar a translate_text_basic y translate_text_full sin tocar las descripciones deja los dos textos iguales: el modelo sigue leyendo lo mismo y el nombre no explica qué añade la versión full.",
+      "C": "Fusionar en un convert_text con un booleano esconde la decisión dentro de un parámetro y conserva una descripción de una línea; además hay que elegir el booleano sin información para hacerlo.",
+      "D": "Eliminar translate_text obliga a pasar por localize_content, que cambia moneda y fechas: se resuelve el enrutado destruyendo la capacidad de traducir sin localizar."
+    },
+    "option_rationales_en": {
+      "A": "Renaming to translate_text_basic and translate_text_full without touching the descriptions leaves both texts identical: the model still reads the same thing, and the name does not explain what the full version adds.",
+      "C": "Merging into one convert_text with a boolean hides the decision inside a parameter and keeps a one-line description; the boolean then has to be chosen with no information.",
+      "D": "Removing translate_text forces every request through localize_content, which changes currency and dates: routing is fixed by destroying the ability to translate without localizing."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Cuando dos herramientas hacen trabajos distintos pero se leen igual, el problema es de descripciones. Renombrar, fusionar o borrar herramientas son cambios de arquitectura que no arreglan el texto ambiguo.",
+      "tip_en": "When two tools do different jobs but read the same, the problem is the descriptions. Renaming, merging or deleting tools are architecture changes that do not fix ambiguous text."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "The Misrouting Problem",
+        "quote": "Two tools with overlapping or near-identical descriptions confuse the model when it selects a tool."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 2.1",
+        "quote": "How ambiguous or overlapping tool descriptions cause misrouting (e.g., analyze_content vs analyze_document with near-identical descriptions)"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 41
+  },
+  {
+    "id": "D2-2.1-E07",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A CRM agent uses update_customer_record, described only as \"Updates a customer record with given fields.\" In production the model keeps sending field names that are not on the schema, and nobody can tell from the description whether a partial set of fields is acceptable.",
+    "question": "A tool description reads \"Updates a customer record with given fields.\" In practice, the model frequently passes fields that don't exist on the schema, and it's unclear whether partial updates are supported. What documentation gap explains this failure mode?",
+    "options": {
+      "A": "The schema marks fields as optional, which the model handles poorly, so the description should require a full set of fields on each call.",
+      "B": "The schema's camelCase field names clash with the model's snake_case habits, so it sends field names that are not defined on the schema.",
+      "C": "The tool is declared after the read-only tools in the list, so the model gives it lower priority and fills in fields the schema does not define.",
+      "D": "The description lists no valid fields and does not say if a partial set of fields is accepted, so the model improvises inputs the schema rejects."
+    },
+    "correct": "D",
+    "why_correct_es": "Falta uno de los elementos de una descripción de producción: qué entradas espera. La descripción no enumera los campos válidos ni dice si acepta un subconjunto parcial, así que el modelo improvisa nombres y el esquema rechaza la llamada.",
+    "why_correct_en": "One element of a production description is missing: what inputs it expects. The description never lists the valid fields nor says whether a partial set is accepted, so the model improvises names and the schema rejects the call.",
+    "option_rationales_es": {
+      "A": "Que los campos sean opcionales en el esquema no explica los nombres inventados; exigir un conjunto completo aumenta el payload y sigue sin decir qué campos existen.",
+      "B": "El choque camelCase contra snake_case es una hipótesis de estilo: el modelo no envía campos inexistentes por costumbre, sino porque nada en la descripción enumera cuáles son válidos.",
+      "C": "El orden de declaración no crea un ranking de prioridad que lleve al modelo a rellenar campos inexistentes; la lista no tiene semántica de prioridad."
+    },
+    "option_rationales_en": {
+      "A": "Optional fields on the schema do not explain invented names; requiring a complete set grows the payload and still never says which fields exist.",
+      "B": "A camelCase versus snake_case clash is a style hypothesis: the model does not send undefined fields out of habit but because nothing in the description enumerates the valid ones.",
+      "C": "Declaration order creates no priority ranking that pushes the model to fill in fields that do not exist; the list carries no priority semantics."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el modelo inventa argumentos, revisa si la descripción dice qué entradas espera: campos válidos, formatos y si se admite una actualización parcial. El esquema valida, pero no enseña.",
+      "tip_en": "If the model invents arguments, check whether the description says what inputs it expects: valid fields, formats and whether a partial update is allowed. The schema validates, but it does not teach."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "What You Need to Know",
+        "quote": "Tool descriptions are the primary mechanism LLMs use for tool selection. Given a set of tools, the model reads the tool descriptions to decide which tool to call."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 2.1",
+        "quote": "Writing tool descriptions that clearly differentiate each tool's purpose, expected inputs, outputs, and when to use it versus similar alternatives"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 45
+  },
+  {
+    "id": "D2-2.1-E08",
+    "domain": 2,
+    "subdomain": "2.1",
+    "task_statement": "2.1 — Design effective tool interfaces with clear descriptions and boundaries",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A research summariser ships analyze_content, which summarises text pasted into the request, and analyze_document, which summarises uploaded documents. Both have one-line descriptions. Users report that pasted web-article text keeps being routed to analyze_document.",
+    "question": "Two tools, analyze_content (summarizes pasted text) and analyze_document (summarizes uploaded documents), share nearly identical one-line descriptions. Users report the model frequently calls analyze_document for pasted web article text instead of analyze_content. What is the most effective fix?",
+    "options": {
+      "A": "Raise the sampling temperature so the model explores a wider range of tools while generating each response.",
+      "B": "Rewrite both descriptions to state the input each accepts, and add a note on when to use the other tool.",
+      "C": "Expand the analyze_document description with its strengths and output quality, so the model can compare the tools.",
+      "D": "Remove analyze_content from the tool list, so pasted article text is handled by the remaining summarizer."
+    },
+    "correct": "B",
+    "why_correct_es": "Las dos descripciones no dicen qué entrada acepta cada herramienta, que es justo lo que separa a estos dos tools. Hay que reescribir ambas indicando el tipo de entrada y añadir una referencia cruzada que diga cuándo usar la otra.",
+    "why_correct_en": "Neither description states which input each tool accepts, and that is exactly what separates these two tools. Rewrite both to name the accepted input and add a cross-reference saying when to use the other one.",
+    "option_rationales_es": {
+      "A": "La temperatura afecta a la variabilidad del muestreo, no a la información que el modelo tiene sobre cada herramienta; subirla hace el enrutado menos estable, no más preciso.",
+      "C": "Ampliar solo la descripción de analyze_document la hace aún más atractiva para cualquier texto pegado; el desequilibrio agrava el error en lugar de corregirlo.",
+      "D": "Quitar analyze_content elimina el camino del texto pegado y empuja a los usuarios a subir documentos que no tienen, con lo que se pierde la capacidad en lugar de aclararla."
+    },
+    "option_rationales_en": {
+      "A": "Temperature affects sampling variability, not the information the model has about each tool; raising it makes routing less stable, not more accurate.",
+      "C": "Expanding only analyze_document makes it even more attractive for any pasted text; the asymmetry worsens the error instead of correcting it.",
+      "D": "Removing analyze_content deletes the pasted-text path and pushes users to upload documents they do not have, losing the capability instead of clarifying it."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "El enrutado no se arregla con muestreo ni quitando herramientas: se arregla con texto. Reescribe las dos descripciones con el tipo de entrada y una referencia cruzada explícita hacia la otra.",
+      "tip_en": "Routing is not fixed with sampling or by deleting tools: it is fixed with text. Rewrite both descriptions with the accepted input and an explicit cross-reference to the other tool."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-2.1",
+        "section": "The Misrouting Problem",
+        "quote": "Both descriptions fit a request like the package question, so nothing in the descriptions shows the model which tool is right."
+      },
+      {
+        "source_id": "lesson-2.1",
+        "section": "What Makes a Good Tool Description",
+        "quote": "Minimal descriptions, such as \"Retrieves customer information\", give the model no way to distinguish overlapping tools."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 46
+  }
+]

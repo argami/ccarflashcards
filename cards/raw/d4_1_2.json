@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D4-4.2-001",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer-productivity service writes changelog entries from merged pull-request titles. The prompt spells out the layout precisely: a level-three heading carrying the change type, then one bullet per user-visible change with the summary and the PR number. Across forty runs the output rotates between a bulleted list, a Markdown table and a prose paragraph, and three rounds of ever more detailed instructions have changed nothing.",
+    "question": "Where should the team invest next to make the layout consistent?",
+    "options": {
+      "A": "Add a confidence threshold and set temperature to 0, so the model stops drifting between the three layouts it keeps producing.",
+      "B": "Put two or three short worked examples in the prompt, each with the input PR titles, the exact changelog entry and a line of reasoning on how the change type was chosen.",
+      "C": "Split the job into one request per pull request, so each response has less layout freedom and fewer chances to drift.",
+      "D": "Raise max_tokens and have the model restate the required layout before it writes the entries, which anchors the format."
+    },
+    "correct": "B",
+    "why_correct_es": "El formato está descrito pero nunca mostrado, y cada instrucción nueva vuelve a describirlo. Dos o tres ejemplos enseñan la salida exacta que se quiere y su razonamiento enseña a clasificar el cambio; la lección sitúa esta técnica por encima de más instrucciones, umbrales de confianza y ajustes de temperatura.",
+    "why_correct_en": "The layout is described but never shown, and every added instruction describes it again. Two or three examples display the exact target output, and their reasoning teaches how to classify a change, which is the technique the lesson ranks above more instructions, confidence thresholds and temperature changes.",
+    "option_rationales_es": {
+      "A": "Los umbrales de confianza están mal calibrados y la temperatura no arregla un formato que el modelo nunca ha visto; aquí el formato ya está descrito por completo y sigue variando.",
+      "C": "Una petición por pull request multiplica latencia y coste sin mostrar el formato objetivo: cada respuesta más pequeña puede elegir otro formato, porque lo que falta es un ejemplo, no espacio para desviarse.",
+      "D": "Reformular el formato es una descripción más y gasta tokens de salida en un preámbulo; no aporta ninguna información sobre la forma deseada."
+    },
+    "option_rationales_en": {
+      "A": "Confidence thresholds are poorly calibrated and temperature does not fix a layout the model has never seen; here the format is fully described already and still varies.",
+      "C": "One request per pull request multiplies latency and cost without showing the target layout: each smaller response can still choose another layout, because what is missing is an example, not room to drift.",
+      "D": "Restating the layout is one more description and spends output tokens on a preamble; it adds no information about the desired shape."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Cuando un prompt describe un formato con detalle y la salida sigue variando, más descripción es la trampa. La respuesta correcta muestra dos o tres ejemplos del formato exacto, con razonamiento.",
+      "tip_en": "When a prompt describes a format in detail and the output still varies, more description is the trap. The correct answer shows two or three examples of the exact layout, with reasoning."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.2",
+        "section": "When to Deploy Few-Shot Examples",
+        "quote": "The prompt specifies the format in detail, yet the structure changes between runs: a bulleted list, then a table, then prose."
+      },
+      {
+        "source_id": "lesson-4.2",
+        "section": "What You Need to Know",
+        "quote": "Few-shot examples are the most effective technique for consistent, well-formatted output from Claude. More instructions, confidence thresholds and temperature adjustments all do less."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.2-002",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A pull-request review prompt opens with the rule that only correctness and security defects are reported and style preferences are skipped. It then carries three worked reviews imported from an older prompt, and each of them flags a `var` that should be `const`, notes a missing trailing comma, and labels those style notes critical. Reviewers now receive style findings marked critical on most pull requests, and a genuine null dereference in the last release went unreported. The maintainer proposes appending a capitalised reminder to ignore style.",
+    "question": "What is the actual cause, and which change addresses it?",
+    "options": {
+      "A": "The ignore list is incomplete: enumerate every style rule the reviewer must skip, so the reminder covers the patterns that keep appearing.",
+      "B": "Move the severity label into a JSON schema with an enum, so the classifier can no longer return critical for a style note.",
+      "C": "Move the reminder above the examples, because rules placed after examples are read as commentary rather than as instruction.",
+      "D": "The examples demonstrate the opposite of the rule, and examples show behaviour more concretely than prose. Replace them with reviews that skip a style nit with explicit reasoning and flag a real defect as critical."
+    },
+    "correct": "D",
+    "why_correct_es": "Los ejemplos son parte de la especificación, no ilustración: enseñan qué se considera un hallazgo y con qué severidad, y contradicen la regla escrita. Mientras sigan ahí, el modelo copia lo que ve. Hay que sustituirlos por revisiones que descarten un detalle de estilo razonándolo y marquen como crítico un defecto real.",
+    "why_correct_en": "The examples are part of the specification, not an illustration: they show what counts as a finding and at which severity, and they contradict the written rule. While they stay, the model copies what it sees. They must be replaced by reviews that skip a style nit with explicit reasoning and mark a real defect as critical.",
+    "option_rationales_es": {
+      "A": "Alargar la lista de reglas de estilo añade otra instrucción que los ejemplos siguen desmintiendo; el modelo no aprende a ignorar categorías que ve marcadas como críticas.",
+      "B": "Un enum restringe el vocabulario de la etiqueta, no la decisión: el modelo puede devolver critical con una etiqueta válida para un detalle de estilo.",
+      "C": "Reordenar no cambia el conflicto: la regla y los ejemplos siguen diciendo cosas opuestas, y el ejemplo concreto sigue pesando más que la frase que lo precede."
+    },
+    "option_rationales_en": {
+      "A": "Lengthening the style blocklist adds one more instruction that the examples keep contradicting; the model does not learn to ignore categories it sees marked critical.",
+      "B": "An enum constrains the label vocabulary, not the decision: the model can return critical, as a valid label, for a style nit.",
+      "C": "Reordering does not change the conflict: the rule and the examples still say opposite things, and the concrete example still outweighs the sentence in front of it."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si la regla escrita y los ejemplos se contradicen, el modelo sigue lo que muestran los ejemplos. Lee siempre los ejemplos como parte de la especificación y alinéalos con la regla.",
+      "tip_en": "If the written rule and the examples disagree, the model follows what the examples show. Always read the examples as part of the specification and align them with the rule."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.2",
+        "section": "Key Concept",
+        "quote": "Few-shot examples are the most effective technique for consistency. Use 2 to 4 targeted examples, with reasoning, when instructions alone give inconsistent results, ambiguous judgements, or empty fields for data that exists."
+      },
+      {
+        "source_id": "lesson-4.2",
+        "section": "Few-Shot for Reducing False Positives",
+        "quote": "Examples that separate acceptable patterns from genuine issues reduce false positives and still catch real problems."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.2-003",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An invoice pipeline reads supplier PDFs into line items. Its three few-shot examples all come from a publisher that prints item, quantity and price in a ruled table. For a second supplier that writes forty copies at six pounds each inside a paragraph, price and quantity come back null on two documents out of three, and on the third the price is filled with the order total. The proposed fix is three more table examples from other publishers, on the grounds that more examples always help.",
+    "question": "Which change addresses the failure?",
+    "options": {
+      "A": "Add examples drawn from the structures that fail: one narrative paragraph and one mixed page, each showing the extracted quantities and a reasoning line on how the figures were located.",
+      "B": "Add three more table examples from other publishers, so the model sees a wider variety of table layouts.",
+      "C": "Mark price and quantity as required in the output schema, so the model cannot return null for a field the document contains.",
+      "D": "Add a retry that re-runs the extraction whenever a field is empty, using the same prompt and the same examples."
+    },
+    "correct": "A",
+    "why_correct_es": "Los ejemplos cubren la estructura que ya funcionaba y ninguna de las que fallan, y el razonamiento de cada ejemplo es lo que transfiere el criterio a documentos nuevos. Hay que mostrar la extracción correcta desde prosa narrativa y desde una página mixta, explicando cómo se localizaron las cifras.",
+    "why_correct_en": "The examples cover the structure that already worked and none of the structures that fail, and each example's reasoning is what transfers the judgement to new documents. You have to show correct extraction from narrative prose and from a mixed page, explaining how the figures were located.",
+    "option_rationales_es": {
+      "B": "Más ejemplos de tabla amplían una distribución que ya funciona y dejan sin representar la estructura que falla; la tasa de error en páginas narrativas no se mueve.",
+      "C": "Hacer obligatorios los campos elimina el null sin aportar la habilidad que falta: el modelo rellena el campo con el número más cercano que encuentra, que es justo la invención vista en el tercer documento.",
+      "D": "Un reintento con el mismo prompt repite el mismo fallo y lo paga dos veces; lo que falta son ejemplos de la estructura, no otro intento."
+    },
+    "option_rationales_en": {
+      "B": "More table examples widen a distribution that already works and leave the failing structure unrepresented; the error rate on narrative pages does not move.",
+      "C": "Marking fields as required removes the null without supplying the missing skill: the model fills the field with the nearest number it finds, which is exactly the fabrication seen on the third document.",
+      "D": "A retry with the same prompt repeats the same failure and pays for it twice; what is missing is examples of the structure, not another attempt."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Los ejemplos tomados de una sola forma documental enseñan esa forma. Si la extracción falla solo en páginas distintas, son los ejemplos, y no el esquema ni un reintento, los que deben cubrir la diferencia.",
+      "tip_en": "Examples drawn from one document shape teach that shape. When extraction fails only on pages that look different, the examples, not the schema or a retry, must cover the difference."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.2",
+        "section": "How to Construct Effective Examples",
+        "quote": "If extraction works on tables but fails on narrative text, show correct extraction from narrative text."
+      },
+      {
+        "source_id": "lesson-4.2",
+        "section": "When to Deploy Few-Shot Examples",
+        "quote": "The information is in the document, but in an unexpected format: inside narrative text instead of a structured table, or split across several paragraphs."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.2-004",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A review bot on a two-hundred-developer monorepo posts about thirty-five comments per pull request, and roughly seven in ten point at benign patterns: a shadowed loop variable inside a three-line arrow callback, an `any` in a test double. Teams have muted it. The lead proposes raising the confidence threshold to 0.9, or switching the shadowing category off for good.",
+    "question": "Which two changes restore precision while keeping the bot useful? (Select 2)",
+    "options": {
+      "A": "Add an instruction telling the bot to be conservative and report only high-confidence findings, placed first in the system prompt.",
+      "B": "Add a few examples of the benign patterns with reasoning that names why each is acceptable in its scope, so the bot learns what to skip.",
+      "C": "Add examples of the same patterns where they do cause a defect, with reasoning, so the rule generalises instead of becoming a blocklist.",
+      "D": "Route every finding through a numeric confidence score and drop anything below 0.9 before posting.",
+      "E": "Disable the shadowing and any-typing checks permanently and ship the remaining categories as they are."
+    },
+    "correct": [
+      "B",
+      "C"
+    ],
+    "select_n": 2,
+    "why_correct_es": "La precisión se arregla enseñando la frontera entre patrón aceptable y defecto real, y eso se hace con ejemplos emparejados y razonados: uno que muestre por qué el sombreado en un callback es aceptable y otro donde el mismo patrón sí rompe algo. Con ambos el modelo generaliza; con uno solo aprende una lista de prohibiciones.",
+    "why_correct_en": "Precision is fixed by teaching the boundary between an acceptable pattern and a genuine defect, and that takes paired examples with reasoning: one showing why shadowing inside a callback is acceptable, another where the same pattern does break something. With both, the model generalises; with one alone it learns a blocklist.",
+    "option_rationales_es": {
+      "A": "Pedir moderación es una instrucción general que el propio examen señala como ineficaz frente a criterios concretos; no dice qué patrón es aceptable ni por qué.",
+      "D": "Un umbral numérico está mal calibrado y no toca la causa: el bot sigue juzgando el patrón benigno como hallazgo, solo que ahora con una puntuación delante.",
+      "E": "Apagar categorías enteras recupera la confianza a costa de perder los defectos reales que esas mismas comprobaciones detectan, y no enseña nada al modelo."
+    },
+    "option_rationales_en": {
+      "A": "Asking for restraint is a general instruction that the exam itself flags as ineffective next to concrete criteria; it names neither the acceptable pattern nor the reason.",
+      "D": "A numeric threshold is poorly calibrated and leaves the cause untouched: the bot still judges the benign pattern a finding, only now with a score in front of it.",
+      "E": "Turning whole categories off restores trust at the price of the real defects those same checks catch, and teaches the model nothing."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Ante falsos positivos en revisión, la respuesta correcta empareja ejemplos de patrón aceptable y de defecto real, ambos con razonamiento. Frases como ser conservador, umbrales o desactivar categorías son distractores.",
+      "tip_en": "Against review false positives, the correct answer pairs examples of the acceptable pattern with examples of the real defect, both with reasoning. Phrases such as be conservative, thresholds or switching categories off are distractors."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.2",
+        "section": "Few-Shot for Reducing False Positives",
+        "quote": "In code review and analysis, few-shot examples show what to flag and what to ignore."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 4 — Task Statement 4.2 (Skills in)",
+        "quote": "Providing few-shot examples distinguishing acceptable code patterns from genuine issues to\nreduce false positives while enabling generalization"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.2-005",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An agent must hand a defect record to a ticketing API as a JSON object with six fields. The team pasted six example records into the prompt to pin the shape. Two to three per cent of responses still arrive with a trailing comma, an unquoted key, or a sentence of narration before the opening brace, and the parser raises. The proposal is six more examples plus a closing line saying output only valid JSON.",
+    "question": "Which change most reliably removes the syntax failures?",
+    "options": {
+      "A": "Add an example that reproduces the parser error and quote the exact exception text beside it, so the model learns what to avoid.",
+      "B": "Repeat the instruction to return only JSON, without fences, at the start and at the end of both the system prompt and the user turn.",
+      "C": "Declare the record as a tool with a JSON schema and force tool selection, then read the object from the tool_use block.",
+      "D": "Strip fences and repair trailing commas with a regular expression before parsing, so most malformed replies still become valid objects."
+    },
+    "correct": "C",
+    "why_correct_es": "Los ejemplos enseñan la forma del objeto, no una gramática: siempre queda una variante sintáctica que ningún ejemplo previó. Un esquema en una herramienta con la selección forzada convierte el formato en una restricción que la API valida, y el objeto llega ya parseado desde el bloque tool_use.",
+    "why_correct_en": "Examples teach the shape of the object, not a grammar: some syntactic variant no example anticipated always remains. A schema on a tool with forced selection turns the shape into a constraint the API validates, and the object arrives already parsed from the tool_use block.",
+    "option_rationales_es": {
+      "A": "Mostrar un error concreto no cierra el espacio de errores: el modelo evita esa variante y produce otra que ningún ejemplo contempla.",
+      "B": "Repetir la instrucción no garantiza la sintaxis; un prompt es una petición y un esquema es una restricción, y solo lo segundo impide la coma final.",
+      "D": "El arreglo con expresiones regulares falla con objetos anidados y puede alterar valores en silencio; trata el síntoma después del fallo en lugar de impedirlo."
+    },
+    "option_rationales_en": {
+      "A": "Showing one concrete error does not close the space of errors: the model avoids that variant and produces another no example covers.",
+      "B": "Repeating the instruction does not guarantee syntax; a prompt is a request and a schema is a constraint, and only the second prevents the trailing comma.",
+      "D": "Regular-expression repair breaks on nested objects and can silently change values; it treats the symptom after the failure instead of preventing it."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Si el problema es JSON mal formado, la técnica no es otro ejemplo: es tool_use con un JSON schema. Los ejemplos arreglan formato y estructura, no la validez sintáctica.",
+      "tip_en": "If the problem is malformed JSON, the technique is not another example: it is tool_use with a JSON schema. Examples fix format and structure, not syntactic validity."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 4 — Task Statement 4.3 (Knowledge of)",
+        "quote": "That strict JSON schemas via tool use eliminate syntax errors but do not prevent semantic errors"
+      },
+      {
+        "source_id": "lesson-4.2",
+        "section": "Build Exercise",
+        "quote": "Few-shot examples fix consistency and structural variety issues, but malformed JSON needs tool_use, fabricated values need nullable schemas, and sum discrepancies need validation loops."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.2-006",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A summarisation prompt for analyst briefs has grown one example at a time: nineteen examples, about nine thousand tokens, one per complaint raised since launch. p95 latency has doubled, cost per brief is up fourfold, and output has started to drift, with some runs copying the terse style of the shortest example and others the long one. The newest proposal is to append examples twenty and twenty-one for the last two complaints.",
+    "question": "What should the team do with the example block?",
+    "options": {
+      "A": "Cut it to two to four examples chosen to cover the failing cases, keep a reasoning line in each, and move the stable format rules back into the instruction text.",
+      "B": "Keep all nineteen and append the two new ones at the end, so the most recent complaints dominate the block.",
+      "C": "Keep all nineteen and turn on prompt caching, so the token cost of the block stops mattering.",
+      "D": "Replace the examples with a longer instruction section that describes each of the nineteen phrasings in words."
+    },
+    "correct": "A",
+    "why_correct_es": "Más allá de cuatro ejemplos, cada uno añade tokens sin beneficio proporcional y compite con los demás por la atención del modelo, que es lo que produce el estilo cambiante. Lo que enseña a generalizar es el razonamiento de cada ejemplo, así que bastan dos a cuatro dirigidos a los casos que fallan.",
+    "why_correct_en": "Beyond four examples, each one adds tokens without proportional benefit and competes with the others for the model's attention, which is what produces the shifting style. What teaches generalisation is the reasoning inside each example, so two to four aimed at the failing cases are enough.",
+    "option_rationales_es": {
+      "B": "El orden no reduce el bloque: el modelo sigue leyendo diecinueve formas en competencia y las dos nuevas no cubren los fallos anteriores.",
+      "C": "El prompt caching abarata la entrada, no la latencia ni la dilución de atención, y los estilos en conflicto siguen ahí.",
+      "D": "Escribir diecinueve casos como prosa es la jugada de más instrucciones, que la lección sitúa por debajo de unos pocos ejemplos."
+    },
+    "option_rationales_en": {
+      "B": "Order does not shrink the block: the model still reads nineteen competing shapes and the two new ones do not cover the earlier failures.",
+      "C": "Prompt caching makes the input cheaper, not the latency or the attention dilution, and the conflicting styles are still there.",
+      "D": "Writing nineteen cases as prose is the more-instructions move, which the lesson ranks below a few examples."
+    },
+    "trap": {
+      "kind": "tool_overload",
+      "tip_es": "Un bloque de ejemplos que crece con cada incidencia es el anti-patrón de sobrecarga: diluye la señal y encarece cada llamada. La respuesta correcta recorta a pocos ejemplos dirigidos y conserva el razonamiento.",
+      "tip_en": "An example block that grows with every incident is the overload anti-pattern: it dilutes the signal and makes every call more expensive. The correct answer trims to a few targeted examples and keeps the reasoning."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.2",
+        "section": "How to Construct Effective Examples",
+        "quote": "Fewer than 2 examples do not establish a pattern. Many more than 4 add tokens without proportional benefit."
+      },
+      {
+        "source_id": "lesson-4.2",
+        "section": "Exam Traps",
+        "quote": "Many more waste tokens without proportional benefit; the reasoning in each example is what teaches the model to generalise."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.2-007",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A contract-extraction service pulls counterparty, value and renewal date from supplier agreements. Its four examples were captured from production runs and every one names Northwind Traders as the counterparty. On agreements from other suppliers, where the name appears only in a scanned signature block, the counterparty field comes back as Northwind Traders; payment routing has already mis-filed two invoices.",
+    "question": "What is the right fix to the examples?",
+    "options": {
+      "A": "Add a system-prompt rule that Northwind Traders may never be returned unless the string appears in the document.",
+      "B": "Keep the examples and add a post-filter that replaces Northwind Traders with null whenever the string is absent from the source text.",
+      "C": "Set temperature to 0, so the model stops emitting values that are not present in the document.",
+      "D": "Rewrite the examples with fictitious counterparty names that differ in each one, and include a document where the name is absent so the expected output is null with reasoning."
+    },
+    "correct": "D",
+    "why_correct_es": "Un valor literal repetido en todos los ejemplos se convierte en parte del patrón que el modelo copia. Con nombres ficticios distintos en cada ejemplo, y un caso donde el campo está realmente ausente resuelto como null y razonado, el modelo aprende a extraer del documento en vez de reproducir el ejemplo.",
+    "why_correct_en": "A literal value repeated in every example becomes part of the pattern the model copies. With different fictitious names in each example, plus a case where the field is genuinely absent resolved as null with reasoning, the model learns to extract from the document instead of reproducing the example.",
+    "option_rationales_es": {
+      "A": "Una regla que contradice lo que muestran los ejemplos pierde frente a ellos: el modelo sigue viendo cuatro casos donde ese nombre es la respuesta.",
+      "B": "El filtro tapa esa cadena concreta y deja intacto el hábito; el siguiente contrato inventará otro nombre plausible y volverá a colarse.",
+      "C": "La temperatura no decide si un valor está respaldado por el documento: una copia segura del ejemplo es igual de probable a 0."
+    },
+    "option_rationales_en": {
+      "A": "A rule that contradicts what the examples show loses to them: the model still sees four cases where that name is the answer.",
+      "B": "The filter hides that one string and leaves the habit intact; the next contract will invent another plausible name and slip through again.",
+      "C": "Temperature does not decide whether a value is grounded in the document: a confident copy of the example is just as likely at 0."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si un dato literal se repite en todos los ejemplos, el modelo lo hereda como valor por defecto. La respuesta correcta varía los valores de ejemplo y añade un caso ausente resuelto como null.",
+      "tip_en": "If a literal value repeats across every example, the model inherits it as a default. The correct answer varies the example values and adds an absent case resolved as null."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.2",
+        "section": "The Hallucination Reduction Effect",
+        "quote": "Without examples, the model often extracts the table correctly but returns empty fields for the narrative section, or fabricates values."
+      },
+      {
+        "source_id": "lesson-4.2",
+        "section": "The Hallucination Reduction Effect",
+        "quote": "headers and embedded text. From those examples, it learns to handle structural variety without inventing data."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.2-008",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support agent routes each message to lookup_order, get_customer or start_return. Six examples pair a customer phrasing with the chosen tool and nothing else. They cover the phrasings used in the examples and fail elsewhere: a message asking whether the parcel with tracking 1Z999 is late goes to get_customer, because no example states the principle that a specific identifier routes to the tool that resolves it.",
+    "question": "Which change makes the routing generalise beyond the six phrasings?",
+    "options": {
+      "A": "Collect six more input-and-tool pairs from recent traffic, so coverage grows with the phrasings customers actually use.",
+      "B": "Add a reasoning line to each example saying why the chosen tool beat the plausible alternative, so the model learns the routing principle instead of the surface phrasing.",
+      "C": "Lengthen the three tool descriptions and list under each the phrasings it handles, so the model can match the message against a list.",
+      "D": "Detect order and tracking patterns with a regular expression and set tool_choice to the matching tool, so routing no longer depends on the model."
+    },
+    "correct": "B",
+    "why_correct_es": "Sin razonamiento, cada ejemplo solo enseña una correspondencia superficial entre frase y herramienta. Añadir por qué se eligió esa herramienta frente a la alternativa plausible enseña el principio general, que es lo que permite acertar con formulaciones que no aparecían en los ejemplos.",
+    "why_correct_en": "Without reasoning, each example teaches only a surface mapping between a phrasing and a tool. Adding why that tool beat the plausible alternative teaches the general principle, which is what makes the routing correct on wordings the examples never contained.",
+    "option_rationales_es": {
+      "A": "Más pares alargan la lista de formulaciones reconocidas y dejan la siguiente redacción nueva fallando igual que esta.",
+      "C": "Enumerar formulaciones en la descripción es prosa que el modelo debe seguir interpretando, y los casos ambiguos se deciden por criterio, no por una lista más larga.",
+      "D": "Una expresión regular sustituye el criterio por un patrón y se rompe con las formulaciones que no anticipa, que es justo el fallo que dice arreglar."
+    },
+    "option_rationales_en": {
+      "A": "More pairs extend the list of recognised wordings and leave the next new wording failing exactly as this one did.",
+      "C": "Enumerating phrasings in the description is prose the model must still interpret, and the ambiguous cases are decided by judgement, not by a longer list.",
+      "D": "A regular expression replaces judgement with a pattern and breaks on wordings it does not anticipate, which is precisely the failure it claims to fix."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Ejemplos de solo entrada y salida enseñan a copiar la superficie. Si el problema es que no generaliza a frases nuevas, la respuesta correcta añade el razonamiento a cada ejemplo.",
+      "tip_en": "Examples that hold only an input and an output teach copying the surface. If the problem is failure to generalise to new wordings, the correct answer adds the reasoning to each example."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.2",
+        "section": "How to Construct Effective Examples",
+        "quote": "Without the reasoning, the model learns only \"queries mentioning order numbers go to lookup_order.\" With the reasoning, the model learns the general principle: specific identifiers route to specific lookup tools."
+      },
+      {
+        "source_id": "lesson-4.2",
+        "section": "How to Construct Effective Examples",
+        "quote": "Beyond the input and output, it says why one action was chosen over plausible alternatives."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.2-009",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A systematic-review pipeline labels each retrieved paper include or exclude for a screening stage. Three analysts wrote the examples at different times: some label a preprint with a small sample as include with the note preliminary but relevant, others label the same kind of paper exclude, and one records the decision on a P1/P2 scale that nothing else uses. Every week the classifier disagrees with the review protocol on about a fifth of the borderline papers.",
+    "question": "Which two changes fix the example set? (Select 2)",
+    "options": {
+      "A": "Add a reasoning line to every retained example that names which protocol criterion decided the label, so the model can apply that criterion to papers it has not seen.",
+      "B": "Remove or relabel the examples that contradict the protocol, and normalise the stray scale, so no example teaches a label the rules forbid.",
+      "C": "Grow the set to twenty examples, so the contradictory ones are outnumbered and their effect averages out.",
+      "D": "Add a confidence score to each label and send low-confidence papers to a human, leaving the examples as they are.",
+      "E": "Put the label vocabulary into an enum in the output schema, so only valid labels can be returned."
+    },
+    "correct": [
+      "A",
+      "B"
+    ],
+    "select_n": 2,
+    "why_correct_es": "El conjunto enseña dos reglas opuestas sobre el mismo tipo de paper, y sin razonamiento no hay forma de saber cuál aplicar. Hay que quitar los ejemplos que contradicen el protocolo y añadir en los que quedan el criterio que decidió la etiqueta, para que el modelo aplique ese criterio a papers nuevos.",
+    "why_correct_en": "The set teaches two opposite rules about the same kind of paper, and without reasoning there is no way to tell which one applies. The examples that contradict the protocol must go, and the ones that stay need the criterion that decided the label, so the model can apply that criterion to new papers.",
+    "option_rationales_es": {
+      "C": "Las contradicciones no son ruido que se pueda superar por mayoría: cada ejemplo enseña una regla, y un conjunto mayor solo las diluye mientras añade tokens.",
+      "D": "La puntuación de confianza traslada el síntoma aguas abajo y está mal calibrada; los ejemplos siguen enseñando dos reglas a la vez.",
+      "E": "Un enum arregla el vocabulario, no el criterio: el modelo puede emitir una etiqueta válida por la razón equivocada, que es lo que ya ocurre."
+    },
+    "option_rationales_en": {
+      "C": "Contradictions are not noise to be outvoted: each example teaches a rule, and a bigger set only dilutes them while adding tokens.",
+      "D": "A confidence score moves the symptom downstream and is poorly calibrated; the examples still teach two rules at once.",
+      "E": "An enum fixes the vocabulary, not the judgement: the model can emit a valid label for the wrong reason, which is what already happens."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si los ejemplos se contradicen entre sí, el modelo hereda ambas reglas y elige según el caso. La respuesta correcta alinea el contenido con el protocolo y añade el razonamiento que selecciona el criterio.",
+      "tip_en": "If the examples contradict each other, the model inherits both rules and picks per case. The correct answer aligns the content with the protocol and adds the reasoning that selects the criterion."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 4 — Task Statement 4.2 (Skills in)",
+        "quote": "Creating 2-4 targeted few-shot examples for ambiguous scenarios that show reasoning for why one\naction was chosen over plausible alternatives"
+      },
+      {
+        "source_id": "lesson-4.2",
+        "section": "Exam Traps",
+        "quote": "Confidence thresholds are poorly calibrated and do not address the root cause. Few-shot examples showing the correct judgement for ambiguous cases directly teach consistent decision-making."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.2-010",
+    "domain": 4,
+    "subdomain": "4.2",
+    "task_statement": "4.2 — Apply few-shot prompting to improve output consistency and quality",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "An internal assistant labels each pull request low, medium or high risk. The instruction says to use high for diffs that touch authentication or money paths, yet the same diff comes back high on Monday and low on Wednesday. Two borderline shapes dominate the disputes: an auth check added behind a disabled feature flag, and a money-path change confined to a migration that cannot run in production. Engineers propose a line telling the model to be conservative when in doubt, plus a confidence score on every label.",
+    "question": "Which change most directly removes the inconsistency?",
+    "options": {
+      "A": "Add a tie-break rule that picks the higher risk level whenever two levels seem defensible, so every run resolves the same way.",
+      "B": "Return a confidence score with each label and route anything below 0.8 to a human reviewer.",
+      "C": "Add examples of the borderline diffs with the label and a reasoning line naming the criterion that decided it, so the judgement is shown rather than described.",
+      "D": "Run the classifier three times and return the majority label, which cancels the random variation."
+    },
+    "correct": "C",
+    "why_correct_es": "El criterio existe pero no resuelve las formas limítrofes, y ahí no hay descripción que baste: hace falta ver el caso etiquetado y el motivo. Dos o tres ejemplos con su razonamiento enseñan directamente el juicio que debe aplicarse a diffs nuevos, que es lo que un umbral o una regla de desempate no hacen.",
+    "why_correct_en": "The criterion exists but does not resolve the borderline shapes, and description alone cannot: you need to see the case labelled with the reason. Two or three examples with their reasoning teach the judgement directly and transfer it to new diffs, which a threshold or a tie-break rule does not.",
+    "option_rationales_es": {
+      "A": "Una regla de desempate solo contesta los empates que prevé y deja las formas ambiguas a la lectura del modelo; el diff que oscila sigue oscilando.",
+      "B": "Un umbral traslada la decisión a una persona y no impide que la etiqueta cambie; además la puntuación está mal calibrada y no mide la ambigüedad real.",
+      "D": "Votar tres veces triplica el coste y esconde un juicio que el prompt nunca fijó: tres lecturas del mismo vacío siguen discrepando."
+    },
+    "option_rationales_en": {
+      "A": "A tie-break rule answers only the ties it anticipates and leaves the ambiguous shapes to the model's reading; the flapping diff is still flapping.",
+      "B": "A threshold moves the decision to a person and does not stop the label from changing; the score is also poorly calibrated and does not measure the real ambiguity.",
+      "D": "Voting three times triples the cost and hides a judgement the prompt never fixed: three readings of the same gap still disagree."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Cuando la misma entrada recibe etiquetas distintas, la respuesta no es un umbral ni una regla de desempate, sino ejemplos del caso ambiguo con el razonamiento que decidió la etiqueta.",
+      "tip_en": "When the same input receives different labels, the answer is not a threshold or a tie-break rule but examples of the ambiguous case with the reasoning that decided the label."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.2",
+        "section": "Exam Traps",
+        "quote": "Confidence thresholds are poorly calibrated and do not address the root cause. Few-shot examples showing the correct judgement for ambiguous cases directly teach consistent decision-making."
+      },
+      {
+        "source_id": "lesson-4.2",
+        "section": "When to Deploy Few-Shot Examples",
+        "quote": "The bookshop's code review tool flags variable shadowing as \"critical\" in one file and \"minor\" in another."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

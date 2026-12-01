@@ -1,0 +1,410 @@
+[
+  {
+    "id": "D5-5.6-E01",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A policy team ships a retrieval pipeline that answers staff questions about HR and procurement rules from an internal document library. Answers read well but cannot be audited: compliance asks which revision of which policy a sentence came from, and the team can only point at the retrieval log. The architect is deciding what the search results feature has to supply before this goes into production.",
+    "question": "A retrieval-augmented pipeline uses Claude's search results feature to ground answers in a custom knowledge base of internal policy documents. The architect wants the final synthesis to retain proper source attribution comparable to what web search citations provide. What does the search results feature primarily enable in this scenario?",
+    "options": {
+      "A": "Version checking that confirms each retrieved passage comes from the latest revision of its policy document in the knowledge base",
+      "B": "Format normalization that converts retrieved policy text into one consistent structure before the model reads the passages",
+      "C": "Conflict detection that flags contradictory policy statements across retrieved documents before the answer is composed",
+      "D": "Inline citations that tie each claim in the answer to the retrieved passage and the internal document it came from"
+    },
+    "correct": "D",
+    "why_correct_es": "El valor central de la función de resultados de búsqueda es la cita en línea: cada afirmación del texto final queda atada al pasaje recuperado y al documento interno del que salió. Eso es exactamente lo que convierte una respuesta plausible en una respuesta auditable, porque permite volver a la fuente y comprobar la afirmación.",
+    "why_correct_en": "The core value of the search results feature is the inline citation: each claim in the final answer is tied to the retrieved passage and the internal document it came from. That is what turns a plausible answer into an auditable one, because anyone can follow the claim back to its source.",
+    "option_rationales_es": {
+      "A": "Comprobar versiones no es lo que aporta la función: saber que un pasaje es la revisión vigente no dice de qué documento salió la frase ni permite reconstruir la cadena entre afirmación y fuente.",
+      "B": "Normalizar el formato del texto recuperado es un paso de preprocesado que se puede hacer fuera del modelo; en sí no deja rastro de qué pasaje sostiene qué afirmación.",
+      "C": "La detección de contradicciones es análisis posterior sobre las fuentes, no el mecanismo de atribución; una respuesta puede citar dos documentos que se contradicen y seguir siendo trazable."
+    },
+    "option_rationales_en": {
+      "A": "Version checking is not what the feature contributes: knowing a passage is the current revision says nothing about which document a sentence came from, so the chain between claim and source is still missing.",
+      "B": "Normalizing the format of the retrieved text is a preprocessing step that can happen outside the model; on its own it leaves no trace of which passage supports which claim.",
+      "C": "Conflict detection is downstream analysis over the sources, not the attribution mechanism; an answer can cite two documents that disagree and still be fully traceable."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Antes de atribuir capacidades a una función del API, pregúntate qué devuelve estructuralmente: los resultados de búsqueda devuelven pasajes con su documento para citar, no normalizan, deduplican ni detectan conflictos por ti.",
+      "tip_en": "Before attributing capabilities to an API feature, ask what it structurally returns: search results return passages with their document so the answer can cite them, they do not normalize, deduplicate or detect conflicts for you."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "Why Attribution Dies in Synthesis",
+        "quote": "The final output includes inline citations or a structured reference section that traces each claim to its source."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 5.6",
+        "quote": "Requiring subagents to output structured claim-source mappings (source URLs, document names, relevant excerpts) that downstream agents preserve through synthesis"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 3
+  },
+  {
+    "id": "D5-5.1-E02",
+    "domain": 5,
+    "subdomain": "5.1",
+    "task_statement": "5.1 — Manage conversation context to preserve critical information across long interactions",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A strategy group runs six analyst subagents in parallel on one market question. Each writes several paragraphs of exploratory reasoning before stating a conclusion, and the summary-writing agent that receives them has a hard context budget. In the last two runs the first four analysts consumed it, and the final two were dropped before the executive summary was written.",
+    "question": "A finance team's orchestrator runs six analyst subagents, each producing several paragraphs of exploratory reasoning before stating a conclusion, to build a single executive summary. The summary-writing agent has a strict context budget and currently truncates the last two subagents' output entirely because the first four already filled its budget. What change addresses this?",
+    "options": {
+      "A": "Have the orchestrator split the work across twelve analysts, each covering a narrower slice and still writing out its full reasoning",
+      "B": "Have the orchestrator cut each analyst's output to the same fixed length before forwarding it to the summary-writing agent",
+      "C": "Have the summary-writing agent read the last two analysts' output first, then fill the remaining space with the earlier four",
+      "D": "Have each analyst return key facts, source citations, and a relevance score in place of its step-by-step working notes"
+    },
+    "correct": "D",
+    "why_correct_es": "Cada analista debe devolver datos estructurados, no su transcripción de trabajo: hechos clave, citas y una puntuación de relevancia ocupan una fracción del espacio que ocupa el razonamiento paso a paso. Así las seis aportaciones caben en el presupuesto del agente que redacta y ninguna queda fuera por orden de llegada.",
+    "why_correct_en": "Each analyst should return structured data instead of its working transcript: key facts, citations and a relevance score take a fraction of the room that step-by-step reasoning takes. All six contributions then fit the writer's budget, and none is dropped because it arrived late.",
+    "option_rationales_es": {
+      "A": "Doce analistas con menos alcance pero con su razonamiento completo multiplican el volumen total: el presupuesto del redactor se llena antes, no después, y ahora con más aportaciones truncadas.",
+      "B": "Cortar todas las salidas a la misma longitud fija recorta razonamiento y conclusión por igual, así que destruye información útil en lugar de separar el hecho de la narración que lo rodea.",
+      "C": "Cambiar el orden de lectura no crea espacio: si las seis salidas siguen siendo prosa larga, alguien queda fuera de todas formas, solo que ahora el criterio de exclusión es el orden inverso."
+    },
+    "option_rationales_en": {
+      "A": "Twelve narrower analysts that still write out full reasoning multiply the total volume: the writer's budget fills even earlier, and now more contributions get truncated.",
+      "B": "Cutting every output to the same fixed length trims reasoning and conclusion alike, so it destroys useful content instead of separating the fact from the narration around it.",
+      "C": "Changing the reading order creates no space: if all six outputs are still long prose, someone is dropped anyway, only now by reverse arrival order."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Cuando un agente posterior se queda sin presupuesto, el arreglo está aguas arriba: que cada subagente entregue hechos, citas y relevancia en lugar de su prosa. Truncar o reordenar la salida ajena es tratar el síntoma.",
+      "tip_en": "When a downstream agent runs out of budget, the fix sits upstream: have each subagent deliver facts, citations and relevance instead of its prose. Truncating or reordering someone else's output treats the symptom."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 5.1",
+        "quote": "How tool results accumulate in context and consume tokens disproportionately to their relevance (e.g., 40+ ﬁelds per order lookup when only 5 are relevant)"
+      },
+      {
+        "source_id": "lesson-5.1",
+        "section": "The Progressive Summarisation Trap",
+        "quote": "Extracting transactional facts into a structured block that is never summarised prevents progressive summarisation from destroying critical numerical values and identifiers."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 22
+  },
+  {
+    "id": "D5-5.3-E03",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A coordinator fans the same indexing job across three subagents, one per document folder. The first returns a clean result. The second indexes 84 of 85 files, then reports that one file is blocked by a permission error it cannot clear. The third process dies without returning anything at all, and its folder has never been indexed.",
+    "question": "A coordinator dispatches the same document-indexing task to three subagents in parallel, each covering a different folder. Subagent 1 finishes cleanly. Subagent 2 hits a permission error on one file it cannot resolve locally and reports partial results plus that failure. Subagent 3's process crashes with no output at all. How should the coordinator's downstream handling differ between subagent 2 and subagent 3?",
+    "options": {
+      "A": "For subagent 2, keep its partial results and retry only the file that hit the permission error; for subagent 3, retry the files most likely to have hit the same permission error, using the earlier failure as the working diagnosis for the crash.",
+      "B": "For subagent 2, merge the partial results into the index and mark the folder done, logging the permission error as a non-blocking warning; for subagent 3, mark the folder done as well, treating the absence of reported file errors as a clean run.",
+      "C": "For subagent 2, discard its partial results and error report, then queue the whole folder for a fresh indexing run from the start; for subagent 3, queue the whole folder for a fresh indexing run and treat none of its files as confirmed indexed.",
+      "D": "For subagent 2, keep its partial results in the index and follow up on the one file it reported as blocked by a permission error; for subagent 3, queue the whole folder for a fresh indexing run and treat none of its files as confirmed indexed."
+    },
+    "correct": "D",
+    "why_correct_es": "Los dos casos no son el mismo: el subagente 2 entregó trabajo válido más un fallo concreto, así que se conservan sus resultados y se sigue solo el archivo bloqueado, que necesita autorización. El subagente 3 no devolvió nada: no hay evidencia de qué quedó indexado, de modo que su carpeta se rehace entera y nada de ella se da por confirmado.",
+    "why_correct_en": "The two cases are not the same: subagent 2 returned valid work plus a specific failure, so its results are kept and only the blocked file is followed up, since it needs authorization. Subagent 3 returned nothing, so there is no evidence of what got indexed; its folder is redone in full and none of it counts as confirmed.",
+    "option_rationales_es": {
+      "A": "Conservar los resultados parciales del subagente 2 es correcto, pero reintentar ese archivo no lo desbloquea: un fallo de permisos no se resuelve repitiendo la llamada. Además se importa el diagnóstico del subagente 2 al 3, que no informó de ninguna causa.",
+      "B": "Marcar ambas carpetas como hechas es supresión silenciosa: el índice queda completo solo en apariencia, y la carpeta del subagente 3 nunca se indexó realmente.",
+      "C": "Descartar los 84 archivos ya indexados por el subagente 2 tira trabajo válido, y encima no distingue los dos casos: convierte un fallo puntual en una repetición completa."
+    },
+    "option_rationales_en": {
+      "A": "Keeping subagent 2's partial results is right, but retrying that file does not unblock it: a permission failure is not fixed by calling again. It also imports subagent 2's diagnosis into subagent 3, which reported no cause at all.",
+      "B": "Marking both folders done is silent suppression: the index looks complete and is not, and subagent 3's folder was never actually indexed.",
+      "C": "Discarding the 84 files subagent 2 already indexed throws away valid work, and it does not separate the two cases: a single blocked file becomes a full re-run."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Lee lo que cada subagente informó y nada más: resultados parciales más un fallo concreto se conservan y se persigue ese fallo; la ausencia total de salida no se hereda como ejecución limpia ni como el diagnóstico del compañero.",
+      "tip_en": "Read what each subagent actually reported and nothing more: partial results plus a specific failure are kept and that failure is chased; a total absence of output is neither a clean run nor the other subagent's diagnosis."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "Structured Error Context",
+        "quote": "If the subagent retrieved some results before timing out (one document in the example below), those results are still useful. Discarding them because the operation failed is wasteful."
+      },
+      {
+        "source_id": "lesson-5.3",
+        "section": "Local Recovery for Transient Failures",
+        "quote": "Only propagate errors the subagent cannot resolve locally, and always include what the subagent attempted and any partial results."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 39
+  },
+  {
+    "id": "D5-5.6-E04",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research system runs a web-search subagent and a document-analysis subagent, and a synthesis subagent writes the final report from their findings. Reviewers keep returning drafts with a claim pinned to the wrong page number or the wrong URL, and each draft has to be rechecked by hand before it can ship.",
+    "question": "A coordinator runs a \"web-search\" subagent and a \"document-analysis\" subagent, both of which return findings that must later be cited with their original sources when a \"synthesis\" subagent writes the final report. Reviewers keep finding that the final report attributes a claim to the wrong source URL or page number. What is the best way to pass the prior agents' findings into the synthesis subagent's prompt to prevent this?",
+    "options": {
+      "A": "Pass a condensed summary from each agent, followed by a combined reference list of the source URLs, document names and page numbers, and let synthesis match claims to entries",
+      "B": "Pass each subagent's complete reply as written, one after another under a heading with the agent's name, leaving the source details where the agent wrote them",
+      "C": "Pass each finding as a separate record, with the claim text in one field and its source URL, document name and page number in labeled fields stored alongside it in the same record",
+      "D": "Pass one consolidated narrative that merges the findings into a single flowing summary, naming the source URL or document in the text next to the claims that came from it"
+    },
+    "correct": "C",
+    "why_correct_es": "Cada hallazgo viaja como un registro con la afirmación en un campo y su URL, nombre de documento y página en campos etiquetados del mismo registro. Así el agente de síntesis nunca tiene que emparejar una frase con una lista de referencias aparte, que es justo el paso donde se produce la atribución errónea.",
+    "why_correct_en": "Each finding travels as a record with the claim in one field and its URL, document name and page number in labeled fields of that same record. The synthesis agent then never has to pair a sentence with a separate reference list, which is exactly the step where misattribution happens.",
+    "option_rationales_es": {
+      "A": "Un resumen condensado más una lista de referencias conjunta obliga al agente de síntesis a reconstruir qué entrada corresponde a qué afirmación, y esa reconstrucción es la fuente del error que se quiere eliminar.",
+      "B": "Pasar las respuestas completas tal cual conserva las fuentes dentro de la prosa, donde la compresión de la síntesis las diluye; es el patrón que el examen señala como punto habitual de pérdida.",
+      "D": "Una narrativa única que mezcla hallazgos y nombres de fuente en el texto deja la atribución a merced de la redacción: en cuanto se parafrasea una frase, su fuente se separa de ella."
+    },
+    "option_rationales_en": {
+      "A": "A condensed summary plus a combined reference list forces the synthesis agent to reconstruct which entry belongs to which claim, and that reconstruction is the source of the error being removed.",
+      "B": "Passing the complete replies as written keeps sources inside prose, where synthesis compression dilutes them; that is the pattern the exam names as the usual point of loss.",
+      "D": "A single narrative that mixes findings and source names into the text leaves attribution at the mercy of wording: as soon as a sentence is paraphrased, its source drifts away from it."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Si la atribución falla al pasar hallazgos entre agentes, deja de comprimir en prosa: cada afirmación viaja con su URL, documento y página en el mismo registro estructurado, y la síntesis fusiona registros, no frases.",
+      "tip_en": "If attribution breaks while findings move between agents, stop compressing into prose: every claim travels with its URL, document and page in the same structured record, and synthesis merges records, not sentences."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "Structured Claim-Source Mappings",
+        "quote": "The mapping is the structure that ensures the final output can be traced to specific sources. Each finding must include:"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 5.6",
+        "quote": "How source attribution is lost during summarization steps when ﬁndings are compressed without preserving claim-source mappings"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 48
+  },
+  {
+    "id": "D5-5.3-E05",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A market-data coordinator asks one subagent for a ticker's after-hours trades. Its feed cache is past the allowed freshness threshold, so the read aborts. A second subagent queries a competitor's ticker and finds that no after-hours trades occurred at all. Both returns read as 'no data' in the coordinator's log, and the coordinator is deciding how each one should be labelled.",
+    "question": "A financial-data subagent queries a market feed for a ticker's after-hours trades. The feed's cache is stale beyond its allowed threshold, so the subagent's read fails an internal freshness check and aborts. A different subagent queries a competitor's after-hours trades and legitimately finds no trades occurred that session. How should the coordinator distinguish these two 'no data' situations?",
+    "options": {
+      "A": "Mark the stale-cache abort as a valid empty result, and the no-trades result as a retryable access failure",
+      "B": "Mark the stale-cache abort as a retryable access failure, and the no-trades result as a valid empty result",
+      "C": "Mark the stale-cache abort as a retryable access failure, and the no-trades result as a retryable access failure",
+      "D": "Mark the stale-cache abort as a valid empty result, and the no-trades result as a valid empty result too"
+    },
+    "correct": "B",
+    "why_correct_es": "Son dos estados distintos. El aborto por caché obsoleta significa que la herramienta no llegó a datos fiables: es un fallo de acceso, reintentable cuando la caché se refresque. Encontrar cero operaciones significa que la consulta se ejecutó y ese vacío es la respuesta, así que no se reintenta.",
+    "why_correct_en": "These are two different states. The stale-cache abort means the tool never reached trustworthy data: it is an access failure, retryable once the cache refreshes. Finding zero trades means the query did execute and that emptiness is the answer, so it is not retried.",
+    "option_rationales_es": {
+      "A": "Invertir las etiquetas deja el fallo de acceso como si fuera una respuesta y convierte un vacío legítimo en algo que se reintenta para siempre, que es el doble error que la lección describe.",
+      "C": "Marcar ambos como fallo de acceso reintenta una consulta que siempre devolverá cero operaciones: se gastan reintentos y turnos en un resultado que ya era correcto.",
+      "D": "Marcar ambos como resultado vacío válido da por buena una lectura que nunca se completó, de modo que el informe final omite en silencio las operaciones que sí existían."
+    },
+    "option_rationales_en": {
+      "A": "Swapping the labels reports the access failure as if it were an answer and turns a legitimate empty result into something retried forever, which is the double error the lesson describes.",
+      "C": "Labelling both as access failures retries a query that will always return zero trades: retries and turns are spent on a result that was already correct.",
+      "D": "Labelling both as valid empty results accepts a read that never completed, so the final report silently omits the trades that did exist."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Antes de etiquetar, pregunta si la consulta llegó a ejecutarse: si la herramienta no alcanzó la fuente es fallo de acceso y se puede reintentar; si llegó y no había nada, el vacío es la respuesta y el reintento solo gasta tiempo.",
+      "tip_en": "Before labelling, ask whether the query actually ran: if the tool never reached the source it is an access failure and may be retried; if it reached the source and there was nothing, the emptiness is the answer and a retry only costs time."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "Access Failure vs Valid Empty Result",
+        "quote": "An access failure means a tool never reached its data. A valid empty result means the tool reached the data, ran the query and found nothing."
+      },
+      {
+        "source_id": "lesson-5.3",
+        "section": "Access Failure vs Valid Empty Result",
+        "quote": "Treating valid empty results as access failures means you waste time retrying a query that will always return nothing."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 51
+  },
+  {
+    "id": "D5-5.3-E06",
+    "domain": 5,
+    "subdomain": "5.3",
+    "task_statement": "5.3 — Implement error propagation strategies across multi-agent systems",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A coordinator hands a three-step data migration to a subagent: extract, transform, load. The load call resets its database connection twice, a known transient condition, and succeeds on the third attempt inside the subagent's own run. Everything downstream of the migration now depends on what that subagent reports back.",
+    "question": "A coordinator agent delegates a three-step data migration to a subagent: extract, transform, and load, but the load step fails twice on a database connection reset, a known transient condition, before finally succeeding on the third attempt inside the subagent's own execution. What should the subagent report back to the coordinator?",
+    "options": {
+      "A": "An escalation naming the two connection resets as a credential problem, asking the coordinator to issue new database credentials before the migration is rerun",
+      "B": "A success result confirming that extract, transform and load finished, keeping the retried load attempts inside the subagent's own run rather than passing them up",
+      "C": "A partial-completion result marking extract and transform as done and load as unconfirmed, leaving the coordinator to verify the target database before continuing",
+      "D": "An isError: true result listing the two connection resets and the final load success, leaving the coordinator to decide whether to rerun the migration from the start"
+    },
+    "correct": "B",
+    "why_correct_es": "El subagente absorbe los fallos transitorios en su propia ejecución: reintenta y, cuando por fin funciona, las tres fases están hechas. El informe al coordinador es un éxito, sin los dos reintentos ya resueltos, porque subirlos solo añade ruido y sugiere un problema que no existe.",
+    "why_correct_en": "The subagent absorbs transient failures inside its own run: it retries and, once that works, all three phases are done. The report to the coordinator is a success without the two already-resolved retries, because passing them up only adds noise and hints at a problem that does not exist.",
+    "option_rationales_es": {
+      "A": "Un restablecimiento de conexión es transitorio, no un problema de credenciales: pedir credenciales nuevas retrasa la migración por una causa inventada, cuando la tercera tentativa ya funcionó.",
+      "C": "Marcar la carga como no confirmada niega lo que ocurrió: la carga terminó bien. El coordinador vuelve a verificar una base de datos que ya está actualizada y puede acabar relanzando la migración.",
+      "D": "Un isError: true por reintentos resueltos convierte un éxito en un incidente y empuja al coordinador a decidir sobre un fallo que el subagente ya resolvió por su cuenta."
+    },
+    "option_rationales_en": {
+      "A": "A connection reset is transient, not a credentials problem: asking for new credentials delays the migration for an invented cause, when the third attempt already worked.",
+      "C": "Marking the load as unconfirmed denies what happened: the load finished correctly. The coordinator re-verifies a database that is already up to date and may end up relaunching the migration.",
+      "D": "An isError: true caused by resolved retries turns a success into an incident and pushes the coordinator to decide about a failure the subagent already handled on its own."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Los reintentos pertenecen al subagente que los hace: si el último intento tuvo éxito, el resultado es éxito. Solo se propaga lo que quedó sin resolver, con su tipo de fallo, lo intentado y los resultados parciales.",
+      "tip_en": "Retries belong to the subagent that performs them: if the last attempt succeeded, the result is a success. Only what remains unresolved is propagated, with its failure type, what was attempted and any partial results."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.3",
+        "section": "Local Recovery for Transient Failures",
+        "quote": "Subagents should recover locally from transient failures (retry logic, fallback sources, lower-quality responses) before propagating errors."
+      },
+      {
+        "source_id": "lesson-5.3",
+        "section": "Local Recovery for Transient Failures",
+        "quote": "Local recovery reduces the complexity of the coordinator. Each subagent handles its own transient failures and escalates only persistent ones, so the coordinator need not manage retry logic for every subagent."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 54
+  },
+  {
+    "id": "D5-5.6-E07",
+    "domain": 5,
+    "subdomain": "5.6",
+    "task_statement": "5.6 — Preserve information provenance and handle uncertainty in multi-source synthesis",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A synthesis agent is drafting the closing section of a multi-source report on an emerging medical treatment. Several subagents independently describe the same mechanism of action. One subagent found a single small study suggesting a long-term side effect, and no other source corroborates it. The editor wants the section to survive review by clinicians.",
+    "question": "A synthesis agent is drafting the final section of a multi-source research report on an emerging medical treatment. Several subagents agree on the treatment's basic mechanism of action, but only one subagent found a single small study suggesting a long-term side effect, which no other source corroborates. How should the report be structured to reflect this?",
+    "options": {
+      "A": "Divide the report into a section for findings several subagents confirmed and one for single-source claims, keeping each source's framing",
+      "B": "Apply one confidence scale across the report, using the same qualifiers for the side-effect study as for the mechanism",
+      "C": "Omit the side-effect study from the final section, passing it to the research team for follow-up verification instead",
+      "D": "Combine the findings into one topic-ordered narrative, adding a closing note that some claims rest on limited evidence"
+    },
+    "correct": "A",
+    "why_correct_es": "La estructura debe separar lo corroborado de lo que descansa en una sola fuente, conservando cómo cada fuente describe su propio hallazgo. El lector clínico ve entonces la fuerza de la evidencia por afirmación, en lugar de recibir un texto uniforme que iguala un consenso con un estudio aislado.",
+    "why_correct_en": "The structure must separate what is corroborated from what rests on a single source, keeping how each source describes its own finding. A clinical reader then sees the strength of the evidence per claim, instead of receiving uniform text that equates a consensus with one isolated study.",
+    "option_rationales_es": {
+      "B": "Una única escala de confianza aplicada a todo el informe nivela lo que no es comparable: el estudio aislado recibe los mismos calificadores que el mecanismo corroborado y el lector pierde la diferencia.",
+      "C": "Omitir el estudio elimina información que sí existe y que puede importar; la procedencia exige anotar la incertidumbre, no borrar el hallazgo por falta de corroboración.",
+      "D": "Fundir todo en una narrativa por temas con una nota final sobre evidencia limitada oculta qué afirmación concreta es débil: la advertencia se aplica a todo el texto y por tanto a nada."
+    },
+    "option_rationales_en": {
+      "B": "One confidence scale applied across the whole report levels things that are not comparable: the isolated study gets the same qualifiers as the corroborated mechanism and the reader loses the difference.",
+      "C": "Omitting the study deletes information that exists and may matter; provenance requires annotating the uncertainty, not erasing a finding for lack of corroboration.",
+      "D": "Merging everything into one topic-ordered narrative with a closing note about limited evidence hides which specific claim is weak: the caveat applies to the whole text and therefore to nothing."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "No fundas hallazgos con distinta fuerza probatoria en un solo relato: secciones explícitas para lo bien establecido y para lo discutido, conservando la caracterización de cada fuente, es lo que hace legible la incertidumbre.",
+      "tip_en": "Do not merge findings of differing evidential strength into one narrative: explicit sections for well-established and for contested material, each keeping its source's own characterisation, are what makes uncertainty legible."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.6",
+        "section": "Why Attribution Dies in Synthesis",
+        "quote": "Reports should also include explicit sections separating well-established findings from contested ones, preserving original source characterisations and methodological context."
+      },
+      {
+        "source_id": "lesson-5.6",
+        "section": "Why Attribution Dies in Synthesis",
+        "quote": "A finding that three independent sources support differs from a finding that is based on a single report."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "enriched_existing",
+    "source_question": 58
+  },
+  {
+    "id": "D5-5.5-E08",
+    "domain": 5,
+    "subdomain": "5.5",
+    "task_statement": "5.5 — Design human review workflows and confidence calibration",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A customer-onboarding pipeline extracts identity fields from uploaded documents and routes each extraction to human review or straight through, using a threshold calibrated months ago on the old scanner. A new scanner is now producing slightly lower-resolution images, and the operations lead wants to know whether the routing still holds before the queue starts misbehaving.",
+    "question": "A customer-onboarding pipeline extracts identity fields from submitted documents and uses a calibrated confidence threshold to decide which extractions bypass human review. A new document scanner is deployed that produces slightly lower-resolution images than before. What is the correct response to this change from a review-workflow design perspective?",
+    "options": {
+      "A": "Keep the current threshold in place and track the share of extractions sent to human review in the weeks after the change, adjusting it only if that share moves noticeably from its baseline.",
+      "B": "Collect a labeled sample of documents from the new scanner and measure extraction accuracy at each confidence level, then keep or adjust the threshold based on what that sample shows before relying on it.",
+      "C": "Send the new scanner's extractions to human review and retire the confidence threshold for that scanner permanently, so its documents stay in the manual queue as long as the lower-resolution images are produced.",
+      "D": "Lower the confidence threshold by a fixed offset for the new scanner's documents, so they bypass review at about the same rate as before while lower-resolution images pull scores down."
+    },
+    "correct": "B",
+    "why_correct_es": "Un cambio en las imágenes de entrada invalida la calibración anterior: las puntuaciones de confianza bajan por la resolución y ya no significan lo mismo. La respuesta correcta es tomar una muestra etiquetada del escáner nuevo, medir la precisión real en cada banda de confianza y mantener o mover el umbral según esa medición, antes de confiar en el router.",
+    "why_correct_en": "A change in the input images invalidates the earlier calibration: confidence scores drop with resolution and no longer mean the same thing. The right move is to take a labeled sample from the new scanner, measure actual accuracy in each confidence band, and keep or move the threshold based on that measurement before trusting the router again.",
+    "option_rationales_es": {
+      "A": "Vigilar solo la proporción de envíos a revisión es un indicador de volumen: puede quedarse quieta mientras la precisión cae, porque el router sigue cortando donde siempre y los documentos nuevos puntúan distinto.",
+      "C": "Retirar el umbral para ese escáner renuncia a automatizar de forma permanente por un cambio que se puede medir y recalibrar; el coste de revisión se queda fijo sin necesidad.",
+      "D": "Bajar el umbral un desplazamiento fijo es adivinar: la caída de puntuaciones no es constante ni igual por campo, así que el ajuste deja pasar extracciones que no alcanzan la precisión exigida."
+    },
+    "option_rationales_en": {
+      "A": "Tracking only the share of extractions sent to review is a volume indicator: it can stay flat while accuracy falls, because the router keeps cutting where it always did and the new documents score differently.",
+      "C": "Retiring the threshold for that scanner gives up automation permanently over a change that can be measured and recalibrated; review cost stays fixed with no need for it.",
+      "D": "Lowering the threshold by a fixed offset is guesswork: the score drop is neither constant nor equal across fields, so the adjustment lets through extractions that do not meet the required accuracy."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Un umbral calibrado vale para la distribución con la que se calibró. Cuando cambia la entrada (escáner, formato, proveedor), vuelve a medir con una muestra etiquetada por banda de confianza antes de seguir enrutando con el valor viejo.",
+      "tip_en": "A calibrated threshold is valid for the distribution it was calibrated on. When the input changes (scanner, format, supplier), measure again with a labeled sample per confidence band before routing with the old value."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-5.5",
+        "section": "Field-Level Confidence Calibration",
+        "quote": "Run the model on documents with known correct extractions. Compare its confidence scores with real accuracy."
+      },
+      {
+        "source_id": "lesson-5.5",
+        "section": "Stratified Random Sampling",
+        "quote": "Low-confidence items are already routed to human review. High-confidence items are automated, so nobody sees them. If the model develops a novel error pattern that affects high-confidence items, only stratified sampling will detect it."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "enriched_existing",
+    "source_question": 60
+  }
+]

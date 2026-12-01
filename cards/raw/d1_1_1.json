@@ -1,0 +1,566 @@
+[
+  {
+    "id": "D1-1.1-001",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "An online retailer's support agent answers 'where is my order' messages. About 4% of production conversations end after a single turn with a reply like \"I'll look up your order now\" and no lookup ever runs. The loop's exit test is `if response.content[0].type == \"text\": return response.content[0].text`, and the response in those cases contains a text block followed by a tool_use block.",
+    "question": "Which change makes the loop actually execute the tools Claude asks for?",
+    "options": {
+      "A": "Keep the content-type test but scan every block and terminate as soon as any block has type \"text\", so a preamble placed later in the array cannot be missed.",
+      "B": "Branch on response.stop_reason: on \"tool_use\" execute the requested tools and iterate, on \"end_turn\" return the answer to the caller.",
+      "C": "Add a system-prompt rule forbidding Claude from writing explanatory text in the same turn as a tool call, so content[0] is always the tool_use block.",
+      "D": "Inspect response.content[-1] instead of content[0], since Claude places its tool_use block after the narration that introduces it."
+    },
+    "correct": "B",
+    "why_correct_es": "stop_reason es el único campo que declara explícitamente si el turno terminó o si Claude pide herramientas; el tipo del contenido no dice nada sobre la finalización. Mientras sea \"tool_use\" hay que ejecutar y volver a iterar, y solo \"end_turn\" autoriza devolver la respuesta.",
+    "why_correct_en": "`stop_reason` is the only field that explicitly declares whether the turn is finished or Claude is asking for tools; the content type says nothing about completion. While it is `\"tool_use\"` you must execute and iterate again, and only `\"end_turn\"` authorizes returning the answer.",
+    "option_rationales_es": {
+      "A": "Recorrer todos los bloques no arregla nada: sigue usando la presencia de texto como señal de fin, y Claude puede narrar y pedir una herramienta en el mismo turno.",
+      "C": "Un prompt puede reducir la frecuencia del preámbulo, pero no es determinista ni sustituye al control de flujo; ante una respuesta con texto y tool_use el bucle seguiría terminando antes de tiempo.",
+      "D": "El orden de los bloques no está garantizado ni significa finalización; cambiar el índice solo mueve el mismo error de señal, no lo corrige."
+    },
+    "option_rationales_en": {
+      "A": "Walking every block fixes nothing: it still uses the presence of text as the end signal, and Claude can narrate and request a tool in the same turn.",
+      "C": "A prompt can reduce how often a preamble appears, but it is not deterministic and does not replace flow control; on a response with text and tool_use the loop would still end early.",
+      "D": "Block order is not guaranteed and does not mean completion; changing the index only moves the same signalling error, it does not correct it."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si ves una condición de parada que mira `content[...]` o el texto en lugar de `stop_reason`, es el anti-patrón de terminación prematura. Cinco segundos: busca dónde se decide si se repite el bucle.",
+      "tip_en": "If you see a stop condition looking at `content[...]` or at the text instead of `stop_reason`, that is the premature-termination anti-pattern. Five seconds: find where the decision to repeat the loop is made."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.1",
+        "section": "The Three Anti-Patterns",
+        "quote": "The code uses `response.content[0].type == \"text\"` to decide that the loop is finished. Claude can return text together with `tool_use` blocks."
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "Practical Example: The Premature Termination Bug",
+        "quote": "The fix is to check `stop_reason` instead of the content type: continue on `\"tool_use\"` , terminate on `\"end_turn\"` . This check works whatever content types the response holds."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-002",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "A data-ops agent reconciles CSV exports. Its loop concatenates the text of each assistant message and exits when the string contains \"TASK COMPLETE\" or \"I have finished\". In production the run ended after Claude wrote \"I have finished the first export; now I'll reconcile the second file\", leaving half the work undone.",
+    "question": "Which change removes this class of failure?",
+    "options": {
+      "A": "Require the phrase to appear at the very end of the message and match it case-sensitively, so incidental mentions mid-sentence no longer trigger the exit.",
+      "B": "List the completion phrases in the system prompt and instruct Claude to use them only when the entire task is done, keeping the text scan as the exit test.",
+      "C": "Require the phrase in two consecutive assistant messages before exiting, so a single ambiguous sentence cannot terminate the run.",
+      "D": "Delete the phrase scan and end the loop only when stop_reason is \"end_turn\", executing the requested tools and iterating while it is \"tool_use\"."
+    },
+    "correct": "D",
+    "why_correct_es": "Parsear lenguaje natural para decidir la terminación es frágil por diseño: el modelo puede usar esas palabras sin querer cerrar el ciclo. La terminación debe venir de stop_reason, un campo estructurado que no depende de cómo redacte Claude.",
+    "why_correct_en": "Parsing natural language to decide termination is fragile by design: Claude can use those words without meaning to close the cycle. Termination must come from `stop_reason`, a structured field that does not depend on how Claude words its reply.",
+    "option_rationales_es": {
+      "A": "Anclar la frase al final del mensaje reduce falsos positivos pero no los elimina: el modelo sigue siendo él quien decide, con texto libre, cuándo termina el programa.",
+      "B": "Reforzar la instrucción en el prompt deja el control en manos del modelo; una respuesta legítima que mencione la frase sigue pudiendo cortar el bucle.",
+      "C": "Pedir dos mensajes consecutivos solo hace el fallo menos frecuente y además puede impedir terminaciones legítimas; la señal sigue siendo texto interpretado por el código."
+    },
+    "option_rationales_en": {
+      "A": "Anchoring the phrase to the end of the message reduces false positives but does not remove them: Claude is still the one deciding, in free text, when the program ends.",
+      "B": "Hardening the instruction in the prompt leaves control with Claude; a legitimate response that mentions the phrase can still cut the loop.",
+      "C": "Requiring two consecutive messages only makes the failure rarer and can also block legitimate endings; the signal is still text interpreted by code."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Cualquier `if \"frase\" in texto` o regex sobre la respuesta del modelo para decidir si continuar es el anti-patrón de parsing de lenguaje natural. La respuesta correcta siempre mueve la decisión a stop_reason.",
+      "tip_en": "Any `if \"phrase\" in text` or regex over Claude's response to decide whether to continue is the natural language parsing anti-pattern. The correct answer always moves the decision to `stop_reason`."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 1 — Task Statement 1.1 (Skills in)",
+        "quote": "Avoiding anti-patterns such as parsing natural language signals to determine loop termination,\nsetting arbitrary iteration caps as the primary stopping mechanism, or checking for assistant text\ncontent as a completion indicator"
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "Practical Example: The Premature Termination Bug",
+        "quote": "The fix is to check `stop_reason` instead of the content type: continue on `\"tool_use\"` , terminate on `\"end_turn\"` . This check works whatever content types the response holds."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-003",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "A research agent runs `for i in range(5)` around its request/tool cycle. Tasks that need six or seven tool calls return partial reports annotated \"reached step limit\". An engineer proposes changing 5 to 50 and keeping the counter as the loop's exit condition.",
+    "question": "What is the correct role for the iteration bound?",
+    "options": {
+      "A": "Terminate on stop_reason \"end_turn\" and keep a generous iteration cap only as a safety net that logs a warning when it fires.",
+      "B": "Keep the counter as the exit condition but raise it to 50, since a bound expressed in iterations is the most predictable way to end a loop.",
+      "C": "Remove any bound so the loop runs until Claude stops asking for tools, because a cap can only truncate legitimate work.",
+      "D": "Replace the iteration counter with a ten-minute wall-clock timeout, which bounds cost without cutting off a task that is still progressing."
+    },
+    "correct": "A",
+    "why_correct_es": "El bucle termina cuando Claude deja de pedir herramientas, es decir en \"end_turn\". Un tope de iteraciones solo es aceptable como red de seguridad que nunca debería activarse en operación normal y que avisa cuando lo hace.",
+    "why_correct_en": "The loop ends when Claude stops asking for tools, that is on `\"end_turn\"`. An iteration cap is acceptable only as a safety net that should never fire in normal operation and that logs a warning when it does.",
+    "option_rationales_es": {
+      "B": "Subir el número no cambia el diseño: el tope sigue siendo el mecanismo principal de parada y cualquier tarea más larga volverá a truncarse.",
+      "C": "Eliminar el tope quita la protección contra bucles patológicos; el examen acepta un cap de seguridad como fallback, lo que rechaza es usarlo como criterio primario.",
+      "D": "Un timeout es otra forma de cortar por tiempo en vez de por estado del modelo; convierte un problema de terminación en un fallo intermitente según la latencia."
+    },
+    "option_rationales_en": {
+      "B": "Raising the number does not change the design: the cap is still the primary stop mechanism and any longer task will be truncated again.",
+      "C": "Removing the cap drops the protection against pathological loops; the exam accepts a safety cap as a fallback, what it rejects is using it as the primary criterion.",
+      "D": "A timeout is another way of cutting by time instead of by the model's own state; it turns a termination problem into an intermittent failure driven by latency."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Si la opción correcta habla de \"safety cap que solo registra un warning\", es la buena; si el cap es la condición del while, es anti-patrón. El examen separa explícitamente fallback de mecanismo principal.",
+      "tip_en": "If the correct option talks about a \"safety cap that only logs a warning\", it is the right one; if the cap is the `while` condition, it is an anti-pattern. The exam explicitly separates fallback from primary mechanism."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.1",
+        "section": "Build a Multi-Tool Agent Loop",
+        "quote": "Add a safety iteration cap of 20 as a maximum bound (not the primary stopping mechanism) and log a warning if it triggers"
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "Build a Multi-Tool Agent Loop",
+        "quote": "The exam distinguishes safety caps (acceptable as a fallback) from using caps as the primary stopping mechanism (an anti-pattern)."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-004",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "After a get_order call, an engineer's loop appends `{\"role\": \"user\", \"content\": \"get_order returned: shipped, ETA Tuesday\"}` and re-sends the conversation. Claude replies by calling get_order again with the same order id, and does so on every subsequent turn.",
+    "question": "What is wrong with how the tool output was added to the conversation?",
+    "options": {
+      "A": "The output should have been appended to the system prompt, so it stays visible on every later turn instead of arriving once as a user message.",
+      "B": "The output should have been passed in the next request's metadata field, which is the channel Claude reads for out-of-band tool output.",
+      "C": "The output must be a tool_result block whose tool_use_id matches the assistant's tool_use block, placed in the user message that follows it.",
+      "D": "The output must be appended as an assistant message, because only assistant turns are treated as verified facts the model can rely on."
+    },
+    "correct": "C",
+    "why_correct_es": "El historial es el canal por el que el modelo razona sobre lo ya ocurrido: el resultado tiene que volver como bloque tool_result emparejado por tool_use_id con el tool_use que lo pidió. Sin ese emparejamiento Claude no ve que la llamada ya se resolvió y la repite.",
+    "why_correct_en": "History is the conduit through which Claude reasons about what already happened: the result has to come back as a `tool_result` block matched by `tool_use_id` to the `tool_use` that requested it. Without that match Claude does not see that the call was already resolved and repeats it.",
+    "option_rationales_es": {
+      "A": "Meter el resultado en el system prompt lo saca del flujo de la conversación, se pierde al crecer el contexto y no responde al tool_use pendiente.",
+      "B": "No existe un canal de metadatos que el modelo lea como resultado de herramienta; el resultado va en el historial de mensajes.",
+      "D": "Fabricar un turno de assistant con datos de la herramienta falsifica el rol y deja el tool_use original sin responder, así que la API y el modelo quedan desalineados."
+    },
+    "option_rationales_en": {
+      "A": "Putting the result into the system prompt takes it out of the conversation flow, it is lost as context grows and it does not answer the pending tool_use.",
+      "B": "There is no metadata field that Claude reads as a tool result; the output belongs in the message history.",
+      "D": "Fabricating an assistant turn with tool data falsifies the role and leaves the original tool_use unanswered, so Claude and the API end up misaligned."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si la opción menciona tool_result emparejado por tool_use_id en el mensaje de user siguiente, es la correcta. Cualquier variante que meta el resultado en el prompt, en metadata o como texto suelto es distractor.",
+      "tip_en": "If the option mentions a `tool_result` matched by `tool_use_id` in the following user message, it is the correct one. Any variant that puts the result into the prompt, into metadata or as loose text is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 1 — Task Statement 1.1 (Knowledge of)",
+        "quote": "How tool results are appended to conversation history so the model can reason about the next\naction"
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "What You Need to Know",
+        "quote": "Until Claude has finished, your code sends a request, runs any tools that Claude requests, and sends the results to Claude."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-005",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "An agent worked in local testing because the team's SDK wrapper kept a server-side thread. In production the team calls the Messages API directly and each iteration sends only `[system, {\"role\": \"user\", \"content\": [tool_result...]}]`. From the third tool call on, the agent re-requests data it already retrieved and repeats its first search.",
+    "question": "What is the root cause?",
+    "options": {
+      "A": "The tool_result blocks need a cache_control breakpoint on every iteration so the earlier turns are restored from the prompt cache.",
+      "B": "The Messages API is stateless: every request must resend the full accumulated message list, including the assistant tool_use turns and their tool_result turns.",
+      "C": "The loop should pass the previous response id in a conversation field so the API can attach the new turn to the earlier exchange.",
+      "D": "The system prompt must restate the results of every completed tool call, because tool_result blocks are not visible to later requests."
+    },
+    "correct": "B",
+    "why_correct_es": "Cada llamada a la API es independiente: el estado del agente es el array de mensajes que tú reenvías. Si solo mandas el último tool_result, el modelo pierde el plan y los resultados previos y vuelve a empezar.",
+    "why_correct_en": "Every API call is independent: the agent state is the message array you resend. If you only send the last `tool_result`, Claude loses the plan and the earlier results and starts over.",
+    "option_rationales_es": {
+      "A": "El prompt caching abarata reenviar el historial, no lo sustituye; sin los mensajes anteriores no hay nada que cachear ni que razonar.",
+      "C": "No hay un identificador de conversación que haga persistente el hilo en la Messages API; la continuidad la construye tu código reenviando el historial.",
+      "D": "Reescribir resultados en el system prompt duplica información, crece sin control y sigue sin emparejar los tool_use pendientes."
+    },
+    "option_rationales_en": {
+      "A": "Prompt caching makes resending the history cheaper, it does not replace it; without the earlier messages there is nothing to cache and nothing to reason over.",
+      "C": "There is no conversation identifier that makes the thread persistent in the Messages API; continuity is built by your code resending the history.",
+      "D": "Rewriting results into the system prompt duplicates information, grows without bound and still leaves the pending tool_use blocks unmatched."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Ante \"funcionaba en local y en prod el agente olvida\" sospecha siempre de estado implícito: el bucle debe reenviar todo el historial en cada request. La opción que menciona API stateless es la respuesta.",
+      "tip_en": "When you see \"it worked locally and in prod the agent forgets\", always suspect implicit state: the loop must resend the full history on every request. The option that mentions the stateless API is the answer."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 1 — Task Statement 1.1 (Knowledge of)",
+        "quote": "How tool results are appended to conversation history so the model can reason about the next\naction"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 1 — Task Statement 1.1 (Skills in)",
+        "quote": "Adding tool results to conversation context between iterations so the model can incorporate new\ninformation into its reasoning"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-006",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "A finance-ops agent was built as a fixed pipeline: `if step == 1: search_invoices() elif step == 2: fetch_pdf() elif step == 3: summarize()`. A new request needs a second search after reading a PDF, which the tree cannot express, so engineers keep appending branches for every combination they observe.",
+    "question": "Which design change addresses the root cause rather than the symptom?",
+    "options": {
+      "A": "Add branch conditions for each observed order of tool calls, so the tree covers the sequences that real requests actually produce.",
+      "B": "Insert a classifier call before each step that chooses the next step from the fixed enum of existing pipeline steps.",
+      "C": "Move the step list into the system prompt as a numbered procedure and let Claude follow it while the code keeps advancing the step index.",
+      "D": "Expose the tools and let Claude choose the next call from the conversation, with the code executing requested tools and looping while stop_reason is \"tool_use\"."
+    },
+    "correct": "D",
+    "why_correct_es": "El bucle agéntico es control de flujo determinista en el código, pero la decisión de qué herramienta usar es del modelo y se basa en el contexto acumulado. Un árbol fijo no puede anticipar combinaciones nuevas; el modelo sí, porque decide en cada turno.",
+    "why_correct_en": "The agentic loop is deterministic flow control in code, but the decision of which tool to use belongs to the model, and it is based on the accumulated context. A fixed tree cannot anticipate new combinations; Claude can, because it decides on every turn.",
+    "option_rationales_es": {
+      "A": "Añadir ramas persigue casos observados y nunca alcanza al siguiente; el árbol crece y sigue sin cubrir el espacio de decisiones.",
+      "B": "Un clasificador sobre un enum cerrado reproduce la limitación del árbol: solo puede elegir entre los pasos ya previstos.",
+      "C": "Describir la secuencia en el prompt no cambia quién controla la iteración; el índice del código seguiría imponiendo el orden y las repeticiones necesarias seguirían sin caber."
+    },
+    "option_rationales_en": {
+      "A": "Adding branches chases observed cases and never catches up with the next one; the tree grows and still does not cover the decision space.",
+      "B": "A classifier over a closed enum reproduces the tree's limitation: it can only choose among steps that were already foreseen.",
+      "C": "Describing the sequence in the prompt does not change who controls the iteration; the code index would still impose the order and the necessary repeats would still not fit."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la opción describe una secuencia o árbol preconfigurado (incluido \"ponlo en el prompt\"), es distractor. La correcta devuelve la elección de herramienta al modelo y deja al código solo ejecutar y comprobar stop_reason.",
+      "tip_en": "If the option describes a preconfigured sequence or tree (including \"put it in the prompt\"), it is a distractor. The correct one hands tool choice back to Claude and leaves the code doing only execution and the `stop_reason` check."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 1 — Task Statement 1.1 (Knowledge of)",
+        "quote": "The distinction between model-driven decision-making (Claude reasons about which tool to call\nnext based on context) and pre-conﬁgured decision trees or tool sequences"
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "What You Need to Know",
+        "quote": "That code is the **agentic loop** : the core execution cycle of every Claude-based agent. It is deterministic control flow, defined in code."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-007",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "One assistant response from a pricing agent contains three tool_use blocks: two catalog lookups and one calculation. The loop executes `response.content[0]` only and appends a single tool_result. The next request fails with HTTP 400: \"tool_use ids were found without tool_result blocks immediately after\".",
+    "question": "What must the loop do with a response that requests several tools?",
+    "options": {
+      "A": "Execute every tool_use block in the response and return one tool_result per tool_use_id, all inside the single user message that follows.",
+      "B": "Return one tool_result for the first block and re-send the request with the remaining tool_use ids listed as a hint for the next turn.",
+      "C": "Disable parallel tool use on the request so that a response can contain at most one tool_use block per turn and the mismatch cannot occur.",
+      "D": "Merge the three outputs into one tool_result that carries the first tool_use_id and lists the other results inside its content."
+    },
+    "correct": "A",
+    "why_correct_es": "El contrato exige un tool_result por cada tool_use del turno anterior, todos en el mensaje de user inmediatamente siguiente. Si el modelo pidió tres herramientas en paralelo, hay que ejecutar las tres y devolver las tres, no una.",
+    "why_correct_en": "The contract requires one `tool_result` per `tool_use` from the previous turn, all in the immediately following user message. If Claude asked for three tools in parallel, you must run all three and return all three, not one.",
+    "option_rationales_es": {
+      "B": "Dejar ids sin responder rompe el emparejamiento y la API rechaza la petición; el \"hint\" no sustituye al tool_result que falta.",
+      "C": "Desactivar el paralelismo evita el caso pero degrada el agente y no arregla un bucle que sigue asumiendo un solo bloque por turno.",
+      "D": "Un único tool_result solo puede responder a un tool_use; fusionar salidas bajo un id deja los otros dos sin resultado y vuelve a fallar la validación."
+    },
+    "option_rationales_en": {
+      "B": "Leaving ids unanswered breaks the matching and the API rejects the request; the \"hint\" does not replace the missing tool_result.",
+      "C": "Disabling parallelism avoids the case but degrades the agent and does not fix a loop that still assumes one block per turn.",
+      "D": "A single tool_result can only answer one tool_use; merging outputs under one id leaves the other two without a result and validation fails again."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Cuando el error menciona tool_use ids sin tool_result, cuenta bloques: N tool_use exigen N tool_result en el mensaje siguiente. Cualquier opción que reduzca el número de resultados o desactive el paralelismo es distractor.",
+      "tip_en": "When the error mentions tool_use ids without tool_result, count blocks: N tool_use require N tool_result in the next message. Any option that reduces the number of results or disables parallelism is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 1 — Task Statement 1.1 (Knowledge of)",
+        "quote": "The agentic loop lifecycle: sending requests to Claude, inspecting stop_reason (\"tool_use\" vs\n\"end_turn\"), executing requested tools, and returning results for the next iteration"
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "What You Need to Know",
+        "quote": "Until Claude has finished, your code sends a request, runs any tools that Claude requests, and sends the results to Claude."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-008",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "An internal endpoint takes a user question, sends one request to Claude, executes the single requested tool, and returns the tool's raw JSON to the caller as the \"agent answer\". Users get payloads like `{\"status\":\"shipped\"}` instead of an answer, and any question needing two lookups fails entirely.",
+    "question": "What is missing from this implementation?",
+    "options": {
+      "A": "A higher max_tokens value, so the first response has room to contain both the tool call and the final natural-language answer.",
+      "B": "A system-prompt instruction telling Claude to answer in the same turn in which it requests the tool, instead of waiting for the result.",
+      "C": "The loop itself: each tool_result must be fed back to Claude and the cycle repeated until stop_reason is \"end_turn\", whose text is the answer.",
+      "D": "A follow-up request that sends the tool output without the original user message, so Claude answers from the tool data alone."
+    },
+    "correct": "C",
+    "why_correct_es": "Una sola petición y una sola ejecución no son un bucle agéntico: el resultado tiene que volver al modelo para que razone y decida el siguiente paso, y solo cuando stop_reason es \"end_turn\" existe una respuesta final que devolver.",
+    "why_correct_en": "One request and one execution are not an agentic loop: the result has to go back to Claude so it can reason and decide the next step, and only when `stop_reason` is `\"end_turn\"` is there a final answer to return.",
+    "option_rationales_es": {
+      "A": "El problema no es el espacio de la respuesta sino que nunca se devuelve el resultado a Claude; subir max_tokens no crea la segunda iteración.",
+      "B": "El modelo no puede responder antes de conocer el resultado de la herramienta; pedírselo solo produciría una respuesta inventada.",
+      "D": "Quitar el mensaje original rompe el contexto de la tarea y tampoco cierra el ciclo, que debe continuar hasta end_turn."
+    },
+    "option_rationales_en": {
+      "A": "The problem is not answer space but that the result is never returned to Claude; raising max_tokens does not create the second iteration.",
+      "B": "Claude cannot answer before it knows the tool result; asking it to do so would only produce an invented answer.",
+      "D": "Dropping the original message breaks the task context and does not close the cycle either, which must continue until `end_turn`."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el escenario devuelve JSON de herramienta al usuario, falta el ciclo: tool_result al modelo, repetir, y devolver el texto final. La opción que describe el bucle hasta end_turn es la correcta.",
+      "tip_en": "If the scenario returns the tool's JSON to the user, the cycle is missing: tool_result back to Claude, repeat, and return the final text. The option that describes the loop until `end_turn` is the correct one."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 1 — Task Statement 1.1 (Knowledge of)",
+        "quote": "The agentic loop lifecycle: sending requests to Claude, inspecting stop_reason (\"tool_use\" vs\n\"end_turn\"), executing requested tools, and returning results for the next iteration"
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "What You Need to Know",
+        "quote": "Until Claude has finished, your code sends a request, runs any tools that Claude requests, and sends the results to Claude."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-009",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "A planning agent issues three to four parallel tool calls per turn. Its loop increments MAX_ITERATIONS once per tool_use block, so with MAX_ITERATIONS=20 it aborts after roughly six productive turns, mid-task and with a partial answer.",
+    "question": "What is wrong with the loop's iteration accounting?",
+    "options": {
+      "A": "The counter should be reset whenever a turn issues parallel calls, so a multi-tool turn does not consume the shared budget.",
+      "B": "One iteration is one request/response cycle: count turns, not the tool_use blocks inside a response, and keep the cap as a safety net rather than the exit condition.",
+      "C": "The limit should be expressed in total tokens consumed rather than in counted units, since token spend is the resource the bound is meant to protect.",
+      "D": "The counter should be compared with `>` instead of `>=`, giving every turn one extra round of tool calls before the loop stops."
+    },
+    "correct": "B",
+    "why_correct_es": "Una iteración del bucle es una vuelta completa: enviar la petición, ejecutar lo que Claude pidió, devolver los resultados. Contar bloques tool_use confunde llamadas con iteraciones y agota el presupuesto en tareas perfectamente sanas; además el cap nunca debe ser el mecanismo de parada.",
+    "why_correct_en": "One loop iteration is one full cycle: send the request, run what Claude asked for, return the results. Counting tool_use blocks confuses calls with iterations and exhausts the budget on perfectly healthy tasks; on top of that the cap must never be the stop mechanism.",
+    "option_rationales_es": {
+      "A": "Reiniciar el contador según el paralelismo hace el límite impredecible y sigue midiendo la unidad equivocada, así que el agente puede correr sin control real.",
+      "C": "Los tokens miden coste, no progreso del bucle; un tope por tokens es otro corte arbitrario que no sabe si la tarea terminó.",
+      "D": "Un off-by-one solo regala una vuelta y mantiene el error de fondo: se sigue contando por bloque y se sigue parando por el cap."
+    },
+    "option_rationales_en": {
+      "A": "Resetting the counter based on parallelism makes the limit unpredictable and still measures the wrong unit, so the agent can run with no real control.",
+      "C": "Tokens measure cost, not loop progress; a token cap is another arbitrary cut that does not know whether the task finished.",
+      "D": "An off-by-one only gifts one extra round and keeps the underlying error: counting is still per block and stopping is still by the cap."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Fíjate en la unidad del contador: si cuenta tool_use en vez de turnos, el tope se agota antes de tiempo. La respuesta correcta redefine la iteración y devuelve el cap a su papel de red de seguridad.",
+      "tip_en": "Look at the counter's unit: if it counts tool_use instead of turns, the cap runs out early. The correct answer redefines the iteration and returns the cap to its role as a safety net."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.1",
+        "section": "Build a Multi-Tool Agent Loop",
+        "quote": "A MAX_ITERATIONS constant, a counter that increments each loop, and a warning log if the cap is hit."
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "Build a Multi-Tool Agent Loop",
+        "quote": "The exam distinguishes safety caps (acceptable as a fallback) from using caps as the primary stopping mechanism (an anti-pattern)."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-010",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "An engineer stores history by appending `{\"role\": \"assistant\", \"content\": [{\"type\": \"text\", \"text\": response_text}]}` — only the narration — and then appending the tool_result. It worked while responses had no tool calls; now the API rejects requests with \"unexpected tool_use_id found in tool_result blocks\".",
+    "question": "What is the correct fix to the history construction?",
+    "options": {
+      "A": "Strip the tool_use_id from the tool_result block so it no longer references a block that is absent from the history.",
+      "B": "Convert the tool_result into a plain text block holding the tool output, so the history needs no id reference at all.",
+      "C": "Append the tool_result before the assistant message, so the referenced block exists by the time the result is read.",
+      "D": "Append the assistant turn verbatim, tool_use blocks and their ids included, then a user turn whose tool_result blocks match those ids."
+    },
+    "correct": "D",
+    "why_correct_es": "El historial debe reflejar exactamente lo que devolvió la API: si reconstruyes el turno del assistant solo con el texto, borras los tool_use y los tool_result quedan huérfanos. Se añade la respuesta tal cual y después el turno de user con los resultados emparejados.",
+    "why_correct_en": "The history must reflect exactly what the API returned: if you rebuild the assistant turn from the text alone, you erase the tool_use blocks and the tool_result blocks are left orphaned. You append the response as-is and then the user turn with the matched results.",
+    "option_rationales_es": {
+      "A": "Quitar el id deja el resultado sin referencia y el modelo no puede saber a qué llamada corresponde; la API tampoco lo acepta como tool_result válido.",
+      "B": "Convertirlo en texto elimina la estructura que el modelo usa para cerrar el ciclo y vuelve a provocar llamadas repetidas.",
+      "C": "Invertir el orden rompe la secuencia exigida: el tool_result debe seguir al turno que contiene el tool_use, no precederlo."
+    },
+    "option_rationales_en": {
+      "A": "Removing the id leaves the result without a reference and Claude cannot tell which call it belongs to; the API does not accept it as a valid tool_result either.",
+      "B": "Turning it into text removes the structure Claude uses to close the cycle and brings back repeated calls.",
+      "C": "Reversing the order breaks the required sequence: the tool_result must follow the turn that contains the tool_use, not precede it."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el código \"reconstruye\" el turno del assistant en lugar de reenviarlo tal cual, los tool_use desaparecen y aparecen errores de ids. La respuesta correcta siempre dice: historial verbatim, resultados emparejados.",
+      "tip_en": "If the code \"rebuilds\" the assistant turn instead of resending it as-is, the tool_use blocks disappear and id errors show up. The correct answer always says: verbatim history, matched results."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 1 — Task Statement 1.1 (Knowledge of)",
+        "quote": "How tool results are appended to conversation history so the model can reason about the next\naction"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 1 — Task Statement 1.1 (Skills in)",
+        "quote": "Adding tool results to conversation context between iterations so the model can incorporate new\ninformation into its reasoning"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-011",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "A payments agent wraps its whole cycle in try/except. On an overloaded error (HTTP 529) it restarts the loop from the original user message, re-running create_refund, which had already succeeded on the previous attempt. Production shows duplicate refunds.",
+    "question": "What is the correct retry behaviour for this loop?",
+    "options": {
+      "A": "Retry only the failed request with the existing message history, so tool calls that already completed are never executed again.",
+      "B": "Retry from the original user message but attach a request_id, so each tool can detect the duplicate call on the second pass.",
+      "C": "Terminate the agent on any 529 and ask the user to resubmit, since the loop state cannot be trusted after a transport error.",
+      "D": "Restart the loop and lower MAX_ITERATIONS on each retry, so a persistent overload cannot produce repeated side effects."
+    },
+    "correct": "A",
+    "why_correct_es": "El estado del agente es el historial de mensajes: los tool_result ya obtenidos viven ahí. Reintentar la petición fallida con ese historial continúa donde se quedó, mientras que reiniciar desde el prompt original reejecuta efectos ya consumados.",
+    "why_correct_en": "The agent state is the message history: the tool_result blocks already obtained live there. Retrying the failed request with that history continues where it left off, while restarting from the original prompt re-runs effects that already happened.",
+    "option_rationales_es": {
+      "B": "Depender de que cada herramienta detecte duplicados traslada al servidor de herramientas una responsabilidad del bucle y no evita el segundo efecto antes de detectarlo.",
+      "C": "Abortar por un error transitorio convierte un reintento trivial en un fallo de usuario y descarta trabajo ya pagado.",
+      "D": "Bajar el cap no impide la reejecución: el problema es el punto de reanudación, no cuántas vueltas quedan."
+    },
+    "option_rationales_en": {
+      "B": "Depending on every tool detecting duplicates shifts a loop responsibility onto the tool server and does not prevent the second effect before it is detected.",
+      "C": "Aborting on a transient error turns a trivial retry into a user-facing failure and throws away work already paid for.",
+      "D": "Lowering the cap does not prevent re-execution: the problem is the resume point, not how many rounds are left."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el reintento vuelve al mensaje inicial, volverá a ejecutar herramientas con efectos. La respuesta correcta reanuda desde el historial; cualquier opción que reinicie el ciclo completo es distractor.",
+      "tip_en": "If the retry goes back to the first message, it will run effectful tools again. The correct answer resumes from the history; any option that restarts the whole cycle is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 1 — Task Statement 1.1 (Skills in)",
+        "quote": "Adding tool results to conversation context between iterations so the model can incorporate new\ninformation into its reasoning"
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "What You Need to Know",
+        "quote": "Until Claude has finished, your code sends a request, runs any tools that Claude requests, and sends the results to Claude."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.1-012",
+    "domain": 1,
+    "subdomain": "1.1",
+    "task_statement": "1.1 — Design and implement agentic loops for autonomous task execution",
+    "type": "scenario_mcq",
+    "scenario": "An agent's loop now terminates correctly on \"end_turn\", but the endpoint returns `response.content[0].text` as the answer. Users sometimes see only a lead-in like \"Here's the summary:\", and other times the handler raises because content[0] is not a text block.",
+    "question": "How should the final answer be extracted from the last response?",
+    "options": {
+      "A": "Return content[-1].text, since the substantive answer is always the last block Claude emits in the closing turn.",
+      "B": "Return the text of every block, serializing tool_use blocks as JSON so nothing from the closing turn is lost.",
+      "C": "Concatenate the text of all blocks whose type is \"text\" in the final response, ignoring non-text blocks.",
+      "D": "Read content[0].text and fall back to the previous turn's text whenever the first block is not of type text."
+    },
+    "correct": "C",
+    "why_correct_es": "La respuesta final puede repartirse en varios bloques y no hay garantía de que el primero sea texto. Se recolectan todos los bloques de tipo \"text\" del turno final y se concatenan; los bloques que no son texto no forman parte de la respuesta al usuario.",
+    "why_correct_en": "The final answer can be spread across several blocks and there is no guarantee that the first one is text. You collect every block whose type is `\"text\"` from the closing turn and concatenate them; blocks that are not text are not part of the answer to the user.",
+    "option_rationales_es": {
+      "A": "Suponer que el último bloque es la respuesta repite el mismo error de indexación: el orden y el número de bloques varían entre respuestas.",
+      "B": "Serializar tool_use en la respuesta al usuario filtra estructura interna y ensucia la salida; el turno final puede además no contener herramientas.",
+      "D": "El fallback al turno anterior devuelve texto obsoleto y oculta el fallo en lugar de extraer correctamente los bloques del turno actual."
+    },
+    "option_rationales_en": {
+      "A": "Assuming the last block is the answer repeats the same indexing error: block order and block count vary between responses.",
+      "B": "Serializing tool_use into the user-facing answer leaks internal structure and dirties the output; the closing turn may also contain no tools at all.",
+      "D": "The fallback to the previous turn returns stale text and hides the failure instead of extracting the current turn's blocks correctly."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Cualquier `content[0]` o `content[-1]` es sospechoso: los bloques son una lista heterogénea. La respuesta correcta filtra por type == \"text\" y concatena.",
+      "tip_en": "Any `content[0]` or `content[-1]` is suspect: the blocks are a heterogeneous list. The correct answer filters on `type == \"text\"` and concatenates."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.1",
+        "section": "Practical Example: The Premature Termination Bug",
+        "quote": "The fix is to check `stop_reason` instead of the content type: continue on `\"tool_use\"` , terminate on `\"end_turn\"` . This check works whatever content types the response holds."
+      },
+      {
+        "source_id": "lesson-1.1",
+        "section": "The Three Anti-Patterns",
+        "quote": "The code uses `response.content[0].type == \"text\"` to decide that the loop is finished. Claude can return text together with `tool_use` blocks."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]

@@ -1,0 +1,512 @@
+[
+  {
+    "id": "D3-3.1-001",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A bank's payments team has used Claude Code for six months. Developer A gets the team's naming conventions, error-handling patterns and code-review checklist on every session. Developer B, who cloned the same repository on the same branch last week, gets generic code that ignores all three. The repository's `.claude/CLAUDE.md` mentions only how to run the build.",
+    "question": "What is the root cause, and what fixes it?",
+    "options": {
+      "A": "The project file must sit at the repository root; move it from `.claude/` to `CLAUDE.md`, because only the root copy is shared through git.",
+      "B": "Developer B should run `/memory` once inside the repository, which loads the team configuration for that session.",
+      "C": "A's rules live in `~/.claude/CLAUDE.md`, outside the repository; move them into the repository's `.claude/CLAUDE.md`.",
+      "D": "Developer B should copy A's `~/.claude/CLAUDE.md` into their own home directory so both machines behave the same."
+    },
+    "correct": "C",
+    "why_correct_es": "Las convenciones de equipo están en el archivo de usuario de A, en su directorio home y fuera del repositorio: git nunca lo comparte, así que al clonar el repo B no recibe nada. Moverlas al `.claude/CLAUDE.md` del proyecto las pone bajo control de versiones y las entrega a cualquiera que clone o haga pull.",
+    "why_correct_en": "The team conventions sit in A's user-level file, in the home directory and outside the repository: git never shares it, so cloning the repo gives B nothing. Moving them into the project's `.claude/CLAUDE.md` puts them under version control and delivers them to anyone who clones or pulls.",
+    "option_rationales_es": {
+      "A": "Mover el archivo a la raíz no cambia nada: `.claude/CLAUDE.md` y `CLAUDE.md` en la raíz son ubicaciones válidas de nivel proyecto y ambas se versionan.",
+      "B": "`/memory` es un comando de diagnóstico: lista qué archivos están cargados o los abre en el editor, pero no carga configuración en la sesión.",
+      "D": "Copiar el archivo a cada home duplica la configuración, se desincroniza y deja fuera a la siguiente persona que se incorpore."
+    },
+    "option_rationales_en": {
+      "A": "Moving the file to the root changes nothing: `.claude/CLAUDE.md` and a root `CLAUDE.md` are both valid project-level locations and both are version-controlled.",
+      "B": "`/memory` is a diagnostic command: it lists which files are loaded or opens them in your editor, but it does not load configuration into the session.",
+      "D": "Copying the file into every home directory duplicates the configuration, lets it drift, and leaves out the next person who joins."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Cuando el enunciado junta \"compañero nuevo\" con \"comportamiento distinto\", busca dónde vive la configuración: si está en `~/.claude/`, el nivel es el equivocado.",
+      "tip_en": "When a stem pairs a new teammate with inconsistent behaviour, look for where the configuration lives: if it is under `~/.claude/`, the level is the wrong one."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "The Three-Level Hierarchy",
+        "quote": "This file applies only to you. It is in your home directory, outside any repository. So it is not version-controlled, and git never shares it."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 3.1 (Knowledge of)",
+        "quote": "That user-level settings apply only to that user—instructions in ~/.claude/CLAUDE.md are not shared with teammates via version control"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.1-002",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "Test conventions (file naming, assertion style, fixtures) must apply to every `*.test.tsx` file in a twelve-package frontend monorepo. Today they live in `services/payments/CLAUDE.md`, so sessions started from the other packages never apply them. One engineer proposes copying that block into every package directory and asking Claude to keep the copies aligned.",
+    "question": "Which change covers all test files without duplicating the text?",
+    "options": {
+      "A": "Copy the block into each package's `CLAUDE.md` and add a header instructing Claude to reconcile differences between the copies.",
+      "B": "Add `.claude/rules/testing.md` with `paths: [\"**/*.test.tsx\"]` frontmatter, so the rules load whenever a matching test file is touched.",
+      "C": "Promote the file to a root `CLAUDE.md` so its scope reaches every package in the monorepo.",
+      "D": "Reference the payments file from each package with `@import ../payments/CLAUDE.md` lines."
+    },
+    "correct": "B",
+    "why_correct_es": "Un archivo de reglas en `.claude/rules/` con frontmatter `paths:` se carga solo cuando Claude trabaja en rutas que coinciden con el glob, así que `**/*.test.tsx` cubre los tests de los doce paquetes con una sola copia y sin cargar la regla en sesiones que no tocan tests.",
+    "why_correct_en": "A `.claude/rules/` file with `paths:` frontmatter loads only when Claude works in paths that match the glob, so `**/*.test.tsx` covers tests in all twelve packages from a single copy, and it stays out of sessions that never touch a test.",
+    "option_rationales_es": {
+      "A": "Copiar el bloque doce veces resuelve la cobertura a costa de la duplicación: las copias se desincronizan y ninguna instrucción en el prompt impide que eso pase.",
+      "C": "El `CLAUDE.md` de la raíz llega a todos los paquetes, pero se carga en cada sesión y para cualquier archivo: mete reglas de test en trabajo de estilos o de migraciones y no las limita a los tests.",
+      "D": "No existe la palabra clave `@import`; la directiva es `@` seguida de una ruta, así que esas líneas no cargan el archivo."
+    },
+    "option_rationales_en": {
+      "A": "Copying the block twelve times buys coverage at the price of duplication: the copies drift apart, and a prompt instruction is not what keeps them in sync.",
+      "C": "A root `CLAUDE.md` does reach every package, but it loads in every session and for every file: it injects test rules into styling or migration work instead of scoping them to tests.",
+      "D": "There is no `@import` keyword; the directive is `@` followed by a path, so those lines do not load the file."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Regla que debe valer para archivos repartidos por todo el repo: regla con glob en `.claude/rules/`, no un `CLAUDE.md` de subdirectorio.",
+      "tip_en": "A rule that must hold for files spread across the whole repo belongs in a glob-scoped `.claude/rules/` file, not in a subdirectory `CLAUDE.md`."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "Exam Traps",
+        "quote": "Directory-level CLAUDE.md applies to one directory only. For conventions spanning many directories (like test files spread throughout a codebase), use path-specific rules in .claude/rules/ with glob patterns instead."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 3.3 (Knowledge of)",
+        "quote": "The advantage of glob-pattern rules over directory-level CLAUDE.md ﬁles for conventions that span multiple directories (e.g., test ﬁles spread throughout a codebase)"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.1-003",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A platform team's security review requires that Claude Code never force-pushes to `main` and never edits files under `infra/`. The prohibition is written in capital letters at the top of the project `CLAUDE.md`. Within three weeks two sessions ran `git push --force` anyway, after Claude judged the change small enough. Auditors want the block to hold on every run, for every developer.",
+    "question": "Which change makes the prohibition hold on every run?",
+    "options": {
+      "A": "Move the rule into `settings.json` permissions and add a hook whose `matcher` covers the tool call at that lifecycle step.",
+      "B": "Repeat the prohibition in the user-level file and in every directory-level `CLAUDE.md`, so no level is missing it.",
+      "C": "Add `.claude/rules/security.md` with `paths: [\"infra/**\"]`, so the rule activates whenever infra files are in scope.",
+      "D": "Raise the wording to the first line of the file and mark it MANDATORY, a form Claude Code treats as non-negotiable."
+    },
+    "correct": "A",
+    "why_correct_es": "`CLAUDE.md` se entrega como mensaje de usuario y no es una capa de aplicación forzosa: el cliente no garantiza cumplimiento estricto. Una regla que debe cumplirse siempre va en `settings.json`, que el cliente aplica decida lo que decida Claude, o en un hook que se ejecuta en un evento fijo del ciclo de vida.",
+    "why_correct_en": "`CLAUDE.md` is delivered as a user message and is not an enforcement layer: the client guarantees no strict compliance. A rule that must always hold goes in `settings.json`, which the client enforces whatever Claude decides, or in a hook that runs at a fixed lifecycle event.",
+    "option_rationales_es": {
+      "B": "Repetir la prohibición en tres niveles multiplica el texto pero no cambia el mecanismo: los tres siguen siendo guía, y ante una contradicción Claude puede elegir cualquiera.",
+      "C": "El frontmatter `paths:` solo decide cuándo se carga la regla; una vez cargada sigue siendo una instrucción que el modelo puede desobedecer, y el force push no tiene ruta que acotar.",
+      "D": "Las mayúsculas y la palabra MANDATORY son énfasis retórico: no existe ninguna marca en el formato de `CLAUDE.md` que lo convierta en política aplicada por el cliente."
+    },
+    "option_rationales_en": {
+      "B": "Repeating the prohibition at three levels multiplies the text without changing the mechanism: all three remain guidance, and on a conflict Claude may pick either one.",
+      "C": "`paths:` frontmatter only decides when the rule loads; once loaded it is still an instruction the model can disobey, and a force push has no path to scope.",
+      "D": "Capitals and the word MANDATORY are rhetorical emphasis: `CLAUDE.md` has no marker that turns an instruction into policy enforced by the client."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la regla tiene que cumplirse sí o sí (bloquear una herramienta, un formatter, una política de permisos), no es asunto de `CLAUDE.md`: es `settings.json` o un hook.",
+      "tip_en": "If a rule must hold no matter what (a blocked tool, a required formatter, a permission policy), it is not a `CLAUDE.md` matter: it is `settings.json` or a hook."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "Loading Order and Conflict Handling",
+        "quote": "Settings rules are enforced by the client regardless of what Claude decides to do. CLAUDE.md instructions shape Claude's behavior but are not a hard enforcement layer"
+      },
+      {
+        "source_id": "lesson-3.1",
+        "section": "Loading Order and Conflict Handling",
+        "quote": "So do not depend on CLAUDE.md scoping for a rule that must apply on every run."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.1-004",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A research-pipeline monorepo keeps its standards in `.claude/standards/python-style.md` and `.claude/standards/data-contracts.md`, and the root `CLAUDE.md` used to carry both inline. A maintainer replaced that text with `@import ./data-contracts.md` in the style file and `@import ./python-style.md` in the contracts file. Since then no session follows either standard; a developer who corrected the spelling saw the style rules pasted twice in `/context`.",
+    "question": "Which edit loads both standards exactly once?",
+    "options": {
+      "A": "Keep the cross-references but move both files into `.claude/rules/`, where load order resolves mutual references.",
+      "B": "Inline both files again in the root `CLAUDE.md`, because imports only work for files outside the repository.",
+      "C": "Rename the directive to `@include`, the long form that Claude Code resolves once per session.",
+      "D": "Use a bare `@./path` line, import both files from the root `CLAUDE.md`, and delete the back-reference between them so nothing is inlined twice."
+    },
+    "correct": "D",
+    "why_correct_es": "No existe `@import`: la directiva es `@` más una ruta, y el archivo que nombra se inserta en el `CLAUDE.md` en el momento de la carga. Con la sintaxis correcta y un solo sentido de importación, la raíz importa los dos estándares y ninguno se inserta dos veces, así que el grafo queda modular y sin contenido duplicado.",
+    "why_correct_en": "There is no `@import`: the directive is `@` plus a path, and the named file is inlined into the `CLAUDE.md` at load time. With the correct syntax and one direction of import, the root imports both standards and neither is inlined twice, so the graph stays modular with no duplicated content.",
+    "option_rationales_es": {
+      "A": "`.claude/rules/` reparte reglas por tema y admite frontmatter de rutas, pero no resuelve referencias mutuas: cambiar de carpeta no arregla la sintaxis ni el ciclo.",
+      "B": "La premisa es falsa: la importación funciona con rutas del propio repositorio, y de hecho es el caso normal para estándares compartidos. Volver al texto en línea además deshace la modularidad.",
+      "C": "`@include` tampoco existe; cualquier variante con palabra clave se interpreta como una ruta literal que no se encuentra y no carga nada."
+    },
+    "option_rationales_en": {
+      "A": "`.claude/rules/` splits rules by topic and supports path frontmatter, but it does not resolve mutual references: moving folders fixes neither the syntax nor the cycle.",
+      "B": "The premise is false: an import works with paths inside the repository, which is in fact the normal case for shared standards. Going back to inline text also undoes the modularity.",
+      "C": "`@include` does not exist either; any keyword-style variant is read as a literal path that is not found and loads nothing."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Dos señales: `@import` escrito como palabra clave, y archivos que se importan en ambos sentidos. La respuesta correcta usa `@` y deja el grafo en un solo sentido.",
+      "tip_en": "Two signals: `@import` written as a keyword, and files that import each other. The right answer uses `@` and leaves the graph pointing one way."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "Modular Organisation with @ path imports",
+        "quote": "The directive is simply `@` followed by a path. There is no `@import` keyword, even though many pages online write it that way."
+      },
+      {
+        "source_id": "lesson-3.1",
+        "section": "Modular Organisation with @ path imports",
+        "quote": "At load time, the file that each `@<path>` line names is inlined into the CLAUDE.md."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.1-005",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "A team building internal agent tools ships a 950-line project `CLAUDE.md`. Every session starts with all of it: a release runbook, two incident playbooks, full JSON schema dumps, the naming rules, the test conventions, and one developer's note asking for short answers. Sessions feel slow and expensive, and the naming rule still gets ignored late in long runs.",
+    "question": "Which two changes shrink the always-loaded context without losing a rule? (Select 2)",
+    "options": {
+      "A": "Move the release runbook and the incident playbooks into a skill that is invoked only when a release or an incident happens.",
+      "B": "Split the file into six topic files under `.claude/standards/` and import all six from `CLAUDE.md`.",
+      "C": "Move the test conventions into `.claude/rules/testing.md` with `paths:` frontmatter so they load only when tests are edited.",
+      "D": "Add `context: fork` frontmatter to the project `CLAUDE.md` so it loads in an isolated sub-agent context.",
+      "E": "Move the file to `~/.claude/CLAUDE.md` so each developer loads it once per machine instead of once per session."
+    },
+    "correct": [
+      "A",
+      "C"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Un runbook y unos playbooks son trabajo puntual: como skill se invocan cuando toca y no ocupan contexto en el resto de sesiones. Las convenciones de test se cargan solas solo si una regla con frontmatter `paths:` coincide con el archivo que se toca. Así la parte siempre cargada se queda con lo universal.",
+    "why_correct_en": "A runbook and playbooks are occasional work: as a skill they are invoked when needed and take no context the rest of the time. Test conventions come in on their own only when a rule with `paths:` frontmatter matches the file being touched. That leaves the always-loaded part carrying just the universal rules.",
+    "option_rationales_es": {
+      "B": "Partir el archivo en seis y importarlos todos no reduce nada: la importación inserta cada archivo en el `CLAUDE.md`, así que el contexto sigue exactamente del mismo tamaño.",
+      "D": "`context: fork` es frontmatter de una skill, no de `CLAUDE.md`; el archivo de proyecto no tiene ese campo y se sigue cargando en la conversación principal.",
+      "E": "El nivel de usuario no se comparte por git, así que el equipo se queda sin las reglas; además cada desarrollador sigue cargando el texto en cada sesión de ese proyecto, porque el tamaño no cambia."
+    },
+    "option_rationales_en": {
+      "B": "Splitting into six files and importing all six saves nothing: an import inlines each file into the `CLAUDE.md`, so the context stays exactly the same size.",
+      "D": "`context: fork` is skill frontmatter, not `CLAUDE.md` frontmatter; the project file has no such field and still loads into the main conversation.",
+      "E": "The user level is not shared through git, so the team loses the rules; on top of that, each developer still loads the text in every session of that project, because the size does not change."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Para bajar el contexto: lo ocasional a una skill, lo que depende de rutas a `.claude/rules/` con `paths:`. Partir en imports no ahorra ni un token.",
+      "tip_en": "To cut context: occasional work goes into a skill, path-dependent rules go into `.claude/rules/` with `paths:`. Splitting into imports saves not a single token."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "Modular Organisation with @ path imports",
+        "quote": "Splitting a 600-line CLAUDE.md into six 100-line imports makes the source nicer to work in. But the context stays the same size."
+      },
+      {
+        "source_id": "lesson-3.1",
+        "section": "Modular Organisation with @ path imports",
+        "quote": "To make the context of each session smaller, use `.claude/rules/` with path-scoped frontmatter (a block of settings at the top of the file that lists the paths it applies to)"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.1-006",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "The project `CLAUDE.md` requires every amount to be written with two decimals and an ISO currency code. A squad added `etl/CLAUDE.md` saying amounts must stay as raw floats because a downstream service formats them. Runs launched inside `etl/` apply the project rule on some runs and the local one on others, and the QA diff flips between builds. A lead proposes documenting that the nearest file wins.",
+    "question": "What should the team do about the amount rule?",
+    "options": {
+      "A": "Document the order directory > project > user in the root file so every developer gets the same resolution.",
+      "B": "Move the `etl/` rule to `~/.claude/CLAUDE.md` so it stops competing inside the repository.",
+      "C": "Duplicate the project rule inside `etl/CLAUDE.md` so the specific file states the requirement explicitly.",
+      "D": "Keep one authoritative copy of the rule and delete the contradicting one, or put the shared rule in a file that both levels import."
+    },
+    "correct": "D",
+    "why_correct_es": "Los archivos de `CLAUDE.md` se concatenan y no forman una configuración con precedencia estricta: si dos reglas se contradicen, Claude puede elegir cualquiera, y leer un archivo al final no lo hace ganador. La única forma de que el resultado sea estable es no tener dos versiones de la misma regla: una copia autorizada, importada donde haga falta.",
+    "why_correct_en": "`CLAUDE.md` files are concatenated and do not form a configuration with strict precedence: if two rules contradict each other Claude may pick either one, and reading a file last does not make it win. The only way to get a stable result is to stop having two versions of the same rule: one authoritative copy, imported where it is needed.",
+    "option_rationales_es": {
+      "A": "No existe tal orden garantizado. La documentación habla de orden de carga, no de prioridad, y escribir una jerarquía que el producto no implementa solo hace que el equipo confíe en una garantía falsa.",
+      "B": "Mover la regla al nivel de usuario la saca del repositorio: el equipo deja de recibirla por git y el conflicto desaparece solo para quien tenga ese archivo en su home.",
+      "C": "Duplicar la regla dentro del mismo archivo añade una tercera afirmación contradictoria y no resuelve cuál gana; el diff seguiría alternando."
+    },
+    "option_rationales_en": {
+      "A": "No such guaranteed order exists. The docs describe a load order, not a priority, and writing down a hierarchy the product does not implement only makes the team trust a false guarantee.",
+      "B": "Moving the rule to the user level takes it out of the repository: the team stops receiving it through git and the conflict disappears only for whoever has that file in their home directory.",
+      "C": "Duplicating the rule inside the very same file adds a third contradictory statement and does not settle which one wins; the diff would keep flipping."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Dos reglas que se contradicen en niveles distintos no se arreglan con precedencia: se arreglan eliminando la duplicación. \"El más específico gana\" no está garantizado.",
+      "tip_en": "Two contradicting rules at different levels are not fixed with precedence: they are fixed by removing the duplication. \"The more specific one wins\" is not guaranteed."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "Loading Order and Conflict Handling",
+        "quote": "The docs say it directly: \"if two rules contradict each other, Claude may pick one arbitrarily\"."
+      },
+      {
+        "source_id": "lesson-3.1",
+        "section": "Loading Order and Conflict Handling",
+        "quote": "A file that Claude reads last does not win a conflict: nothing marks one file as the winner."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.1-007",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "To help Claude debug a reporting job, a developer pasted a production `psql` URL with its password and a staging API key into the project `.claude/CLAUDE.md`. The change was committed three weeks ago and pushed; the repository is cloned by 40 engineers and CI checks out the same file on every build.",
+    "question": "What is the correct remediation?",
+    "options": {
+      "A": "Delete the two lines, add `.claude/CLAUDE.md` to `.gitignore`, and keep working with the cleaned file.",
+      "B": "Rotate both credentials, purge them from the file and from git history, and pass the values through environment variables instead.",
+      "C": "Move the snippet into `CLAUDE.local.md`, which is gitignored, and leave the existing commit untouched.",
+      "D": "Replace the values with `${DB_URL}` and `${STAGING_KEY}` placeholders, which Claude Code expands when it loads the file."
+    },
+    "correct": "B",
+    "why_correct_es": "El archivo de proyecto está versionado y se entrega a cada persona que clone el repo, así que el secreto ya está comprometido en el historial y en 40 copias: borrarlo del archivo no lo invalida. Primero se rota la credencial, después se limpia el archivo y el historial, y el valor real se pasa por variable de entorno.",
+    "why_correct_en": "The project file is version-controlled and handed to everyone who clones the repo, so the secret is already compromised in history and in 40 copies: deleting the line does not invalidate it. Rotate the credential first, then clean the file and the history, and pass the real value through an environment variable.",
+    "option_rationales_es": {
+      "A": "Ignorar el archivo en git no sirve: ya está rastreado y el secreto vive en los commits anteriores, que todo el mundo descarga. Además el `.claude/CLAUDE.md` debe seguir versionado para compartir las reglas del equipo.",
+      "C": "Mover el fragmento no rota nada: la credencial sigue válida y sigue en el historial del repositorio, así que cualquiera con acceso a un clon la puede leer.",
+      "D": "La expansión de variables está documentada para `.mcp.json`, no para `CLAUDE.md`, donde el texto se inserta tal cual; y aunque funcionara, la credencial antigua seguiría activa y en el historial."
+    },
+    "option_rationales_en": {
+      "A": "Ignoring the file in git does not help: it is already tracked and the secret lives in earlier commits that everyone downloads. The `.claude/CLAUDE.md` also has to stay tracked to share the team rules.",
+      "C": "Moving the snippet rotates nothing: the credential stays valid and stays in the repository history, so anyone with a clone can read it.",
+      "D": "Variable expansion is documented for `.mcp.json`, not for `CLAUDE.md`, where the text is inlined as written; and even if it worked, the old credential would still be active and in the history."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Un secreto en un archivo versionado ya está filtrado: la respuesta correcta siempre empieza por rotar, no por borrar la línea ni por mover el archivo.",
+      "tip_en": "A secret in a version-controlled file is already leaked: the right answer always starts with rotating, not with deleting the line or moving the file."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "The Three-Level Hierarchy",
+        "quote": "This file applies to everyone on the project. It is in the repository and is version-controlled."
+      },
+      {
+        "source_id": "lesson-3.1",
+        "section": "The Three-Level Hierarchy",
+        "quote": "Every developer who clones or pulls the repo gets these instructions automatically. Team-wide standards belong here: naming conventions, error handling patterns, testing requirements, architecture decisions, code review checklists."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.1-008",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "After a two-hour refactor a developer runs `/compact` and keeps working. Before compaction Claude followed the rule that forbids raw SQL in the billing handlers; afterwards it started writing SQL straight into them. The rule lives in `services/billing/CLAUDE.md`, a subdirectory of the directory where the session was launched. The team reads this as compaction having deleted the configuration.",
+    "question": "What explains the change, and what keeps the rule applied?",
+    "options": {
+      "A": "Subdirectory files reload on demand, so the rule returns when Claude next reads a matching file; if it must hold in every session, move it to the project-root `CLAUDE.md`, which is injected again after compaction.",
+      "B": "Compaction removes memory files from disk; re-create `services/billing/CLAUDE.md` after every `/compact`.",
+      "C": "Paste the rule into the conversation before compacting, so the summariser preserves it word for word.",
+      "D": "Run `/memory` after compaction, which reloads the nested file into the new context."
+    },
+    "correct": "A",
+    "why_correct_es": "Tras `/compact` solo se vuelve a cargar el `CLAUDE.md` de la raíz del proyecto, que se lee de disco y se inyecta de nuevo porque nunca formó parte del historial. Los `CLAUDE.md` de subdirectorios y las reglas con frontmatter `paths:` se cargan bajo demanda, así que reaparecen cuando Claude lee un archivo que coincide, no al terminar la compactación.",
+    "why_correct_en": "After `/compact` only the project-root `CLAUDE.md` is loaded again: it is read from disk and injected once more because it was never part of the conversation history. Subdirectory `CLAUDE.md` files and rules with `paths:` frontmatter load on demand, so they come back when Claude reads a matching file, not when compaction ends.",
+    "option_rationales_es": {
+      "B": "La compactación resume la conversación; no borra archivos del disco. El archivo sigue en el repo y recrearlo no cambia cuándo se carga.",
+      "C": "Una instrucción pegada en el chat sí forma parte del historial, y por eso es justo la que el resumidor puede comprimir o perder: es la causa contraria a la que se busca.",
+      "D": "`/memory` es diagnóstico: lista o abre los archivos de memoria, pero no carga configuración ni fuerza la recarga de un archivo anidado."
+    },
+    "option_rationales_en": {
+      "B": "Compaction summarises the conversation; it does not delete files from disk. The file is still in the repo, and recreating it changes nothing about when it loads.",
+      "C": "An instruction pasted into the chat is part of the history, which is exactly why the summariser can compress it away: it is the opposite of the cause being sought.",
+      "D": "`/memory` is diagnostic: it lists or opens memory files, but it loads no configuration and does not force a nested file to reload."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Regla que desaparece tras `/compact` en un `CLAUDE.md` de subdirectorio: carga bajo demanda. La raíz del proyecto es la que se reinyecta siempre.",
+      "tip_en": "A rule that vanishes after `/compact` from a subdirectory `CLAUDE.md` loads on demand. The project root is the file that is always re-injected."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "What Survives Compaction",
+        "quote": "Two things are not loaded again automatically: nested `CLAUDE.md` files in subdirectories, and `.claude/rules/` files with `paths:` frontmatter. Both load on demand."
+      },
+      {
+        "source_id": "lesson-3.1",
+        "section": "What Survives Compaction",
+        "quote": "The other possible cause is an instruction that only ever existed in the conversation. Compaction can summarise that instruction."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.1-009",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "During an onboarding review of a Go service, the team finds the naming rules and the code-review checklist in one developer's `~/.claude/CLAUDE.md`, a personal scratchpad path in the project `CLAUDE.md`, and no `CLAUDE.local.md` anywhere. New hires follow none of the naming rules, while the scratchpad path keeps surprising everyone who opens the repository.",
+    "question": "Which two changes put each instruction at the right level? (Select 2)",
+    "options": {
+      "A": "Move the naming rules and the code-review checklist into the repository's `.claude/CLAUDE.md`.",
+      "B": "Move the scratchpad path into `CLAUDE.local.md` and add that file to `.gitignore`.",
+      "C": "Have each new hire run `/memory` after cloning so the shared files get loaded.",
+      "D": "Commit `CLAUDE.local.md` so the scratchpad path reaches every teammate through git.",
+      "E": "Duplicate the naming rules in a root `CLAUDE.md` as a fallback in case the `.claude/` file is missed."
+    },
+    "correct": [
+      "A",
+      "B"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Las reglas de equipo son de nivel proyecto: en el repo, versionadas, y las recibe cualquiera que clone. La preferencia personal de scratchpad es de nivel usuario, y el equivalente dentro del repo es `CLAUDE.local.md`, que va junto al `CLAUDE.md` y se ignora en git por convención para que no se comparta.",
+    "why_correct_en": "Team rules belong at the project level: inside the repo, version-controlled, and received by anyone who clones it. The personal scratchpad preference belongs at the user level, and its in-repo equivalent is `CLAUDE.local.md`, which sits next to the `CLAUDE.md` and is gitignored by convention so it is not shared.",
+    "option_rationales_es": {
+      "C": "`/memory` muestra qué archivos están cargados o los abre en el editor; no activa nada. La configuración se carga sola según su nivel y su ubicación.",
+      "D": "`CLAUDE.local.md` existe justamente para lo que no se quiere commitear; publicarlo convierte una preferencia personal en una regla compartida y desordenada.",
+      "E": "Duplicar las reglas en la raíz crea dos copias de la misma afirmación: sube el contexto y vuelve a abrir la puerta a que se contradigan."
+    },
+    "option_rationales_en": {
+      "C": "`/memory` shows which files are loaded or opens them in your editor; it activates nothing. Configuration loads on its own from its level and its location.",
+      "D": "`CLAUDE.local.md` exists precisely for what you do not want to commit; publishing it turns a personal preference into a shared, messy rule.",
+      "E": "Duplicating the rules at the root creates two copies of the same statement: it grows the context and reopens the door to contradictions."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Regla para todos: proyecto. Preferencia mía en este repo: `CLAUDE.local.md`. Preferencia mía en todos los repos: `~/.claude/CLAUDE.md`. `/memory` no carga nada.",
+      "tip_en": "Rule for everyone: project. My preference in this repo: `CLAUDE.local.md`. My preference in every repo: `~/.claude/CLAUDE.md`. `/memory` loads nothing."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "CLAUDE.local.md, local-only overrides",
+        "quote": "The `.local` suffix marks files that you do not want to commit. Most teams add `CLAUDE.local.md` to `.gitignore` so personal changes stay personal."
+      },
+      {
+        "source_id": "lesson-3.1",
+        "section": "The Three-Level Hierarchy",
+        "quote": "This file applies to everyone on the project. It is in the repository and is version-controlled."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D3-3.1-010",
+    "domain": 3,
+    "subdomain": "3.1",
+    "task_statement": "3.1 — Configure CLAUDE.md files with appropriate hierarchy, scoping, and precedence",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A regulated bank must prove that no Claude Code session can send customer records to an external transcription MCP server, and that no developer can switch the guard off. The platform team wrote the prohibition in `infra/CLAUDE.md`; one developer's `~/.claude/CLAUDE.md` says to prefer the external server for speed, and one session used it. Auditors now ask where a rule that cannot be overridden belongs.",
+    "question": "Where does the non-overridable rule belong?",
+    "options": {
+      "A": "In `~/.claude/CLAUDE.md`, because the most personal scope is applied last and therefore wins.",
+      "B": "In a `CLAUDE.md` at the filesystem root, above the repository, so it loads before any developer file.",
+      "C": "In `settings.json` as a managed policy, plus a hook on the tool call, because CLAUDE.md has no managed tier and no guaranteed precedence.",
+      "D": "In `.claude/rules/security.md` without frontmatter, so it loads on every session in every directory."
+    },
+    "correct": "C",
+    "why_correct_es": "La cadena de precedencia estricta existe en `settings.json` (managed policy > local > project > user, con managed siempre por delante), no en `CLAUDE.md`, que es una lista de instrucciones concatenadas sin nivel empresarial ni ganador garantizado. Para una regla que no se puede desactivar, la política gestionada de `settings.json` la aplica el cliente, y un hook la ejecuta en un evento fijo.",
+    "why_correct_en": "The strict precedence chain lives in `settings.json` (managed policy > local > project > user, with managed always on top), not in `CLAUDE.md`, which is a list of concatenated instructions with no enterprise tier and no guaranteed winner. For a rule that cannot be switched off, the `settings.json` managed policy is enforced by the client, and a hook runs it at a fixed event.",
+    "option_rationales_es": {
+      "A": "No hay tal orden: el archivo que se lee al final no gana una contradicción, y ante dos reglas opuestas Claude puede elegir cualquiera.",
+      "B": "No existe un nivel por encima del proyecto en `CLAUDE.md`; un archivo en la raíz del sistema de archivos es solo otro archivo de directorio y tampoco se aplica de forma forzosa.",
+      "D": "Sin frontmatter la regla se carga en todas las sesiones, sí, pero cargarse no es aplicarse: sigue siendo una instrucción que el modelo puede desobedecer."
+    },
+    "option_rationales_en": {
+      "A": "There is no such order: the file read last does not win a conflict, and given two opposing rules Claude may pick either one.",
+      "B": "`CLAUDE.md` has no tier above the project; a file at the filesystem root is just another directory file and is not enforced either.",
+      "D": "Without frontmatter the rule does load in every session, but loading is not enforcing: it remains an instruction the model can disobey."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si el enunciado pide \"que no se pueda desactivar\" o menciona auditoría y política gestionada, ya no es `CLAUDE.md`: es `settings.json` (managed) o un hook.",
+      "tip_en": "If the stem asks for a rule that cannot be switched off, or mentions audit and managed policy, it is no longer `CLAUDE.md`: it is `settings.json` (managed) or a hook."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-3.1",
+        "section": "Loading Order and Conflict Handling",
+        "quote": "`settings.json` has a strict precedence chain (managed policy > local > project > user, with managed always winning)."
+      },
+      {
+        "source_id": "lesson-3.1",
+        "section": "Loading Order and Conflict Handling",
+        "quote": "Put that rule in `settings.json`. The client enforces `settings.json` regardless of what Claude decides. Or use a hook, which runs at a fixed lifecycle event."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  }
+]

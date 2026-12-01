@@ -1,0 +1,452 @@
+[
+  {
+    "id": "D1-1.2-001",
+    "domain": 1,
+    "subdomain": "1.2",
+    "task_statement": "1.2 — Orchestrate multi-agent systems with coordinator-subagent patterns",
+    "type": "scenario_mcq",
+    "scenario": "In a bank's churn-research system, an analysis subagent needs to know which claims the web-search subagent already verified before it can assess them. To save one hop, an engineer proposes letting the analysis subagent call the search subagent directly through the Task tool, returning results peer-to-peer.",
+    "question": "What is the strongest architectural objection to that proposal?",
+    "options": {
+      "A": "None worth blocking: skipping the extra hop lowers latency, and both subagents already run on the same model and tool set.",
+      "B": "It is acceptable provided the two subagents append their exchange to a shared log file that the coordinator can replay later.",
+      "C": "It bypasses the hub: routing through the coordinator is what keeps one auditable path and one place for error handling and information flow control.",
+      "D": "It is worse than simply granting the analysis subagent its own web-search tool so no inter-agent call is needed at all."
+    },
+    "correct": "C",
+    "why_correct_es": "En hub-and-spoke toda comunicación entre subagentes pasa por el coordinador: así hay un único punto de observabilidad, de manejo de errores y de control del flujo de información. Que los subagentes se llamen entre sí convierte el grafo en malla y el coordinador deja de poder explicar ni reparar lo que ocurrió.",
+    "why_correct_en": "In hub-and-spoke, all communication between subagents goes through the coordinator: that gives you a single point for observability, error handling and information-flow control. Having subagents call each other turns the graph into a mesh, and the coordinator can no longer explain or repair what happened.",
+    "option_rationales_es": {
+      "A": "Ahorrar un salto no compensa perder el punto único de trazabilidad: el coste real no es la latencia, sino que nadie puede reconstruir qué se pasó entre agentes ni aplicar una política de errores coherente.",
+      "B": "Un log compartido documenta el intercambio pero no lo controla: el error se propaga sin que el coordinador pueda decidir reintentar, sustituir la fuente o degradar la cobertura, y la política de errores queda repartida.",
+      "D": "Dar herramientas de búsqueda al subagente de análisis elimina la especialización y crea una segunda ruta hacia las mismas fuentes, con lo que se duplica el trabajo y se pierde el control central del alcance."
+    },
+    "option_rationales_en": {
+      "A": "Saving one hop does not offset losing the single point of traceability: the real cost is not latency, but that nobody can reconstruct what was passed between agents or apply a consistent error policy.",
+      "B": "A shared log documents the exchange but does not control it: the error propagates without the coordinator being able to decide to retry, substitute the source or degrade coverage, and the error policy ends up scattered.",
+      "D": "Giving search tools to the analysis subagent eliminates specialisation and creates a second route to the same sources, which duplicates the work and loses central control of scope."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Si una opción hace que dos subagentes hablen entre sí o que uno haga el trabajo del otro 'para ahorrar un salto', es una fuga del hub. En el examen, la respuesta correcta casi siempre reencamina la petición por el coordinador.",
+      "tip_en": "If an option makes two subagents talk to each other, or makes one do the other's job 'to save a hop', it is a leak out of the hub. On the exam, the correct answer almost always routes the request back through the coordinator."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.2",
+        "section": "Key Concept",
+        "quote": "The basic architectural constraint of hub-and-spoke orchestration is this: all communication between subagents routes through the coordinator."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Skills in",
+        "quote": "Routing all subagent communication through the coordinator for observability, consistent error\nhandling, and controlled information"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.2-002",
+    "domain": 1,
+    "subdomain": "1.2",
+    "task_statement": "1.2 — Orchestrate multi-agent systems with coordinator-subagent patterns",
+    "type": "scenario_mcq",
+    "scenario": "A coordinator finishes web search and document analysis, then invokes the synthesis subagent with the prompt: 'Use all the findings gathered so far to write the report.' The synthesis agent returns a competent but generic essay with no figures, no sources and no reference to the documents the team actually collected.",
+    "question": "What explains the generic output and what should the coordinator do differently?",
+    "options": {
+      "A": "The synthesis subagent starts with an isolated context, so the coordinator must place the complete findings — claims, source names and supporting excerpts — directly in its prompt.",
+      "B": "The synthesis subagent should have been told where the findings live so it can read whatever it needs from the shared workspace during its run.",
+      "C": "The coordinator should persist its own conversation transcript to a file and point the synthesis prompt at that file path.",
+      "D": "The synthesis subagent should be given the Task tool so it can query the search subagent for the details it is missing."
+    },
+    "correct": "A",
+    "why_correct_es": "Los subagentes no heredan el historial del coordinador: arrancan con contexto aislado y solo saben lo que va escrito en su prompt. Por eso el coordinador debe incluir los hallazgos completos y estructurados, no una referencia a ellos.",
+    "why_correct_en": "Subagents do not inherit the coordinator's history: they start with an isolated context and know only what is written in their prompt. That is why the coordinator must include the complete, structured findings, not a reference to them.",
+    "option_rationales_es": {
+      "B": "Un subagente no 'va a buscar' lo que necesita: sin el contenido en el prompt no sabe qué existe ni dónde, y una instrucción de leer del workspace solo funciona si además le pasas rutas y formato concretos.",
+      "C": "Apuntar a un fichero de transcripción traslada el problema: el subagente no hereda el historial y no puede destilar de una transcripción larga lo que el coordinador ya sabe que es relevante.",
+      "D": "Delegar la recuperación otra vez añade saltos y latencia, y el subagente de búsqueda tampoco conserva memoria de invocaciones anteriores, así que repetiría trabajo en lugar de recibir los hallazgos ya filtrados."
+    },
+    "option_rationales_en": {
+      "B": "A subagent does not 'go and fetch' what it needs: without the content in the prompt it does not know what exists or where, and an instruction to read from the workspace only works if you also pass concrete paths and formats.",
+      "C": "Pointing at a transcript file moves the problem elsewhere: the subagent does not inherit the history and cannot distil from a long transcript what the coordinator already knows is relevant.",
+      "D": "Delegating retrieval again adds hops and latency, and the search subagent also keeps no memory of previous invocations, so it would repeat work instead of receiving the already-filtered findings."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Sospecha de cualquier opción que asuma herencia de contexto ('ya tiene acceso a', 'recuerda lo anterior', 'lee el workspace'). Entre agentes, contexto = lo que se copia explícitamente en el prompt.",
+      "tip_en": "Be suspicious of any option that assumes context inheritance ('it already has access to', 'it remembers the above', 'it reads the workspace'). Between agents, context equals exactly what is explicitly copied into the prompt."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.3 — Knowledge of",
+        "quote": "subagent context must be explicitly provided in the prompt—subagents do not automatically\ninherit parent context or share memory between invocations"
+      },
+      {
+        "source_id": "lesson-1.2",
+        "section": "Hub-and-Spoke Architecture",
+        "quote": "The coordinator receives the initial task and decomposes it. It decides which subagents to invoke and passes context to them."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.2-003",
+    "domain": 1,
+    "subdomain": "1.2",
+    "task_statement": "1.2 — Orchestrate multi-agent systems with coordinator-subagent patterns",
+    "type": "scenario_mcq",
+    "scenario": "Regression tests for a research coordinator are flaky: the same question sometimes triggers search plus analysis plus synthesis, sometimes only search, so recorded outputs never match. An engineer proposes that the coordinator always invoke all four subagents in a fixed order, which would make every run structurally identical.",
+    "question": "Which change best addresses the flakiness without damaging the architecture?",
+    "options": {
+      "A": "Adopt the fixed four-stage pipeline and accept the extra cost as the price of reproducible regression runs.",
+      "B": "Set the coordinator's temperature to 0 so that identical inputs always produce an identical subagent selection.",
+      "C": "Record the first run's plan per question and replay that same plan whenever the question reappears in tests.",
+      "D": "Keep dynamic selection and log the chosen subagents plus the coordinator's reason for each, then assert in tests that the plan satisfies the question's coverage requirements."
+    },
+    "correct": "D",
+    "why_correct_es": "La selección dinámica es una responsabilidad del coordinador, no un defecto: un pipeline fijo derrocha tiempo y recursos en consultas simples. Para poder testear sin congelar la arquitectura se registra la decisión (qué subagentes y por qué) y se valida contra criterios de cobertura, no contra una secuencia exacta.",
+    "why_correct_en": "Dynamic selection is a coordinator responsibility, not a defect: a fixed pipeline wastes time and resources on simple queries. To test without freezing the architecture you log the decision (which subagents and why) and assert against coverage criteria, not against an exact sequence.",
+    "option_rationales_es": {
+      "A": "Un pipeline fijo hace deterministas los tests a costa de eliminar la selección dinámica: cada consulta trivial paga los cuatro subagentes, justo el desperdicio que el patrón pretende evitar.",
+      "B": "Temperature 0 reduce la varianza pero no garantiza una selección idéntica de herramientas entre ejecuciones, y no dice nada sobre si el conjunto elegido era el adecuado.",
+      "C": "Grabar y reproducir el plan de la primera ejecución fosiliza una decisión puntual: si cambia la pregunta o el corpus, los tests siguen pasando con un plan que ya no cubre el caso."
+    },
+    "option_rationales_en": {
+      "A": "A fixed pipeline makes the tests deterministic at the cost of removing dynamic selection: every trivial query pays for all four subagents, exactly the waste the pattern is meant to avoid.",
+      "B": "Temperature 0 reduces variance but does not guarantee an identical tool selection across runs, and it says nothing about whether the chosen set was adequate.",
+      "C": "Recording and replaying the first run's plan fossilises a one-off decision: if the question or the corpus changes, the tests keep passing with a plan that no longer covers the case."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Cuando el enunciado pide 'resultados reproducibles', la trampa es fijar la arquitectura. La solución correcta suele ser observar/registrar la decisión del modelo, no sustituirla por una secuencia hardcodeada.",
+      "tip_en": "When the prompt asks for 'reproducible results', the trap is freezing the architecture. The correct solution is usually to observe and log the model's decision, not replace it with a hardcoded sequence."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.2",
+        "section": "Coordinator Responsibilities",
+        "quote": "A coordinator that routes every query through every subagent wastes time and resources. If an analyst asks only for the central bank's current interest rate, the coordinator invokes the web search subagent alone."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Skills in",
+        "quote": "Designing coordinator agents that analyze query requirements and dynamically select which\nsubagents to invoke rather than always routing through the full pipeline"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.2-004",
+    "domain": 1,
+    "subdomain": "1.2",
+    "task_statement": "1.2 — Orchestrate multi-agent systems with coordinator-subagent patterns",
+    "type": "scenario_mcq",
+    "scenario": "Asked why customers are closing accounts, a coordinator decomposed the topic into fee increases, mobile-app crashes, competitor pricing and call-centre wait times. All four subagents returned confirming evidence, the synthesis was coherent, yet the board immediately named a factor the report never mentions: a regulatory change that made account switching painless.",
+    "question": "What is the root cause of the incomplete report?",
+    "options": {
+      "A": "The coordinator's system prompt was too weak; telling it to be thorough and to consider every angle would have surfaced the regulatory factor.",
+      "B": "The decomposition mirrored the coordinator's initial hypothesis, so scope was never partitioned to cover competing explanations or checked for coverage before synthesis.",
+      "C": "The synthesis subagent should have listed the report's limitations; adding a mandatory limitations section would have caught the missing factor.",
+      "D": "The pipeline lacked a final review subagent, so a fifth agent verifying the report would have detected the gap before delivery."
+    },
+    "correct": "B",
+    "why_correct_es": "El riesgo documentado es la descomposición demasiado estrecha: si el coordinador parte de una hipótesis y reparte solo sus ramas, ningún subagente tiene mandato para explorar explicaciones alternativas y la cobertura es incompleta aunque cada pieza sea correcta. Se corrige en el reparto de alcance y en la comprobación de cobertura, no en la redacción.",
+    "why_correct_en": "The documented risk is decomposition that is too narrow: if the coordinator starts from one hypothesis and hands out only its branches, no subagent has a mandate to explore alternative explanations, and coverage is incomplete even though every piece is correct. The fix is in scope partitioning and coverage checking, not in the writing.",
+    "option_rationales_es": {
+      "A": "Pedir 'ser exhaustivo' no cambia la estructura del reparto: sin subtemas o fuentes asignadas que cubran hipótesis alternativas, el coordinador sigue generando las mismas cuatro ramas.",
+      "C": "Una sección de limitaciones describe lo que ya se sabe que falta; no descubre un factor que nunca estuvo en el alcance de ningún subagente.",
+      "D": "Un revisor final solo ve lo que produjo el pipeline: sin acceso a un alcance más amplio, valida la coherencia interna y no la cobertura frente a la pregunta original."
+    },
+    "option_rationales_en": {
+      "A": "Asking it to 'be thorough' does not change the structure of the partition: without subtopics or assigned sources that cover alternative hypotheses, the coordinator keeps generating the same four branches.",
+      "C": "A limitations section describes what is already known to be missing; it does not discover a factor that never fell inside any subagent's scope.",
+      "D": "A final reviewer sees only what the pipeline produced: with no access to a wider scope it validates internal coherence, not coverage against the original question."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "'Sé más exhaustivo' o 'revisa al final' son parches de prompt. Si el fallo es que faltan perspectivas, la corrección estructural es particionar el alcance y evaluar cobertura.",
+      "tip_en": "'Be more thorough' or 'review at the end' are prompt patches. If the failure is missing perspectives, the structural correction is to partition the scope and assess coverage, not to add more instruction."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Knowledge of",
+        "quote": "Risks of overly narrow task decomposition by the coordinator, leading to incomplete coverage of\nbroad research topics"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.2-005",
+    "domain": 1,
+    "subdomain": "1.2",
+    "task_statement": "1.2 — Orchestrate multi-agent systems with coordinator-subagent patterns",
+    "type": "scenario_mcq",
+    "scenario": "After the first synthesis pass on a due-diligence report, the coordinator can see that two of the six questions in the brief are still unanswered, and that one section rests on a single blog post. The run is already expensive and the client wants the draft today.",
+    "question": "What should the coordinator do next?",
+    "options": {
+      "A": "Deliver the draft with a limitations note listing the two unanswered questions so the client can request a second pass.",
+      "B": "Restart the whole pipeline in a fresh coordinator session so that the second attempt is not anchored on the first one.",
+      "C": "Send the gap list to the search and analysis subagents as targeted queries, then re-invoke synthesis with the new findings, repeating until the brief's coverage criteria are met.",
+      "D": "Ask the synthesis subagent to fill the gaps from its own knowledge so that no additional round trip is needed."
+    },
+    "correct": "C",
+    "why_correct_es": "El bucle de refinamiento iterativo es explícito: el coordinador evalúa la síntesis, detecta huecos, re-delega consultas dirigidas a búsqueda y análisis, y vuelve a invocar la síntesis hasta que la cobertura sea suficiente. Es más barato que reiniciar y más honesto que entregar con huecos.",
+    "why_correct_en": "The iterative refinement loop is explicit: the coordinator evaluates the synthesis, detects gaps, re-delegates targeted queries to search and analysis, and re-invokes synthesis until coverage is sufficient. It is cheaper than restarting and more honest than shipping with gaps.",
+    "option_rationales_es": {
+      "A": "Documentar el hueco no es cubrirlo: el entregable se juzga por respondir al brief, y una nota de limitaciones traslada al cliente un trabajo que el coordinador aún puede completar.",
+      "B": "Reiniciar desde cero tira los hallazgos válidos y vuelve a pagar búsquedas ya hechas; el problema es acotado (dos preguntas y una fuente débil), no sistémico.",
+      "D": "Pedir a la síntesis que rellene con conocimiento propio produce afirmaciones sin fuente en un informe que exige citas verificables: convierte un hueco visible en un riesgo invisible."
+    },
+    "option_rationales_en": {
+      "A": "Documenting the gap is not closing it: the deliverable is judged on answering the brief, and a limitations note hands the client work the coordinator can still complete.",
+      "B": "Restarting from scratch throws away valid findings and pays again for searches already done; the problem is bounded (two questions and one weak source), not systemic.",
+      "D": "Asking synthesis to fill the gaps from its own knowledge produces unsourced claims in a report that requires verifiable citations: it turns a visible gap into an invisible risk."
+    },
+    "trap": {
+      "kind": "iteration_cap",
+      "tip_es": "Si el escenario muestra huecos concretos y alguien propone 'entregar con nota' o 'reiniciar todo', la respuesta suele ser la tercera vía: re-delegación dirigida y re-síntesis.",
+      "tip_en": "If the scenario shows concrete gaps and someone proposes 'deliver with a note' or 'restart everything', the answer is usually the third way: targeted re-delegation and re-synthesis."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Skills in",
+        "quote": "Implementing iterative reﬁnement loops where the coordinator evaluates synthesis output for gaps,\nre-delegates to search and analysis subagents with targeted queries, and re-invokes synthesis until\ncoverage is sufﬁcient"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.2-006",
+    "domain": 1,
+    "subdomain": "1.2",
+    "task_statement": "1.2 — Orchestrate multi-agent systems with coordinator-subagent patterns",
+    "type": "scenario_mcq",
+    "scenario": "Two search subagents are launched in parallel, each with the instruction 'research the account-churn problem on the web'. Post-hoc analysis shows 70% of their retrieved documents are identical, while regulator filings and app-store reviews — both relevant — were never touched.",
+    "question": "What change most directly fixes both the duplication and the gap?",
+    "options": {
+      "A": "Assign each search subagent a distinct slice of the scope — different subtopics or different source types — and state that boundary in its prompt.",
+      "B": "Keep both on the full topic but add an instruction to each prompt telling it not to duplicate the other agent's work.",
+      "C": "Merge the two agents into a single search agent allowed to run more iterations over the same query.",
+      "D": "Keep the identical assignments and deduplicate the merged results by URL hash before synthesis."
+    },
+    "correct": "A",
+    "why_correct_es": "Particionar el alcance entre subagentes es la técnica prevista para minimizar duplicación: cada agente recibe subtemas o tipos de fuente distintos, de modo que el conjunto cubra más terreno. Además la instrucción debe estar en el prompt de cada agente, porque ninguno ve el encargo del otro.",
+    "why_correct_en": "Partitioning scope across subagents is the intended approach for minimising duplication: each agent receives different subtopics or source types, so the set as a whole covers more ground. The instruction also has to be in each agent's prompt, the reason being that neither one sees the other's assignment.",
+    "option_rationales_es": {
+      "B": "Un subagente no sabe qué está haciendo su compañero: no comparte contexto ni memoria, así que la instrucción 'no dupliques' no tiene información sobre la que operar y ambos siguen buscando lo mismo.",
+      "C": "Un solo agente con más iteraciones sobre la misma consulta recupera más de lo mismo: la duplicación desaparece como síntoma, pero la falta de fuentes regulatorias y de reviews se mantiene.",
+      "D": "Deduplicar después reduce el ruido del informe pero no el trabajo gastado ni el hueco de cobertura: ambas búsquedas siguieron apuntando al mismo segmento de la web."
+    },
+    "option_rationales_en": {
+      "B": "A subagent does not know what its peer is doing: it shares no context and no memory, so the instruction 'do not duplicate' has no information to operate on and both keep searching for the same thing.",
+      "C": "A single agent with more iterations over the same query retrieves more of the same: duplication disappears as a symptom, but the missing regulator filings and app-store reviews stay missing.",
+      "D": "Deduplicating afterwards reduces report noise but not the work spent or the coverage gap: both searches kept pointing at the same slice of the web."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Deduplicar, fusionar o pedir 'no dupliques' ataca el síntoma: la palanca real es el reparto de alcance. Si la opción no asigna a cada subagente un subtema o tipo de fuente distinto, no resuelve la duplicación.",
+      "tip_en": "Deduplicating, merging or asking it to 'not duplicate' treats the symptom: the real lever is scope partitioning. If the option does not assign each subagent a distinct subtopic or source type, it does not fix the duplication."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Skills in",
+        "quote": "Partitioning research scope across subagents to minimize duplication (e.g., assigning distinct\nsubtopics or source types to each agent)"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.2-007",
+    "domain": 1,
+    "subdomain": "1.2",
+    "task_statement": "1.2 — Orchestrate multi-agent systems with coordinator-subagent patterns",
+    "type": "scenario_mcq",
+    "scenario": "The web-search subagent for a competitive-intelligence run times out against a rate-limited API. Today each subagent catches its own exceptions, retries five times and, on final failure, returns the string 'no results found'. The coordinator concatenates whatever comes back, so the finished report quietly states that no pricing data exists.",
+    "question": "Which error-handling design fits the hub-and-spoke pattern?",
+    "options": {
+      "A": "Raise the subagent's internal retry budget to fifteen attempts with exponential backoff so that transient rate limits almost never reach the coordinator.",
+      "B": "On repeated failure, let the search subagent message the analysis subagent directly to ask whether it already holds the missing pricing data.",
+      "C": "Have the coordinator drop the failed branch and assemble the report from the sources that did succeed, keeping the output clean.",
+      "D": "Have the subagent return a structured failure — what it queried, what the error was, what it did not cover — and let the coordinator decide between a narrower retry, an alternate source and an explicit coverage gap."
+    },
+    "correct": "D",
+    "why_correct_es": "El coordinador es quien gestiona los errores y el enrutado: el subagente debe informar del fallo con estructura, y el coordinador decide la recuperación (reintento más acotado, fuente alternativa) o registra el hueco como cobertura degradada. Convertir un fallo en 'sin resultados' destruye esa información.",
+    "why_correct_en": "The coordinator is the one that handles errors and routing: the subagent must report the failure in a structured form, and the coordinator decides the recovery (a narrower retry, an alternate source) or records the gap as degraded coverage. Turning a failure into 'no results' destroys that information.",
+    "option_rationales_es": {
+      "A": "Subir reintentos trata el síntoma y sigue sin escalar: cuando la cuota se agota de verdad, el fallo llega igual y el coordinador vuelve a recibir 'no results' sin saber qué faltó.",
+      "B": "Que un subagente se dirija a otro rompe el hub: nadie centraliza la decisión de recuperación y el coordinador pierde la traza del fallo y de lo que se hizo para compensarlo.",
+      "C": "Descartar la rama en silencio produce exactamente el informe que afirma que no hay datos: el hueco debe declararse y decidirse, no esconderse para que la salida parezca limpia."
+    },
+    "option_rationales_en": {
+      "A": "Raising the retry budget treats the symptom and still does not escalate: when the quota is genuinely exhausted the failure arrives anyway, and the coordinator again receives 'no results' without knowing what was missing.",
+      "B": "Having one subagent address another breaks the hub: nobody centralises the recovery decision, and the coordinator loses the trace of the failure and of what was done to compensate.",
+      "C": "Silently dropping the branch produces exactly the report that claims there is no data: the gap must be declared and decided on, not hidden so that the output looks clean."
+    },
+    "trap": {
+      "kind": "hub_and_spoke_bypass",
+      "tip_es": "Distingue 'el subagente falla con estructura y el coordinador decide' de 'el subagente se apaña solo'. Cualquier recuperación autónoma dentro del subagente elimina el punto de decisión del hub.",
+      "tip_en": "Distinguish 'the subagent fails in a structured way and the coordinator decides' from 'the subagent sorts itself out'. Any autonomous recovery inside the subagent removes the hub's decision point."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Knowledge of",
+        "quote": "Hub-and-spoke architecture where a coordinator agent manages all inter-subagent communication,\nerror handling, and information routing"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.2-008",
+    "domain": 1,
+    "subdomain": "1.2",
+    "task_statement": "1.2 — Orchestrate multi-agent systems with coordinator-subagent patterns",
+    "type": "scenario_mcq",
+    "scenario": "To keep its own context small, a coordinator compresses each subagent's findings into two sentences before calling the synthesis subagent. The resulting report contains no figures, no document names and no caveats, and the compliance reviewer cannot trace a single claim back to a source.",
+    "question": "What is the best correction?",
+    "options": {
+      "A": "Give the coordinator a larger context window or a stronger model so that it can hold the raw outputs without compressing them.",
+      "B": "Pass structured per-finding records — claim, source, figure, date — to synthesis and compress only narrative prose, not the evidence fields.",
+      "C": "Have the synthesis subagent repeat the searches itself so that nothing can be lost in the handoff.",
+      "D": "Write the raw subagent transcripts to a shared file and let the synthesis subagent read that file instead of receiving findings in its prompt."
+    },
+    "correct": "B",
+    "why_correct_es": "Agregar es responsabilidad del coordinador, y la agregación debe conservar la evidencia: los campos estructurados (afirmación, fuente, cifra, fecha) son los que permiten atribuir y auditar. Se comprime la prosa, no el sustrato probatorio; ampliar la ventana no arregla un diseño que descarta datos.",
+    "why_correct_en": "Aggregation is the coordinator's responsibility, and it must preserve the evidence: the structured fields (claim, source, figure, date) are what make attribution and audit possible. You compress the prose, not the evidentiary substrate; widening the context window does not repair a design that discards data.",
+    "option_rationales_es": {
+      "A": "Más ventana retrasa el problema y no lo resuelve: el recorte se eligió por diseño, y con más contexto el coordinador seguiría condensando antes de sintetizar.",
+      "C": "Repetir las búsquedas duplica coste y latencia y abre la puerta a cifras distintas de las ya validadas; además la síntesis no tiene por qué saber buscar bien.",
+      "D": "Delegar la lectura de transcripciones vuelve a saltarse el hub y traslada al sintetizador la tarea de destilar ruido, sin garantía de que conserve fuentes ni cifras."
+    },
+    "option_rationales_en": {
+      "A": "A bigger window delays the problem and does not solve it: the truncation was a design choice, and with more context the coordinator would still condense before synthesising.",
+      "C": "Repeating the searches doubles cost and latency and opens the door to figures different from the ones already validated; on top of that, synthesis has no reason to be good at searching.",
+      "D": "Delegating the reading of transcripts again bypasses the hub and moves onto the synthesiser the job of distilling noise, with no guarantee that sources or figures survive."
+    },
+    "trap": {
+      "kind": "premature_compaction",
+      "tip_es": "Comprimir para ahorrar contexto es legítimo solo sobre la narrativa. Si el recorte elimina fuentes, cifras o fechas, la respuesta correcta preserva registros estructurados por hallazgo.",
+      "tip_en": "Compressing to save context is legitimate only on narrative prose. If the truncation removes sources, figures or dates, the correct answer preserves structured records per finding."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Knowledge of",
+        "quote": "The role of the coordinator in task decomposition, delegation, result aggregation, and deciding\nwhich subagents to invoke based on query complexity"
+      },
+      {
+        "source_id": "lesson-1.2",
+        "section": "Hub-and-Spoke Architecture",
+        "quote": "The coordinator receives the initial task and decomposes it. It decides which subagents to invoke and passes context to them."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.2-009",
+    "domain": 1,
+    "subdomain": "1.2",
+    "task_statement": "1.2 — Orchestrate multi-agent systems with coordinator-subagent patterns",
+    "type": "scenario_mcq",
+    "scenario": "A platform engineer replaces the coordinator's judgement with a Python router: a dictionary maps keywords such as 'rate' or 'churn' to a fixed set of subagents, and anything unmatched goes through the full four-stage pipeline. It works on the sample queries, then misroutes most real analyst questions, which arrive phrased as narrative briefs.",
+    "question": "What is the soundest fix?",
+    "options": {
+      "A": "Keep selection inside the coordinator so it analyses each query's requirements, make the routing criteria explicit in its instructions, and log the decision for review.",
+      "B": "Expand the keyword table to a few hundred entries with fuzzy matching and synonym lists so that more phrasings are recognised.",
+      "C": "Send every unmatched query through the full pipeline as a safe default, since completeness matters more than cost.",
+      "D": "Move the choice to a separate classifier endpoint and hardcode the mapping from its label to subagents."
+    },
+    "correct": "A",
+    "why_correct_es": "Seleccionar subagentes según lo que la consulta requiere es trabajo del coordinador, que puede analizar un brief narrativo y decidir el conjunto mínimo suficiente. Lo correcto es guiar esa decisión con criterios explícitos y registrarla, no sustituirla por una tabla de palabras clave.",
+    "why_correct_en": "Selecting subagents according to what the query requires is the coordinator's job: it can analyse a narrative brief and decide the minimal sufficient set. The right move is to guide that decision with explicit criteria and log it, not replace it with a keyword table.",
+    "option_rationales_es": {
+      "B": "Una tabla más grande sigue midiendo palabras, no necesidades: los briefs narrativos no contienen las etiquetas esperadas y el mantenimiento crece sin resolver el enrutado.",
+      "C": "Mandar lo desconocido al pipeline completo convierte la excepción en norma: cada consulta no reconocida paga los cuatro subagentes, que es precisamente el desperdicio que la selección dinámica evita.",
+      "D": "Un clasificador externo con etiquetas fijas reproduce el mismo límite: decide entre categorías predefinidas y no razona sobre la consulta ni puede justificar por qué faltó un subagente."
+    },
+    "option_rationales_en": {
+      "B": "A bigger table still measures words, not needs: narrative briefs do not contain the expected labels, and maintenance grows without fixing the routing.",
+      "C": "Sending the unknown to the full pipeline turns the exception into the rule: every unrecognised query pays for all four subagents, which is precisely the waste dynamic selection avoids.",
+      "D": "An external classifier with fixed labels reproduces the same limit: it decides between predefined categories, does not reason about the query, and cannot justify why a subagent was omitted."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Si la opción traslada una decisión de contenido a código determinista (keywords, regex, tabla de etiquetas), es la trampa: el enrutado por complejidad lo ejerce el coordinador.",
+      "tip_en": "If the option moves a content decision into deterministic code (keywords, regex, a fixed tag mapping), that is the trap: routing by complexity is exercised by the coordinator, not by a lookup."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-1.2",
+        "section": "Coordinator Responsibilities",
+        "quote": "Dynamic subagent selection.** The coordinator analyses what a query requires and selects only the subagents it needs."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Skills in",
+        "quote": "Designing coordinator agents that analyze query requirements and dynamically select which\nsubagents to invoke rather than always routing through the full pipeline"
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D1-1.2-010",
+    "domain": 1,
+    "subdomain": "1.2",
+    "task_statement": "1.2 — Orchestrate multi-agent systems with coordinator-subagent patterns",
+    "type": "scenario_mcq",
+    "scenario": "After two reports shipped with missing angles, a team bolts a strict JSON schema onto the synthesis subagent: required keys for summary, findings and gaps, with findings as an array of objects. 'If it validates, the research is complete,' the tech lead says, and the coverage review is dropped from the release checklist.",
+    "question": "What does that schema gate actually guarantee?",
+    "options": {
+      "A": "That the research is complete, because required keys force the model to address every section before it can emit valid JSON.",
+      "B": "That the research is complete, provided strict mode is enabled so that no extra or missing properties are tolerated.",
+      "C": "Only that the output has the expected shape; coverage still has to be judged by the coordinator against the brief, with gaps re-delegated before delivery.",
+      "D": "That the research is complete as long as the schema requires a source identifier on every finding object."
+    },
+    "correct": "C",
+    "why_correct_es": "Un schema valida forma, no cobertura: puede pasar con 'findings' vacío o con cuatro hallazgos que ignoren una explicación entera. La cobertura se evalúa comparando la síntesis con el brief y re-delegando los huecos, que es el bucle de refinamiento del coordinador.",
+    "why_correct_en": "A schema validates shape, not coverage: it can pass with an empty 'findings' array or with four findings that ignore a whole explanation. Coverage is assessed by comparing the synthesis with the brief and re-delegating the gaps, which is the coordinator's refinement loop.",
+    "option_rationales_es": {
+      "A": "Las claves obligatorias se satisfacen con contenido mínimo o vacío: un array vacío de hallazgos es JSON perfectamente válido y no dice nada sobre lo que falta investigar.",
+      "B": "strict mode controla propiedades adicionales o ausentes, es decir, la forma exacta del objeto; no aporta ninguna señal sobre la calidad ni el alcance del contenido.",
+      "D": "Exigir una fuente por hallazgo mejora la atribución, pero un hallazgo puede estar bien citado y aun así cubrir solo una parte del brief; el hueco de cobertura sigue invisible al validador."
+    },
+    "option_rationales_en": {
+      "A": "Required keys are satisfied with minimal or empty content: an empty findings array is perfectly valid JSON and says nothing about what is still unresearched.",
+      "B": "strict mode controls additional or missing properties, meaning the exact shape of the object; it gives no signal at all about content quality or scope.",
+      "D": "Requiring a source per finding improves attribution, but a finding can be well cited and still cover only part of the brief; the coverage gap stays invisible to the validator."
+    },
+    "trap": {
+      "kind": "schema_vs_invocation",
+      "tip_es": "Separa siempre forma de fondo: el schema garantiza estructura y campos, nunca que el trabajo se haya hecho. Si la pregunta es por cobertura o corrección, la respuesta no es 'añade un campo al schema'.",
+      "tip_en": "Always separate shape from substance: the schema guarantees structure and fields, never that the work was done. If the question is about coverage or correctness, the answer is not 'add a field to the schema'."
+    },
+    "citations": [
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Skills in",
+        "quote": "Implementing iterative reﬁnement loops where the coordinator evaluates synthesis output for gaps,\nre-delegates to search and analysis subagents with targeted queries, and re-invokes synthesis until\ncoverage is sufﬁcient"
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Task Statement 1.2 — Knowledge of",
+        "quote": "Risks of overly narrow task decomposition by the coordinator, leading to incomplete coverage of\nbroad research topics"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  }
+]

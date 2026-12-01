@@ -1,0 +1,502 @@
+[
+  {
+    "id": "D4-4.1-001",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A payments platform runs a Claude code-review step on every pull request. The system prompt reads: \"Review this diff. Be conservative and only report high-confidence findings.\" Over six weeks, 34% of the posted findings were wrong, most of them about docstring wording, and reviewers now dismiss the bot's security findings as well.",
+    "question": "Which change most reliably improves the precision of the review?",
+    "options": {
+      "A": "Add a second Claude pass that re-reads each finding and keeps only the ones it still judges to be real problems.",
+      "B": "Require every finding to print a confidence score and post only those scoring 0.9 or higher, so weak claims never reach developers.",
+      "C": "Replace the vague instruction with categorical criteria: flag bugs, security issues and comments whose claimed behaviour contradicts the code; skip style preferences and local patterns.",
+      "D": "Move the review to a larger model and keep the prompt unchanged, because a stronger model calibrates what \"conservative\" means more accurately."
+    },
+    "correct": "C",
+    "why_correct_es": "\"Sé conservador\" y \"solo hallazgos de alta confianza\" no definen ninguna regla accionable, así que el modelo decide caso por caso qué es un hallazgo válido. Los criterios categóricos explícitos nombran qué reportar (bugs, seguridad, comentarios que contradicen el código) y qué omitir (estilo, patrones locales), y esa es la palanca que reduce los falsos positivos.",
+    "why_correct_en": "\"Be conservative\" and \"only high-confidence findings\" define no actionable rule, so the model decides case by case what counts as a valid finding. Explicit categorical criteria name what to report (bugs, security, comments that contradict the code) and what to skip (style, local patterns), and that is the lever that lowers false positives.",
+    "option_rationales_es": {
+      "A": "Una segunda pasada reutiliza el mismo juicio sin criterio: el verificador hereda la ambigüedad del primer pase, duplica coste y latencia y no añade ninguna definición de lo que es un hallazgo.",
+      "B": "La confianza autodeclarada por el modelo está mal calibrada: suele estar seguro de hallazgos falsos y dudar de los correctos, así que el umbral filtra por una señal que no correlaciona con la precisión.",
+      "D": "Un modelo mayor con el mismo prompt vago produce el mismo tipo de error con mejor redacción; sin criterios, \"conservative\" sigue significando cosas distintas en cada diff."
+    },
+    "option_rationales_en": {
+      "A": "A second pass reuses the same uncriteria-based judgement: the verifier inherits the first pass's ambiguity, doubles cost and latency, and adds no definition of what a finding is.",
+      "B": "The model's self-reported confidence is poorly calibrated: it is often sure about wrong findings and hesitant about right ones, so the threshold filters on a signal that does not track precision.",
+      "D": "A larger model with the same vague prompt produces the same kind of error, better worded; without criteria, \"conservative\" still means different things on every diff."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la mejora propuesta es otra instrucción vaga (sé conservador, un umbral de 0.9, alta confianza) o un modelo más grande, es distractor: la pregunta se resuelve nombrando qué reportar y qué omitir.",
+      "tip_en": "If the proposed fix is another vague instruction (be conservative, a 0.9 threshold, high confidence) or a larger model, it is a distractor: the question is answered by naming what to report and what to skip."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "What You Need to Know",
+        "quote": "A system prompt holds the fixed instructions that Claude follows for every input. In a review task, **explicit categorical criteria** define precisely what the model should flag and what it should skip."
+      },
+      {
+        "source_id": "lesson-4.1",
+        "section": "Vague Instructions and Explicit Criteria",
+        "quote": "A false positive is a finding that is wrong. Vague instructions, such as \"be conservative\", \"only report high-confidence findings\" or \"use your best judgement\", define neither."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.1-002",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A subscription company's support agent has its refund policy, tone rules and escalation ladder in the system prompt. To allow per-conversation tuning, an engineer moved the refund rules into the first user turn as a pasted block (\"Rules for this conversation: ...\"), so later turns carry only the customer's messages. Conversations longer than twenty turns now approve refunds outside the 14-day window.",
+    "question": "Where should the refund rules live?",
+    "options": {
+      "A": "Re-insert the rules block into every user message, so the policy is present on each request whatever the length of the thread.",
+      "B": "In the system prompt, which is applied to every request, leaving only conversation-specific facts in the user turns.",
+      "C": "In the description of the refund tool, so the model reads the policy at the moment it is about to act on it.",
+      "D": "As an assistant message at the start of the thread, so the model treats the policy as its own prior commitment."
+    },
+    "correct": "B",
+    "why_correct_es": "El system prompt contiene las instrucciones fijas que Claude sigue en cada petición; los turnos de user son la petición concreta. Una regla que debe valer siempre y vive en un turno de user es un mensaje más entre muchos: compite con el contenido posterior y se pierde cuando el hilo crece.",
+    "why_correct_en": "The system prompt holds the fixed instructions Claude follows on every request; user turns are the specific request. A rule that must always hold but lives in a user turn is one message among many: it competes with later content and is lost as the thread grows.",
+    "option_rationales_es": {
+      "A": "Duplicar el bloque en cada mensaje mete la política en el transcript, la hace competir con la petición real, encarece cada turno y crea copias que se desincronizan cuando alguien edita una.",
+      "C": "La descripción de la herramienta define el contrato de la llamada y solo se lee cuando esa herramienta se invoca; las respuestas que no la llaman nunca ven la política.",
+      "D": "Fabricar un turno de assistant con la política falsifica el rol y la deja dentro del historial, donde sigue sujeta a crecer y a recortarse como cualquier mensaje."
+    },
+    "option_rationales_en": {
+      "A": "Duplicating the block in every message puts the policy in the transcript, makes it compete with the actual request, raises the cost of every turn, and creates copies that drift apart when someone edits one.",
+      "C": "The tool description defines the contract of the call and is only read when that tool is invoked; turns that do not call it never see the policy.",
+      "D": "Fabricating an assistant turn with the policy falsifies the role and leaves it inside the history, where it is still subject to growth and truncation like any other message."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Una regla que debe aplicarse en cada petición pertenece al system prompt. Si la opción la coloca en un turno de user, en la descripción de una herramienta o en un turno de assistant fabricado, es distractor.",
+      "tip_en": "A rule that must apply on every request belongs in the system prompt. If an option puts it in a user turn, in a tool description or in a fabricated assistant turn, it is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "What You Need to Know",
+        "quote": "A system prompt holds the fixed instructions that Claude follows for every input. In a review task, **explicit categorical criteria** define precisely what the model should flag and what it should skip."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.1-003",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "An invoice extraction service carries two rules in one system prompt: \"Extract only values printed on the document; never infer a value that was not written\" and, added later by the analytics team, \"Every required field must be populated because downstream cannot handle nulls\". Audits find invented due dates and VAT numbers on documents that omit them, and the same invoice yields a value on one run and null on the next.",
+    "question": "Which change stops the fabrication?",
+    "options": {
+      "A": "Set temperature to 0, so the model stops sampling values that are not printed on the document.",
+      "B": "Add \"when the two rules conflict, prefer accuracy over completeness\", so the model knows which one wins.",
+      "C": "Keep both rules and log a warning whenever a required field comes back missing, so operators can follow up on the documents that lack data.",
+      "D": "Drop the completeness rule and state one criterion: fields absent from the document come back null, and the schema marks them nullable so downstream handles them."
+    },
+    "correct": "D",
+    "why_correct_es": "Dos instrucciones incompatibles dejan al modelo arbitrar en cada documento, y de ahí que el mismo caso salga distinto según la ejecución. La corrección es una sola regla coherente: null cuando el dato no está, con esos campos declarados nullables para que el consumidor los trate en vez de exigir un valor inventado.",
+    "why_correct_en": "Two incompatible instructions leave the model to arbitrate on every document, which is why the same case comes out differently between runs. The correction is a single coherent rule: null when the value is absent, with those fields declared nullable so the consumer handles them instead of demanding an invented value.",
+    "option_rationales_es": {
+      "A": "La temperatura no resuelve una contradicción: a 0 el modelo sigue teniendo dos órdenes y sigue eligiendo, solo que de forma más estable hacia un lado o hacia el otro.",
+      "B": "Un desempate vago vuelve a trasladar al modelo la decisión de qué regla gana; sigue sin haber un criterio que diga qué hacer con un campo ausente.",
+      "C": "Registrar el campo ausente no evita que el modelo lo invente antes: el aviso llega después del dato fabricado y no toca la instrucción que lo provoca."
+    },
+    "option_rationales_en": {
+      "A": "Temperature does not resolve a contradiction: at 0 the model still holds two orders and still chooses, only more consistently towards one side or the other.",
+      "B": "A vague tie-breaker hands the choice of which rule wins back to the model; there is still no criterion saying what to do with an absent field.",
+      "C": "Logging the missing field does not stop the model from inventing it first: the warning arrives after the fabricated value and never touches the instruction that provokes it."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Cuando el mismo documento produce valores distintos entre ejecuciones, busca dos reglas que se contradicen. Ni la temperatura, ni un desempate en prosa, ni un aviso posterior eliminan la contradicción: hay que dejar una sola regla y un esquema que admita null.",
+      "tip_en": "When the same document produces different values between runs, look for two rules that contradict each other. Neither temperature, nor a prose tie-breaker, nor a downstream warning removes the contradiction: leave one rule and a schema that accepts null."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "What You Need to Know",
+        "quote": "A system prompt holds the fixed instructions that Claude follows for every input. In a review task, **explicit categorical criteria** define precisely what the model should flag and what it should skip."
+      },
+      {
+        "source_id": "exam-guide-v1.0",
+        "section": "Domain 4 — Task Statement 4.3 (Skills in)",
+        "quote": "Designing schema ﬁelds as optional (nullable) when source documents may not contain the information, preventing the model from fabricating values to satisfy required ﬁelds"
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.1-004",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A literature-review pipeline's system prompt has grown to 3,200 words: every incident since launch added a paragraph, from a bad citation batch to a tone complaint to an outage note. The one rule that matters — every claim carries a source_id from the provided list, and unsupported claims are dropped — sits at line 190 of 240. About one summary in five now cites sources that do not exist, and adding further reminders has changed nothing.",
+    "question": "Which two changes fix the prompt? (Select 2)",
+    "options": {
+      "A": "Rewrite the prompt as a short ordered list of checkable rules, with the citation requirement stated as an explicit criterion near the top.",
+      "B": "Append a final paragraph that repeats the citation rule in capitals, so the model meets it last before answering.",
+      "C": "Raise max_tokens so the model has room to work through the longer prompt before it writes the summary.",
+      "D": "Move the incident history out of the system prompt into a team changelog, keeping only the rules that apply to every request.",
+      "E": "Instruct the model to read the entire prompt before starting and to quote the rule it applied in its answer."
+    },
+    "correct": [
+      "A",
+      "D"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Un prompt que acumula el relato de cada incidente entierra la regla que decide la calidad: cuanto más texto, menos peso relativo tiene la única línea que importa, y las citas inventadas aparecen porque esa línea ya no gobierna la salida. La corrección es doble: dejar solo reglas que valgan para toda petición y reescribirlas como criterios cortos y comprobables, con el de citas en lugar destacado.",
+    "why_correct_en": "A prompt that accumulates the story of every incident buries the rule that decides quality: the more text, the less relative weight the one line that matters carries, and invented citations appear because that line no longer governs the output. The fix is twofold: keep only rules that apply to every request, and rewrite them as short checkable criteria with the citation one stated prominently.",
+    "option_rationales_es": {
+      "B": "Repetir la regla en mayúsculas añade otra capa al mismo montón: no cambia la estructura del prompt ni convierte la regla en un criterio comprobable.",
+      "C": "max_tokens limita la longitud de la respuesta, no la atención del modelo sobre un prompt largo; el problema está en el contenido del prompt, no en el espacio de salida.",
+      "E": "Pedirle que lea todo y cite la regla que aplicó añade una obligación más al prompt y deja la comprobación en manos del modelo; el resultado no gana ninguna garantía."
+    },
+    "option_rationales_en": {
+      "B": "Repeating the rule in capitals adds another layer to the same pile: it changes neither the structure of the prompt nor the rule into a checkable criterion.",
+      "C": "max_tokens bounds the length of the answer, not the model's attention over a long prompt; the problem is in the prompt content, not in the output space.",
+      "E": "Asking the model to read everything and quote the rule it applied adds one more obligation to the prompt and leaves the check with the model; the result gains no guarantee."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Más texto nunca arregla un prompt que ya es demasiado largo: si la opción añade repeticiones, mayúsculas o instrucciones de \"leer con atención\", es distractor. La buena recorta el prompt y prioriza el criterio que importa.",
+      "tip_en": "More text never fixes a prompt that is already too long: if an option adds repetition, capitals or \"read carefully\" instructions, it is a distractor. The right ones trim the prompt and promote the criterion that matters."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "Vague Instructions and Explicit Criteria",
+        "quote": "Vague instructions give the model no clear rule that it can act on to decide what to flag. \"Conservative\" means different things in different contexts."
+      },
+      {
+        "source_id": "lesson-4.1",
+        "section": "What You Need to Know",
+        "quote": "A system prompt holds the fixed instructions that Claude follows for every input. In a review task, **explicit categorical criteria** define precisely what the model should flag and what it should skip."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.1-005",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 6,
+    "scenario_name": "agentic_ai_tools",
+    "scenario": "An on-call agent answers questions about a Kubernetes fleet. Its system prompt is regenerated every 60 seconds from the incident database and now carries the open incidents, pod restart counts and yesterday's latency table, about 9,000 tokens. An operator asks about a pod that began crash-looping a minute ago, and the agent answers from the frozen snapshot with a restart count of zero.",
+    "question": "What is the right correction?",
+    "options": {
+      "A": "Keep the system prompt to the stable role, rules and output contract, and expose fleet state through a tool the agent calls per question, returned as a tool_result.",
+      "B": "Summarise the snapshot so less stale data reaches the model and the fresher fields stand out in the prompt.",
+      "C": "Regenerate the system prompt on every turn instead of every 60 seconds, keeping the same data inside it.",
+      "D": "Move the snapshot to the end of the system prompt, where the model attends to it more strongly than to the opening lines."
+    },
+    "correct": "A",
+    "why_correct_es": "El system prompt es el sitio de las instrucciones fijas que valen para toda petición, no de datos que cambian cada minuto. Un estado vivo metido ahí llega congelado y además invalida la caché del prompt; como herramienta, el agente lo pide en el momento de responder y recibe el valor real.",
+    "why_correct_en": "The system prompt is where fixed instructions that hold for every request belong, not data that changes every minute. Live state placed there arrives frozen and also invalidates prompt caching; as a tool, the agent asks for it at answer time and gets the real value.",
+    "option_rationales_es": {
+      "B": "Resumir datos caducados sigue entregando datos caducados, y el resumen puede eliminar justo el campo que la pregunta necesita.",
+      "C": "Regenerar cada turno reduce la ventana de desfase pero mantiene el diseño equivocado: el prompt sigue siendo un almacén de estado, se paga el prefijo completo en cada llamada y el dato sigue sin poder consultarse bajo demanda.",
+      "D": "Reordenar no aporta frescura; la posición en el prompt no actualiza un valor que se congeló al construirlo."
+    },
+    "option_rationales_en": {
+      "B": "Summarising stale data still delivers stale data, and the summary can drop exactly the field the question needs.",
+      "C": "Regenerating every turn narrows the lag window but keeps the wrong design: the prompt is still a state store, the full prefix is paid on every call, and the data still cannot be queried on demand.",
+      "D": "Reordering adds no freshness; a position in the prompt does not update a value that was frozen when the prompt was built."
+    },
+    "trap": {
+      "kind": "context_inheritance",
+      "tip_es": "Si el prompt transporta estado que cambia (saldos, incidencias, métricas), el fallo es de diseño: esos datos van en un tool_result. Cualquier opción que los reordene, resuma o refresque más a menudo los sigue dejando dentro del prompt.",
+      "tip_en": "If the prompt carries state that changes (balances, incidents, metrics), the defect is structural: that data belongs in a tool_result. Any option that reorders it, summarises it or refreshes it more often still leaves it inside the prompt."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "What You Need to Know",
+        "quote": "A system prompt holds the fixed instructions that Claude follows for every input. In a review task, **explicit categorical criteria** define precisely what the model should flag and what it should skip."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.1-006",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 4,
+    "scenario_name": "developer_productivity",
+    "scenario": "A developer-productivity bot reviews SQL in pull requests. Its system prompt says: \"Treat SELECT * in the payments_reconciliation query as a critical finding.\" It catches that one statement, rates the identical pattern as acceptable in the analytics repository, and misses wide-table scans everywhere else. What the team meant was any SELECT * that reads a table with more than twenty columns.",
+    "question": "Which change makes the rule apply beyond the example it was written from?",
+    "options": {
+      "A": "Enumerate the other queries where SELECT * is critical, so the prompt lists every statement that matters.",
+      "B": "Lower the review temperature so the same pattern is judged the same way in both repositories.",
+      "C": "State the criterion the example stands for — any SELECT * over a wide table, wherever it appears — and keep the named query only as an illustration.",
+      "D": "Add an instruction telling the model to generalise from the payments example to similar cases it encounters."
+    },
+    "correct": "C",
+    "why_correct_es": "Una instrucción construida sobre un caso concreto solo gobierna ese caso: el modelo no puede saber qué lo hacía crítico, así que reproduce la superficie y no el criterio. Hay que nombrar la propiedad que define el hallazgo (SELECT * sobre una tabla ancha) y dejar el ejemplo como ilustración de esa propiedad.",
+    "why_correct_en": "An instruction written around one concrete case governs only that case: the model cannot know what made it critical, so it reproduces the surface form instead of the criterion. Name the property that defines the finding (SELECT * over a wide table) and keep the example as an illustration of that property.",
+    "option_rationales_es": {
+      "A": "Enumerar consultas persigue casos observados: cada tabla nueva vuelve a quedar fuera y el prompt crece sin llegar nunca al criterio.",
+      "B": "La temperatura no arregla una regla que nombra un objeto y no una propiedad; la regla se seguirá aplicando solo a la consulta nombrada.",
+      "D": "Pedirle al modelo que generalice por su cuenta devuelve la definición a su criterio implícito, que es exactamente lo que produjo la incoherencia entre repositorios."
+    },
+    "option_rationales_en": {
+      "A": "Enumerating queries chases observed cases: every new table falls outside again and the prompt grows without ever reaching the criterion.",
+      "B": "Temperature does not fix a rule that names an object instead of a property; the rule will still apply only to the named query.",
+      "D": "Asking the model to generalise on its own returns the definition to its implicit judgement, which is exactly what produced the inconsistency between repositories."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la regla nombra un archivo, una consulta o un ejemplo y no la propiedad que lo hace problemático, solo funciona en ese caso. La respuesta correcta enuncia el criterio y conserva el ejemplo como ilustración.",
+      "tip_en": "If the rule names a file, a query or an example rather than the property that makes it a problem, it works only in that case. The correct answer states the criterion and keeps the example as illustration."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "Vague Instructions and Explicit Criteria",
+        "quote": "It names what to report (bugs, security) and what to skip (style, local patterns). It also names a specific trigger for comment flags: claimed behaviour that contradicts actual behaviour."
+      },
+      {
+        "source_id": "lesson-4.1",
+        "section": "Severity Calibration with Code Examples",
+        "quote": "When the model sees actual code patterns with their severity level, it classifies findings consistently from one invocation to the next."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.1-007",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 1,
+    "scenario_name": "customer_support",
+    "scenario": "A support-quality agent reviews outgoing replies for policy violations: promising refunds, sharing another customer's data, agreeing to unapproved discounts. Its system prompt asks it to raise an issue only when it is at least 90% confident. On a sample of 200 replies it misses 40% of the refund promises, flags harmless phrasing such as \"I'll take care of it\", and rates the same reply differently on consecutive runs.",
+    "question": "What should replace the confidence threshold?",
+    "options": {
+      "A": "Lower the threshold to 70%, so borderline cases reach the reviewer, who can discard the false positives.",
+      "B": "Explicit criteria per violation type naming the phrases and behaviours that count and those that do not, with confidence used only to route borderline findings to a person.",
+      "C": "Have the model output a probability for every sentence and raise an issue only above 0.9.",
+      "D": "Run the review three times and report only the violations found in all three runs, so unstable flags disappear."
+    },
+    "correct": "B",
+    "why_correct_es": "La confianza autodeclarada no está calibrada: el modelo se muestra seguro de violaciones que no existen y duda de las reales, así que un umbral filtra por una señal que no mide acierto. Los criterios explícitos definen qué cuenta como violación; la confianza solo sirve después, para derivar los casos limítrofes a una persona.",
+    "why_correct_en": "Self-reported confidence is not calibrated: the model is sure about violations that do not exist and hesitant about real ones, so a threshold filters on a signal that does not measure accuracy. Explicit criteria define what counts as a violation; confidence only helps afterwards, to route borderline cases to a person.",
+    "option_rationales_es": {
+      "A": "Bajar el umbral cambia qué se descarta, no la calidad de la señal: con la misma calibración mala entran más falsos positivos y siguen faltando los que el modelo no detecta.",
+      "C": "Una probabilidad por frase es la misma confianza con más granularidad; sigue sin definir qué es una violación y no corrige la descalibración.",
+      "D": "Exigir coincidencia en tres pasadas estabiliza la salida a costa de perder violaciones reales que el modelo detecta de forma intermitente, y no define ningún criterio."
+    },
+    "option_rationales_en": {
+      "A": "Lowering the threshold changes what is discarded, not the quality of the signal: with the same bad calibration more false positives get in and the missed ones stay missed.",
+      "C": "A per-sentence probability is the same confidence with finer grain; it still does not define a violation and does not correct the miscalibration.",
+      "D": "Requiring agreement across three passes stabilises the output at the cost of losing real violations the model catches intermittently, and it defines no criterion."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "Un umbral de confianza, un voto entre pasadas o una probabilidad por frase son la misma señal mal calibrada. La respuesta correcta define primero el criterio y deja la confianza solo para enrutar a revisión humana.",
+      "tip_en": "A confidence threshold, a vote across passes or a per-sentence probability are the same badly calibrated signal. The correct answer defines the criterion first and leaves confidence only for routing to human review."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "Why Confidence-Based Filtering Fails",
+        "quote": "LLM self-reported confidence is poorly calibrated. The model is often sure about wrong findings and hesitant about right ones."
+      },
+      {
+        "source_id": "lesson-4.1",
+        "section": "Why Confidence-Based Filtering Fails",
+        "quote": "The order is explicit criteria first, confidence-based routing second. Never skip the first step. The bookshop team writes its criteria first, then routes low-confidence findings to a person."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.1-008",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "multi",
+    "scenario_ref": 3,
+    "scenario_name": "claude_code_cicd",
+    "scenario": "A CI review bot posts four categories: security, bugs, style and documentation. Documentation mismatch is wrong 42% of the time because the team's docstrings are generated, and developers now ignore every comment the bot posts, including a real SQL-injection finding last week. The team wants trust restored this sprint while it rewrites the documentation criteria.",
+    "question": "Which two actions restore trust fastest? (Select 2)",
+    "options": {
+      "A": "Add \"only report high-confidence documentation issues\" and keep all four categories enabled.",
+      "B": "Disable the documentation category for now, keep the other three live, and re-enable it once its precision is measured on a labelled set.",
+      "C": "Post the security findings first, since ordering will push developers to read the category that matters.",
+      "D": "Publish one message explaining the accuracy of each category, so developers can weight them correctly.",
+      "E": "Rewrite the documentation criteria with concrete examples of what counts — a docstring claim that contradicts the code — instead of prose about accuracy."
+    },
+    "correct": [
+      "B",
+      "E"
+    ],
+    "select_n": 2,
+    "why_correct_es": "Los falsos positivos de una categoría contaminan la confianza en todas: con documentación mal al 42%, los desarrolladores dejan de leer también la seguridad. Desactivar temporalmente esa categoría devuelve la confianza al resto de inmediato, y reescribir sus criterios con ejemplos concretos es lo que permite reactivarla con precisión medida.",
+    "why_correct_en": "False positives in one category contaminate trust in all of them: with documentation wrong 42% of the time, developers stop reading the security findings too. Temporarily disabling that category restores trust in the rest immediately, and rewriting its criteria with concrete examples is what lets it come back with measured precision.",
+    "option_rationales_es": {
+      "A": "Otra instrucción de \"alta confianza\" no define qué documento contradice al código y deja activa la fuente de ruido que está destruyendo la confianza.",
+      "C": "Reordenar no elimina las afirmaciones falsas: el desarrollador que ya desconfía sigue viendo el mismo porcentaje de errores, solo que más arriba en el hilo.",
+      "D": "Explicar la precisión de cada categoría no retira ningún hallazgo incorrecto y traslada al lector la carga de descontar mentalmente las categorías malas."
+    },
+    "option_rationales_en": {
+      "A": "Another \"high confidence\" instruction does not define which documentation contradicts the code and leaves the source of the noise that is destroying trust switched on.",
+      "C": "Reordering does not remove wrong claims: the developer who already distrusts the bot sees the same error rate, only higher up the thread.",
+      "D": "Explaining each category's accuracy removes no incorrect finding and shifts onto the reader the burden of mentally discounting the bad categories."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Cuando una categoría arrastra la confianza de todo el sistema, la salida no es convencer al lector ni reordenar la salida, sino apagar esa categoría mientras se reescriben sus criterios con ejemplos. Cualquier opción que la mantenga activa es distractor.",
+      "tip_en": "When one category drags down trust in the whole system, the way out is not persuading the reader or reordering the output, but switching that category off while its criteria are rewritten with examples. Any option that keeps it live is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "The False Positive Trust Problem",
+        "quote": "High false positive rates in one category destroy developer trust in every category, including accurate ones. Trust applies to the whole output."
+      },
+      {
+        "source_id": "lesson-4.1",
+        "section": "The False Positive Trust Problem",
+        "quote": "The fix is to temporarily disable the categories with high false positive rates while you rework their prompts. When the wrong flags are gone, trust in the working categories returns immediately."
+      }
+    ],
+    "difficulty": "hard",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.1-009",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 5,
+    "scenario_name": "data_extraction",
+    "scenario": "A quality-check agent rates defects in invoice extractions as critical, major or minor. The system prompt defines the levels in prose: \"Critical: issues that could cause financial loss or regulatory exposure. Major: issues that would require rework. Minor: cosmetic issues.\" Two reviewers comparing its ratings on the same 50 invoices agree with only 61% of its critical calls, and one truncated tax id is rated critical on one invoice and minor on another.",
+    "question": "Which change makes the severity ratings consistent?",
+    "options": {
+      "A": "Add \"use your best judgement and stay consistent across documents\", so the model applies the definitions the same way each time.",
+      "B": "Ask for a confidence score beside each severity and re-rate only the low-confidence findings.",
+      "C": "Reduce the taxonomy to critical and minor, so there is less room for disagreement between adjacent levels.",
+      "D": "Replace the prose definitions with one concrete example per level, showing the actual pattern that belongs in it."
+    },
+    "correct": "D",
+    "why_correct_es": "Las definiciones en prosa obligan al modelo a interpretar qué significa \"podría causar pérdida financiera\", y esa interpretación cambia de un documento a otro. Un ejemplo concreto por nivel fija el patrón que corresponde a cada severidad y produce clasificaciones estables entre invocaciones.",
+    "why_correct_en": "Prose definitions force the model to interpret what \"could cause financial loss\" means, and that interpretation shifts from one document to the next. One concrete example per level fixes the pattern that belongs to each severity and produces stable classifications between invocations.",
+    "option_rationales_es": {
+      "A": "Pedir consistencia es otra instrucción vaga: no dice qué patrón pertenece a cada nivel, así que la ambigüedad que causa la variación sigue intacta.",
+      "B": "Añadir confianza introduce una señal mal calibrada en un problema de definición; recalificar los casos dudosos no evita que el criterio siga sin estar definido.",
+      "C": "Quitar el nivel intermedio oculta parte de la variación, pero cada nivel restante sigue descrito en prosa y los desacuerdos se desplazan al nuevo límite."
+    },
+    "option_rationales_en": {
+      "A": "Asking for consistency is another vague instruction: it does not say which pattern belongs to each level, so the ambiguity that causes the variation stays intact.",
+      "B": "Adding confidence injects a badly calibrated signal into a definition problem; re-rating the doubtful cases does not make the criterion defined.",
+      "C": "Removing the middle level hides part of the variation, but each remaining level is still described in prose and the disagreements move to the new boundary."
+    },
+    "trap": {
+      "kind": "prompt_over_program",
+      "tip_es": "Si la severidad se define con frases (\"podría causar pérdida financiera\") en lugar de con un ejemplo del patrón, la clasificación variará entre ejecuciones. La respuesta correcta añade un ejemplo concreto por nivel.",
+      "tip_en": "If severity is defined with sentences (\"could cause financial loss\") instead of an example of the pattern, classification will vary between runs. The correct answer adds one concrete example per level."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "Severity Calibration with Code Examples",
+        "quote": "The prose forces the model to interpret what \"could cause system failures\" means. The code example removes that ambiguity."
+      },
+      {
+        "source_id": "lesson-4.1",
+        "section": "Severity Calibration with Code Examples",
+        "quote": "When the model sees actual code patterns with their severity level, it classifies findings consistently from one invocation to the next."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  },
+  {
+    "id": "D4-4.1-010",
+    "domain": 4,
+    "subdomain": "4.1",
+    "task_statement": "4.1 — Design prompts with explicit criteria to improve precision and reduce false positives",
+    "type": "scenario_mcq",
+    "item_type": "single",
+    "scenario_ref": 2,
+    "scenario_name": "research_pipeline",
+    "scenario": "A summarisation pipeline sends any sentence to a human reviewer when the model reports confidence below 0.8. Reviewers receive 12% of sentences and most of them are fine, while an invented revenue figure reached the published brief with a reported confidence of 0.97. The team wants to keep the routing layer.",
+    "question": "What has to be in place before that routing can work?",
+    "options": {
+      "A": "Explicit criteria for what makes a sentence supported — every figure traceable to a source_id in the provided list — with confidence used only to route sentences that meet them.",
+      "B": "A lower threshold, so more sentences reach a reviewer and fewer fabrications survive.",
+      "C": "A second model that scores confidence independently, with routing only when the two scores disagree.",
+      "D": "An instruction to be more careful with figures and to re-check each number before writing it."
+    },
+    "correct": "A",
+    "why_correct_es": "La confianza solo ordena hallazgos; no define qué es un hallazgo válido, y aquí el modelo estaba seguro de una cifra inventada. Primero van los criterios explícitos — qué hace que una frase esté respaldada por una fuente — y después el enrutamiento por confianza de los casos que cumplen esos criterios.",
+    "why_correct_en": "Confidence only sorts findings; it does not define a valid finding, and here the model was confident about an invented figure. Explicit criteria come first — what makes a sentence supported by a source — and confidence routing of the cases that meet them comes second.",
+    "option_rationales_es": {
+      "B": "Bajar el umbral manda más frases a revisión sin definir nada: la cifra inventada seguiría llegando con 0.97 y el volumen humano crecería sin mejorar la detección.",
+      "C": "Dos confianzas mal calibradas siguen siendo confianzas; el desacuerdo entre modelos no dice qué frase está respaldada por la fuente.",
+      "D": "Pedir más cuidado es una instrucción vaga: no da al modelo ni al revisor un criterio comprobable sobre qué cuenta como cifra respaldada."
+    },
+    "option_rationales_en": {
+      "B": "Lowering the threshold sends more sentences to review without defining anything: the invented figure would still arrive at 0.97 and the human volume would grow without improving detection.",
+      "C": "Two badly calibrated confidences are still confidences; disagreement between models does not say which sentence a source supports.",
+      "D": "Asking for more care is a vague instruction: it gives neither the model nor the reviewer a checkable criterion for what counts as a supported figure."
+    },
+    "trap": {
+      "kind": "determinism_drift",
+      "tip_es": "La confianza no puede ser el mecanismo que decide qué es válido, porque el modelo puntúa alto lo que inventa. El orden del examen es siempre criterios explícitos primero, enrutamiento por confianza después; cualquier opción que solo mueva el umbral es distractor.",
+      "tip_en": "Confidence cannot be the mechanism that decides what is valid, because the model scores what it invents highly. The exam's order is always explicit criteria first, confidence routing second; any option that only moves the threshold is a distractor."
+    },
+    "citations": [
+      {
+        "source_id": "lesson-4.1",
+        "section": "Why Confidence-Based Filtering Fails",
+        "quote": "Confidence scores are useful for routing low-confidence findings to human review (Task Statement 4.6). They are no substitute for explicit criteria that define what counts as a valid finding."
+      },
+      {
+        "source_id": "lesson-4.1",
+        "section": "Why Confidence-Based Filtering Fails",
+        "quote": "The order is explicit criteria first, confidence-based routing second. Never skip the first step. The bookshop team writes its criteria first, then routes low-confidence findings to a person."
+      }
+    ],
+    "difficulty": "core",
+    "origin": "generated"
+  }
+]
