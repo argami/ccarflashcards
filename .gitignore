@@ -1,16 +1,16 @@
-# Salida del build: la web publicada vive en la rama gh-pages, no aquí.
+# Build output: the published site lives on the gh-pages branch, not here.
 site/
 
-# Entorno local
+# Local environment
 .venv/
 __pycache__/
 *.pyc
 .DS_Store
 
-# Estado y secretos de wrangler (el token de AE y la clave del panel)
+# wrangler state and secrets (the AE token and the panel key)
 sync/.wrangler/
 sync/.dev.vars
 
-# Artefactos generados con el mismo nombre que sus fuentes
+# Generated artifacts that share their name with their sources
 build/ccarflashcards.html
 build/ccarflashcards.apkg
