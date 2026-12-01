@@ -1,26 +1,27 @@
 /**
- * ccarf-sync — almacén de progreso para las flashcards CCAR-F.
+ * ccarf-sync — progress store for the CCAR-F flashcards.
  *
- * Dos verbos, ni un usuario:
+ * Two verbs, no user accounts:
  *   GET  /s/<code>            -> 200 {rev, ts, payload} | 404 {error:"empty"}
  *   PUT  /s/<code>  {rev,payload} -> 200 {rev, ts} | 409 {error:"conflict", rev}
  *
- * El mismo Worker sirve al RPG: basta con cambiar la letra del espacio de
- * claves (`/p/<code>`). Un código vale para las dos cosas, y las partidas
- * viven en claves distintas (s: mazo, p: mundo) sin pisarse. Los eventos del
- * RPG entran en Analytics Engine con el prefijo "rpg-" para no contaminar las
- * cifras de las flashcards.
+ * The same Worker also serves the RPG: just change the key-space letter
+ * (`/p/<code>`). One code works for both, and the saves live under different
+ * keys (s: deck, p: world) without clobbering each other. RPG events land in
+ * Analytics Engine with the "rpg-" prefix so they don't pollute the flashcard
+ * numbers.
  *
- * El código es la única credencial: 10 caracteres en base32 de Crockford.
- * La escritura es optimista (compare-and-swap sobre `rev`), así que dos
- * dispositivos que suben a la vez no se pisan: el segundo recibe 409, relee,
- * mergea y reintenta.
+ * The code is the only credential: 10 Crockford base32 characters.
+ * Writes are optimistic (compare-and-swap on `rev`), so two devices pushing
+ * at once don't stomp on each other: the second gets a 409, re-reads, merges
+ * and retries.
  *
- * Además registra un punto por operación en Analytics Engine para poder contar
- * cuánta gente usa el sync. Nunca se guarda el código en claro: solo su
- * sha256 truncado a 16 hex, que sirve para contar códigos distintos y nada más.
+ * It also records one data point per operation in Analytics Engine so we can
+ * count how many people use the sync. The code is never stored in the clear:
+ * only its sha256 truncated to 16 hex, which is good for counting distinct
+ * codes and nothing else.
  *
- *   GET /stats?k=<STATS_KEY>  -> panel HTML (o JSON con &format=json)
+ *   GET /stats?k=<STATS_KEY>  -> HTML panel (or JSON with &format=json)
  */
 
 const CORS = {
@@ -30,19 +31,19 @@ const CORS = {
   "access-control-max-age": "86400",
 };
 
-const CODE_RE = /^[0-9A-HJKMNP-TV-Z]{10}$/; // Crockford base32, sin I L O U
+const CODE_RE = /^[0-9A-HJKMNP-TV-Z]{10}$/; // Crockford base32, no I L O U
 const MAX_BYTES = 256 * 1024;
-const TTL_SECONDS = 60 * 60 * 24 * 180;      // 6 meses sin actividad
+const TTL_SECONDS = 60 * 60 * 24 * 180;      // 6 months without activity
 const DATASET = "ccarf_sync";
 
 /**
- * Códigos que no cuentan en las estadísticas (los tuyos, los de prueba).
- * Solo el sha256 truncado: el código en claro no se guarda en ningún sitio.
+ * Codes that don't count in the stats (yours, the test ones).
+ * Only the truncated sha256: the clear-text code isn't stored anywhere.
  *   node -e "console.log(require('crypto').createHash('sha256').update('CZP2R3PEE2').digest('hex').slice(0,16))"
  */
 const EXCLUDE = [
-  "9d9bbb1b144fcf30", // CZP2R3PEE2 — el código del autor no cuenta
-  "35fec6be1ac1fcd3", // DB1CARDS01 — prueba del paso a D1
+  "9d9bbb1b144fcf30", // CZP2R3PEE2 — the author's code doesn't count
+  "35fec6be1ac1fcd3", // DB1CARDS01 — test of the move to D1
   "5c410891410b8716", // TESTAE0001
   "ddfa09061b63b3df", // TESTSTATS1
   "61bdb3487ed81633", // ZZZZZZZZZZ
@@ -59,17 +60,17 @@ const EXCLUDE = [
   "848548f4bf4a8189", // DBNNC95XGV
   "d3bcff8e793a820b", // 6J078GQKB1
   "094cc872bb40aa60", // G7YP52M8Z4
-  "2bd1f1386314659a", // prueba de navegador (código no apuntado)
-  "c63b5730c2973133", // ZZQQ7W3K9M — prueba de contador
-  "bc40d8b663da1477", // ZZQQ7W3K9N — prueba de contador
-  "0e57598935fdaf03", // ZZQQ7W3K9P — prueba de país
+  "2bd1f1386314659a", // browser test (code not signed up)
+  "c63b5730c2973133", // ZZQQ7W3K9M — counter test
+  "bc40d8b663da1477", // ZZQQ7W3K9N — counter test
+  "0e57598935fdaf03", // ZZQQ7W3K9P — country test
 ];
-/** El código del autor: excluido de las cifras, pero se lee aparte en el pie del panel. */
+/** The author's code: out of the numbers, but read apart in the panel footer. */
 const OWN_CODE = "CZP2R3PEE2";
 
-/* Las cifras de arriba son las de las flashcards: el RPG escribe en el mismo
-   dataset con los eventos prefijados "rpg-", y sin este filtro sus jugadores
-   se contaban como personas estudiando. */
+/* The numbers above are the flashcard ones: the RPG writes to the same
+   dataset with "rpg-" prefixed events, and without this filter its players
+   were being counted as people studying. */
 const NOT_EXCLUDED =
   " AND blob2 NOT LIKE 'rpg-%'" +
   (EXCLUDE.length ? ` AND blob1 NOT IN (${EXCLUDE.map((h) => `'${h}'`).join(", ")})` : "");
@@ -93,7 +94,7 @@ async function hashCode(code) {
     .join("");
 }
 
-/** Cuántas cartas llevan progreso real y cuántas respuestas hay en el mazo. */
+/** How many cards carry real progress and how many answers the deck holds. */
 function payloadShape(payload) {
   const cards = (payload && payload.cards) || {};
   let withProgress = 0;
@@ -105,7 +106,7 @@ function payloadShape(payload) {
   return { withProgress, answers: Object.keys(answers).length };
 }
 
-/** Id aleatorio de navegador que manda el cliente (no identifica a nadie). */
+/** Random browser id sent by the client (it identifies nobody). */
 const DEV_RE = /^[0-9a-f]{16}$/;
 function countryOf(request) {
   const c = request.cf && request.cf.country;
@@ -123,13 +124,13 @@ function log(env, ctx, h, kind, rev, payload, dev, country) {
   try {
     env.AE.writeDataPoint({
       indexes: [h],
-      // blob4 = país de la conexión (geo de Cloudflare). No es identidad, es
-      // solo para poder decir "alguien desde México" sin adivinar.
+      // blob4 = connection country (Cloudflare geo). Not identity, just
+      // so we can say "someone from Mexico" without guessing.
       blobs: [h, kind, dev || "", country || ""],
       doubles: [rev, shape.withProgress, shape.answers],
     });
   } catch (e) {
-    // la analítica nunca puede romper el sync
+    // analytics must never break the sync
     console.warn("ae write failed", e && e.message);
   }
 }
@@ -159,7 +160,7 @@ async function q(env, sql, ms = 8000) {
   return body.data || [];
 }
 
-/** Suma por día del máximo acumulado de cada código hasta ese día. */
+/** Per-day sum of each code's running maximum up to that day. */
 function answersSeries(rows) {
   const perCode = new Map();
   for (const r of rows) {
@@ -181,7 +182,8 @@ function answersSeries(rows) {
     .map(([day, answers]) => ({ day, answers }));
 }
 
-/* El propio código no cuenta en las estadísticas, pero conviene saber si sigue sincronizando. */
+/* The author's own code doesn't count in the stats, but it's worth knowing
+   whether it's still syncing. */
 async function ownStatus(env) {
   if (!OWN_CODE) return null;
   try {
@@ -239,17 +241,18 @@ function sinEpoch(v) {
 }
 
 /**
- * Cifras que la base sabe exactas.
+ * Numbers the database knows exactly.
  *
- * Analytics Engine guarda el flujo de eventos y no se puede borrar ni corregir:
- * un código de prueba queda ahí para siempre y hay que mantener una lista de
- * exclusiones. La tabla `mazos`, en cambio, es el estado de ahora mismo: filas
- * de verdad, borrables. Así que personas, progreso y respuestas se cuentan
- * aquí, y de AE solo se piden las series y lo que la base no guarda (curva
- * diaria, país, dispositivos, operaciones).
+ * Analytics Engine keeps the event stream and it can't be erased or
+ * corrected: a test code stays there forever and you have to maintain an
+ * exclusion list. The `mazos` table, by contrast, is the state as of right
+ * now: real, deletable rows. So people, progress and answers are counted
+ * here, and AE is only asked for the series and whatever the database doesn't
+ * keep (daily curve, country, devices, operations).
  *
- * Se filtra en JS y no en SQL porque EXCLUDE guarda hashes y la tabla el
- * código en claro: comparar exige calcular el sha256 de cada fila.
+ * The filtering happens in JS and not in SQL because EXCLUDE holds hashes and
+ * the table holds the clear-text code: comparing them requires computing the
+ * sha256 of every row.
  */
 async function cardsSql(env) {
   const db = baseDe(env, "s");
@@ -291,8 +294,8 @@ async function cardsSql(env) {
 
 async function stats(env, format, withCodes, lang) {
   const out = { errors: {}, lang: LANG_OK.includes(lang) ? lang : "es" };
-  // D1 no tiene TTL: la poda por inactividad (180 dias) se aprovecha al abrir
-  // el panel, que es cuando alguien mira de todos modos.
+  // D1 has no TTL: the inactivity pruning (180 days) is piggybacked on opening
+  // the panel, which is when someone looks at it anyway.
   out.podadas = await podar(env, "s");
   const safe = async (name, sql) => {
     try {
@@ -314,9 +317,9 @@ async function stats(env, format, withCodes, lang) {
     `SELECT count(DISTINCT blob1) AS codes FROM ${DATASET}
        WHERE double2 > 0${NOT_EXCLUDED}`
   );
-  // Un código cuenta como "usado en 2º dispositivo" solo si lo han tocado
-  // dos ids de navegador distintos. Antes contaba cualquier lectura, y el
-  // propio navegador que escribe lee antes de cada escritura: salía el 100 %.
+  // A code counts as "used on a 2nd device" only if two different browser
+  // ids have touched it. It used to count any read, and the writing browser
+  // itself reads before every write: it came out at 100 %.
   const onSecondDeviceP = safe(
     "devices",
     `SELECT count() AS codes FROM (
@@ -332,8 +335,8 @@ async function stats(env, format, withCodes, lang) {
         WHERE 1=1${NOT_EXCLUDED} GROUP BY blob1
      )`
   );
-  // curva: respuestas guardadas al final de cada día. Analytics Engine no
-  // admite funciones de ventana, así que el acumulado por código se hace aquí.
+  // curve: answers saved at the end of each day. Analytics Engine has no
+  // window functions, so the running total per code is computed here.
   const answerRowsP = safe(
     "answers_daily",
     `SELECT blob1, toDate(timestamp) AS day, max(double3) AS m
@@ -341,16 +344,16 @@ async function stats(env, format, withCodes, lang) {
       WHERE blob2 IN ('new','push')${NOT_EXCLUDED}
       GROUP BY blob1, day ORDER BY day`
   );
-  // "En línea": códigos que han escrito (no solo abierto) en los últimos 2 min.
+  // "Online": codes that have written (not just opened) in the last 2 min.
   const onlineP = safe(
     "online",
     `SELECT count(DISTINCT blob1) AS codes FROM ${DATASET}
       WHERE blob2 IN ('new','push') AND timestamp > now() - INTERVAL '2' MINUTE${NOT_EXCLUDED}`
   );
-  // Agregado por pais, nunca por codigo: el panel no lista identificadores.
-  // Se colapsa cada codigo a su ultimo estado (max de cartas y respuestas) y
-  // despues se cuenta por pais, para que un codigo no pese doble por escribir
-  // cien veces.
+  // Aggregated by country, never by code: the panel lists no identifiers.
+  // Each code is collapsed to its latest state (max cards and answers) and
+  // then counted per country, so a code doesn't weigh double for writing
+  // a hundred times.
   const perCountryP = safe(
     "by_country",
     `SELECT pais, count() AS codes, countIf(cartas > 0) AS con_progreso,
@@ -416,7 +419,7 @@ async function stats(env, format, withCodes, lang) {
     })),
   };
 
-  // lo que la base sabe exacto manda; AE solo rellena lo que no llega
+  // what the database knows exactly wins; AE only fills in what's missing
   const db = await cardsSql(env);
   if (db) {
     for (const k of ["codes", "with_progress", "answers", "online_2m",
@@ -446,17 +449,17 @@ async function stats(env, format, withCodes, lang) {
   return html(out, env);
 }
 
-/** Código ISO de país → nombre, para que la tabla no sea un jeroglífico. */
+/** ISO country code → name, so the table isn't hieroglyphics. */
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"]/g, (c) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]
   ));
 }
 
-/* ------------------------------------------------------------- idiomas --- */
+/* ----------------------------------------------------------- languages --- */
 /**
- * El panel se lee en español o en inglés: `?lang=en`. El español es lo de
- * siempre, así que es el valor por defecto.
+ * The panel reads in Spanish or English: `?lang=en`. Spanish is the usual
+ * one, so it's the default.
  */
 const LANG_OK = ["es", "en"];
 
@@ -507,7 +510,7 @@ const T = {
   answersS:  ["respuestas", "answers"],
 };
 
-/** Código ISO → nombre del país. Intl viene con el runtime: no hace falta tabla. */
+/** ISO code → country name. Intl ships with the runtime: no table needed. */
 const NOMBRES = {};
 function paisNombre(iso, lang) {
   const k = String(iso || "").toUpperCase();
@@ -526,12 +529,12 @@ function html(out, env) {
   const errs = Object.entries(out.errors || {});
   const lang = out.lang || "es";
 
-  // el titulo de tarjeta reserva dos lineas: 'Respuestas guardadas' parte en dos.
+  // the card title reserves two lines: 'Respuestas guardadas' wraps in two.
   const tr = (key) => {
     const p = T[key] || [key, key];
     return lang === "en" ? p[1] : p[0];
   };
-  // en los titulos de grupo caben los dos en una linea
+  // both fit on one line in the group headings
   const trL = (key) => tr(key);
 
   const card = (label, value, note) => `
@@ -691,16 +694,16 @@ ${errs.length ? `<div class="err">${esc(errs.map(([k, v]) => `${k}: ${v}`).join(
 
 /* --------------------------------------------------------------- /reino --- */
 /**
- * Presencia: una sala por dominio, una por zona. Se entra con un WebSocket y
- * el objeto solo reenvía posiciones a los demás. No toca KV, no escribe
- * analítica y no guarda el código de nadie: al salir el último, se duerme.
+ * Presence: one room per domain, one per zone. You join with a WebSocket and
+ * the object only relays positions to the others. It doesn't touch KV, writes
+ * no analytics and stores nobody's code: when the last one leaves, it sleeps.
  *
  *   GET /reino/<zona>  (Upgrade: websocket)   -> 101
  *     ?n=nombre&p=personaje&a=altura&px=&pz=&r=&hp=&lvl=
- *   mensajes del cliente: {"t":"pos","px":..,"pz":..,"r":..,"hp":..,"lvl":..}
- *   mensajes del servidor: {"t":"join"|"pos"|"bye", id, nombre, personaje, ...}
- * Los ids son efímeros (8 hex por conexión): dos desconocidos se ven sin
- * saber nada el uno del otro salvo el nombre que hayan escrito.
+ *   client messages: {"t":"pos","px":..,"pz":..,"r":..,"hp":..,"lvl":..}
+ *   server messages: {"t":"join"|"pos"|"bye", id, nombre, personaje, ...}
+ * The ids are ephemeral (8 hex per connection): two strangers see each other
+ * knowing nothing about the other beyond the name they typed.
  */
 export class Reino {
   constructor(state, env) {
@@ -708,8 +711,8 @@ export class Reino {
     this.env = env;
   }
 
-  /** La conexión más nueva de cada código es la que cuenta. Así dos pestañas
-   *  abiertas no se pelean ni pintan dos veces al mismo jugador. */
+  /** The newest connection of each code is the one that counts. That way two
+   *  open tabs don't fight or draw the same player twice. */
   activo(ws) {
     const a = ws.deserializeAttachment() || {};
     if (!a.id) return true;
@@ -721,7 +724,7 @@ export class Reino {
     return (a.born || 0) >= max;
   }
 
-  /** Socket más reciente de un id (el que manda). */
+  /** Most recent socket of an id (the one in charge). */
   sock(id) {
     let best = null, born = -1;
     for (const ws of this.state.getWebSockets()) {
@@ -731,15 +734,15 @@ export class Reino {
     return best;
   }
 
-  /** Estado de los duelos. Vive en memoria: un duelo dura menos que la
-   *  hibernación del objeto, y si se pierde, el cliente solo ve "sin duelo". */
+  /** Duel state. Lives in memory: a duel lasts less than the object's
+   *  hibernation, and if it's lost, the client just sees "sin duelo". */
   duelos() {
     if (!this._d) this._d = new Map();
     return this._d;
   }
 
-  /** Daño de una ronda y vida resultante. Acierto pega 10 al rival; fallo
-   *  cuesta 5 a uno mismo. Lo decide el servidor, no el cliente. */
+  /** Damage of one round and the resulting health. A hit deals 10 to the
+   *  rival; a miss costs 5 to yourself. The server decides, not the client. */
   ronda(duelo, r, ok) {
     if (!duelo.ok[r]) duelo.ok[r] = {};
     duelo.ok[r][ok.id] = ok.acierto ? 1 : 0;
@@ -779,8 +782,8 @@ export class Reino {
     const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server);
 
-    // El id sale del código cuando lo hay: la misma persona en dos pestañas
-    // (o recargando) es un solo avatar, no dos. Sin código, uno efímero.
+    // The id comes from the code when present: the same person in two tabs
+    // (or reloading) is one avatar, not two. Without a code, an ephemeral one.
     const codigo = q("c", 12).toUpperCase();
     const id = CODE_RE.test(codigo)
       ? (await hashCode(codigo)).slice(0, 8)
@@ -803,7 +806,7 @@ export class Reino {
       server.send(JSON.stringify({ t: "yo", id }));
     } catch (e) {}
 
-    // quien llega recibe la lista de los que ya están
+    // whoever arrives gets the list of those already here
     for (const ws of this.state.getWebSockets()) {
       if (ws === server) continue;
       const a = ws.deserializeAttachment();
@@ -813,7 +816,7 @@ export class Reino {
         } catch (e) {}
       }
     }
-    // y los demás se enteran de que llegó
+    // and the others learn that they arrived
     this.difundir({ t: "join", ...yo }, server);
 
     return new Response(null, { status: 101, webSocket: client });
@@ -835,12 +838,12 @@ export class Reino {
     const r = Number(d.r) || 0, hp = Number(d.hp) || 0, lvl = Number(d.lvl) || 1;
 
     ws.serializeAttachment({ ...a, px, pz, r, hp, lvl });
-    if (!this.activo(ws)) return;      // pestaña vieja del mismo código: no habla
+    if (!this.activo(ws)) return;      // old tab of the same code: it doesn't speak
     this.difundir({ t: "pos", id: a.id, px, pz, r, hp, lvl }, ws);
   }
 
-  /** Retos, respuestas y resultado. El servidor lleva la cuenta de la vida:
-   *  el premio en EXP lo paga él, así que no se puede falsear desde el cliente. */
+  /** Challenges, answers and result. The server keeps track of health:
+   *  it pays the EXP reward, so it can't be faked from the client. */
   dueloMsg(ws, a, d) {
     const aId = String(d.to || "").slice(0, 12);
     if (d.t === "reto") {
@@ -875,7 +878,7 @@ export class Reino {
       const r = Number(d.r);
       if (!Number.isFinite(r) || r !== duelo.ronda) return;
       const res = this.ronda(duelo, r, { id: a.id, acierto: d.t === "resp" && d.ok === 1 });
-      if (!res) return;                        // falta el otro; se espera su respuesta
+      if (!res) return;                        // the other one is missing; its answer is awaited
       const [h, g] = [duelo.host, duelo.guest];
       const fin = duelo.vida[h] <= 0 || duelo.vida[g] <= 0 || r >= 4;
       const out = { t: "ronda", d: duelo.id, ...res, ronda: r };
@@ -907,7 +910,7 @@ export class Reino {
     for (const w of this.state.getWebSockets()) {
       if (w === ws) continue;
       const b = w.deserializeAttachment() || {};
-      if (b.id === a.id) return;       // esa persona sigue dentro por otra pestaña
+      if (b.id === a.id) return;       // that person is still in through another tab
     }
     this.difundir({ t: "bye", id: a.id }, ws);
   }
@@ -927,18 +930,18 @@ export class Reino {
 /* ------------------------------------------------------------------ main --- */
 
 /* ------------------------------------------------------------------ D1 --- */
-/* Los dos espacios de claves viven en SQLite, cada uno en su propia base:
+/* Both key spaces live in SQLite, each in its own database:
  *
- *   p:  partidas del RPG   -> D1 ccarf-rpg    (tabla partidas)
- *   s:  mazos flashcards   -> D1 ccarf-cards  (tabla mazos)
+ *   p:  RPG saves       -> D1 ccarf-rpg    (partidas table)
+ *   s:  flashcard decks -> D1 ccarf-cards  (mazos table)
  *
- * Dos bases separadas a proposito: cada una tiene su cupo (100.000 filas
- * escritas al dia en el plan gratuito), su propio time travel de 7 dias y su
- * propia poda. Una limpieza agresiva del RPG no puede llevarse por delante los
- * mazos, y las cifras de escritura se leen sin mezclarse.
+ * Two separate databases on purpose: each has its own quota (100,000 rows
+ * written per day on the free plan), its own 7-day time travel and its own
+ * pruning. An aggressive RPG cleanup can't take the decks down with it, and
+ * the write figures are read without mixing.
  *
- * Mientras dura la mudanza se sigue leyendo KV si la fila no existe todavia, y
- * lo que se sirve desde ahi se copia a D1 en el acto.
+ * While the migration lasts, KV is still read if the row doesn't exist yet,
+ * and whatever is served from there is copied to D1 on the spot.
  */
 
 const ESQL = {
@@ -968,7 +971,7 @@ function baseDe(env, ns) {
   if (!dbns) dbns = { p: env.RPG_DB, s: env.CARDS_DB };
   return dbns[ns] || null;
 }
-/** KV solo se mira como respaldo de la mudanza, y solo si se pide. */
+/** KV is only consulted as a migration fallback, and only when asked for. */
 async function deKV(env, ns, code) {
   if (!env.CCARF_KV) return null;
   try {
@@ -987,7 +990,7 @@ async function leerFila(env, ns, code, mirarKV = true) {
     if (fila) return fila;
   }
   if (!mirarKV) return null;
-  // respaldo: existe en el KV viejo, se trae y se deja ya copiado en D1
+  // fallback: it exists in the old KV, bring it over and leave it copied to D1
   const vieja = await deKV(env, ns, code);
   if (!vieja) return null;
   if (db) {
@@ -998,12 +1001,12 @@ async function leerFila(env, ns, code, mirarKV = true) {
   return vieja;
 }
 
-/** GET y PUT sobre la tabla del espacio de claves `ns` ('s' o 'p'). */
+/** GET and PUT over the table of the key space `ns` ('s' or 'p'). */
 async function storeD1(ns, request, env, ctx, code) {
   const db = baseDe(env, ns);
   if (!db) return json({ error: "sin almacen" }, 503);
   const sql = ESQL[ns];
-  const pre = ns === "s" ? "" : "rpg-";   // prefijo de los eventos de analitica
+  const pre = ns === "s" ? "" : "rpg-";   // prefix of the analytics events
 
   if (request.method === "GET") {
     const fila = await leerFila(env, ns, code);
@@ -1036,7 +1039,7 @@ async function storeD1(ns, request, env, ctx, code) {
     let nuevoRev;
     if (fila) {
       const r = await db.prepare(sql.update).bind(ts, texto, code, currentRev).run();
-      if (!r.meta || r.meta.changes !== 1) {           // alguien escribio entre medias
+      if (!r.meta || r.meta.changes !== 1) {           // someone wrote in between
         const otra = await db.prepare(sql.leer).bind(code).first();
         return json({ error: "conflict", rev: otra ? otra.rev : 0 }, 409);
       }
@@ -1060,7 +1063,7 @@ async function storeD1(ns, request, env, ctx, code) {
   return json({ error: "method not allowed" }, 405);
 }
 
-/** Poda por inactividad: D1 no tiene TTL, así que se borra a mano. */
+/** Inactivity pruning: D1 has no TTL, so it's deleted by hand. */
 async function podar(env, ns, dias = 180) {
   const db = baseDe(env, ns);
   if (!db) return 0;
@@ -1096,16 +1099,16 @@ export default {
         url.searchParams.get("codes") === "1", url.searchParams.get("lang"));
     }
 
-    // presencia del RPG: una sala por zona, sin tocar KV
+    // RPG presence: one room per zone, without touching KV
     if (parts[0] === "reino" && parts.length <= 2) {
       if (!env.REINO) return json({ error: "sin presencia" }, 503);
-      // una sola sala para todo el mundo: con una por dominio dos amigos
-      // podían estar a un paso y no verse nunca
+      // a single room for everyone: with one per domain two friends
+      // could be one step apart and never see each other
       return env.REINO.get(env.REINO.idFromName("mundo")).fetch(request);
     }
 
-    /* Mudanza: /copiar trae del KV viejo lo que falte en D1 y /podar borra el
-       KV ya copiado. Valen para los dos espacios: ?ns=s (mazos) o ?ns=p (RPG). */
+    /* Migration: /copiar brings from the old KV what's missing in D1, /podar
+       deletes the KV already copied. Both spaces: ?ns=s (decks) or ?ns=p (RPG). */
     if (parts.length === 1 && (parts[0] === "copiar" || parts[0] === "podar")) {
       if (!env.STATS_KEY || url.searchParams.get("k") !== env.STATS_KEY) {
         return json({ error: "not found" }, 404);
@@ -1137,7 +1140,7 @@ export default {
             } else {
               saltadas++;
             }
-            // la poda nunca copia: si el KV manda, se queda donde esta
+            // pruning never copies: if the KV is authoritative, it stays where it is
             if (parts[0] === "podar" && alDia && !seco) {
               await env.CCARF_KV.delete(k.name);
               borradas++;
@@ -1152,7 +1155,7 @@ export default {
       }
     }
 
-    // dos espacios de claves: s: = mazo de flashcards, p: = partida del RPG
+    // two key spaces: s: = flashcard deck, p: = RPG save
     if (parts.length !== 2 || (parts[0] !== "s" && parts[0] !== "p")) {
       return json({ error: "not found" }, 404);
     }
@@ -1162,18 +1165,18 @@ export default {
     if (!CODE_RE.test(code)) return json({ error: "bad code" }, 400);
     const key = ns + ":" + code;
 
-    // los dos espacios de claves viven en su propia base D1
+    // the two key spaces live in their own D1 database
     if ((ns === "p" && env.RPG_DB) || (ns === "s" && env.CARDS_DB)) {
       return storeD1(ns, request, env, ctx, code);
     }
 
-    // respaldo: KV, solo si la base D1 de ese espacio no esta configurada
+    // fallback: KV, only if that space's D1 database isn't configured
     const kv = ns === "s" ? env.CCARF_KV : (env.CCARF_RPG_KV || env.CCARF_KV);
-    const viejo = ns === "p" ? env.CCARF_KV : null;   // solo mientras dura la mudanza
+    const viejo = ns === "p" ? env.CCARF_KV : null;   // only while the migration lasts
     if (!kv) return json({ error: "sin almacen rpg" }, 503);
 
-    // lee de los dos y se queda con la revision mas alta: el dia que la copia
-    // a medias deje una copia vieja en el namespace nuevo, esta no gana
+    // reads both and keeps the highest revision: the day the half-done copy
+    // leaves an old copy in the new namespace, that one doesn't win
     const leerLosDos = async () => {
       const [a, b] = await Promise.all([
         kv.get(key, { type: "json" }).catch(() => null),
@@ -1227,8 +1230,8 @@ export default {
       try {
         await kv.put(key, JSON.stringify(next), { expirationTtl: TTL_SECONDS });
       } catch (e) {
-        // cuota diaria de escrituras agotada: se intenta en el namespace viejo y,
-        // si tampoco, se avisa para que el cliente reintente mas tarde
+        // daily write quota exhausted: try the old namespace and,
+        // if that fails too, report back so the client retries later
         try {
           if (!viejo) throw e;
           await viejo.put(key, JSON.stringify(next), { expirationTtl: TTL_SECONDS });
