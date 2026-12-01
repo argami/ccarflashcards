@@ -1,34 +1,34 @@
-# Publicar la landing en GitHub Pages
+# Publishing the landing page on GitHub Pages
 
-La carpeta `site/` es el sitio completo y autónomo: no hay build en el servidor, no hay
-dependencias, no hay rutas absolutas. Contiene exactamente cuatro ficheros:
+The `site/` folder is the whole site and stands on its own: there is no build on the server, no
+dependencies, no absolute paths. It contains exactly four files:
 
-| Fichero | Para qué |
+| File | Purpose |
 |---|---|
-| `index.html` | la landing (28 KB) |
-| `ccarflashcards.html` | la app de estudio (307 KB, 79 cartas embebidas) |
-| `ccarflashcards.apkg` | el mazo de Anki (424 KB, 79 notas) |
-| `.nojekyll` | evita que GitHub Pages procese el sitio con Jekyll |
+| `index.html` | the landing page (28 KB) |
+| `ccarflashcards.html` | the study app (307 KB, 79 embedded cards) |
+| `ccarflashcards.apkg` | the Anki deck (424 KB, 79 notes) |
+| `.nojekyll` | stops GitHub Pages from processing the site with Jekyll |
 
-Todo lo que la landing afirma de sí misma se calcula en el build: número de cartas, citas,
-subdominios, tamaño del `.apkg` y fecha. Si añades cartas, se recalcula solo.
+Everything the landing page claims about itself is computed at build time: number of cards, citations,
+sub-domains, `.apkg` size and date. If you add cards, it recalculates on its own.
 
-## Regenerar antes de publicar
+## Regenerate before publishing
 
 ```bash
 cd ~/Documents/wizeline/certificate/anthropic/ccar-f
 .venv/bin/python build/make_app.py     # -> build/ccarflashcards.html
 .venv/bin/python build/make_anki.py    # -> build/ccarflashcards.apkg
-.venv/bin/python build/make_site.py    # -> site/ (landing + copias + .nojekyll)
+.venv/bin/python build/make_site.py    # -> site/ (landing + copies + .nojekyll)
 ```
 
-`make_site.py` falla si queda algún placeholder sin sustituir o si falta alguno de los artefactos.
+`make_site.py` fails if any placeholder is left unreplaced or if any of the artifacts is missing.
 
-> **Publicado:** <https://argami.github.io/ccarflashcards/> — repo `argami/ccarflashcards`, Pages desde
-> `main` / raíz. Verificado: landing 200, app 314.074 B, mazo 434.394 B (`application/octet-stream`).
-> El repo solo contiene `site/`; el proyecto (cards, corpus, build) no se publica.
+> **Published:** <https://argami.github.io/ccarflashcards/> — repo `argami/ccarflashcards`, Pages from
+> `main` / root. Verified: landing 200, app 314,074 B, deck 434,394 B (`application/octet-stream`).
+> The repo holds only `site/`; the project (cards, corpus, build) is not published.
 
-## Opción A — repo dedicado, Pages en la raíz
+## Option A — dedicated repo, Pages at the root
 
 ```bash
 cd ~/Documents/wizeline/certificate/anthropic/ccar-f/site
@@ -39,16 +39,16 @@ gh repo create ccar-f-flashcards --public --source=. --remote=origin --push
 gh api -X POST repos/{owner}/ccar-f-flashcards/pages -f 'source[branch]=main' -f 'source[path]=/'
 ```
 
-Queda en `https://<usuario>.github.io/ccar-f-flashcards/`.
-Los enlaces relativos (`./ccarflashcards.html`, `./ccarflashcards.apkg`) resuelven bien en esa ruta.
+It ends up at `https://<user>.github.io/ccar-f-flashcards/`.
+The relative links (`./ccarflashcards.html`, `./ccarflashcards.apkg`) resolve correctly at that path.
 
-## Opción B — Pages desde una carpeta del repo del proyecto
+## Option B — Pages from a folder in the project repo
 
-Si prefieres publicar desde el repo donde ya vives (con `cards/`, `corpus/`, `build/`, `site/`),
-haz commit de todo y elige `Settings → Pages → Deploy from a branch → main → /site`.
-La carpeta `site/` ya está lista para ser la raíz del sitio.
+If you would rather publish from the repo you already live in (with `cards/`, `corpus/`, `build/`, `site/`),
+commit everything and pick `Settings → Pages → Deploy from a branch → main → /site`.
+The `site/` folder is already set up to be the site root.
 
-Para publicar solo la landing sin el resto del proyecto, añade un `.gitignore` en la raíz:
+To publish only the landing page without the rest of the project, add a `.gitignore` at the root:
 
 ```
 cards/raw/
@@ -57,29 +57,29 @@ corpus/
 ~$*
 ```
 
-## Comprobar en local antes de subir
+## Check locally before pushing
 
 ```bash
 cd site && python3 -m http.server 8899 --bind 127.0.0.1
-# http://127.0.0.1:8899/            landing
+# http://127.0.0.1:8899/            landing page
 # http://127.0.0.1:8899/ccarflashcards.html app
-# http://127.0.0.1:8899/ccarflashcards.apkg debe responder 200 y ~424 KB
+# http://127.0.0.1:8899/ccarflashcards.apkg must return 200 and ~424 KB
 ```
 
-Abrir la landing con doble clic también funciona (`file://`), pero GitHub Pages sirve con
-`http://`, y el `.apkg` se descarga mejor así.
+Opening the landing page by double-clicking works too (`file://`), but GitHub Pages serves over
+`http://`, and the `.apkg` downloads better that way.
 
-## Cosas que conviene saber
+## Things worth knowing
 
-- El `.apkg` pesa 424 KB y no tiene límite de descargas: GitHub Pages sirve ficheros de hasta
-  100 MB sin problema.
-- GitHub Pages tarda uno o dos minutos en publicar el primer despliegue.
-- El progreso del HTML se guarda en el navegador de cada visitante (`localStorage`), no en el
-  servidor. No hay backend, ni cookies, ni analítica.
-- La app de estudio también arranca **en inglés** (`let lang = localStorage.getItem("ccarf_lang_v1") || "en"`);
-  lo que elija el usuario (ES / EN / ES+EN) se guarda en `localStorage` y manda sobre el defecto.
-- La landing está **en inglés por defecto** (`<html lang="en">` y el HTML estático se sirve ya en
-  inglés, así que se lee bien sin JavaScript y no hay parpadeo al cargar). El conmutador ES/EN
-  recuerda la elección en `localStorage` (`ccarf_landing_lang`).
-- Si algún día quieres cambiar el idioma por defecto: en `build/landing_template.html` cambia
-  `var saved = 'en'` y el fallback `|| 'en'`, más `<html lang="en">`. El resto lo hace `make_site.py`.
+- The `.apkg` weighs 424 KB and has no download limit: GitHub Pages serves files up to
+  100 MB without a problem.
+- GitHub Pages takes one or two minutes to publish the first deployment.
+- The HTML's progress is stored in each visitor's browser (`localStorage`), not on the
+  server. There is no backend, no cookies, no analytics.
+- The study app also starts **in English** (`let lang = localStorage.getItem("ccarf_lang_v1") || "en"`);
+  whatever the user picks (ES / EN / ES+EN) is saved in `localStorage` and overrides the default.
+- The landing page is **in English by default** (`<html lang="en">` and the static HTML is already served in
+  English, so it reads fine without JavaScript and there is no flicker on load). The ES/EN switch
+  remembers the choice in `localStorage` (`ccarf_landing_lang`).
+- If some day you want to change the default language: in `build/landing_template.html` change
+  `var saved = 'en'` and the `|| 'en'` fallback, plus `<html lang="en">`. `make_site.py` does the rest.
