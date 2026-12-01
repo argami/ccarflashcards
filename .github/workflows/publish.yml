@@ -43,9 +43,10 @@ jobs:
       - name: comprobaciones
         run: |
           set -e
-          for f in index.html ccarflashcards.html ccarflashcards.apkg og.png .nojekyll; do
+          for f in index.html ccarflashcards.html ccarflashcards.apkg og.png; do
             test -s "site/$f" || { echo "falta site/$f"; exit 1; }
           done
+          test -f site/.nojekyll || { echo "falta site/.nojekyll"; exit 1; }
           app=$(stat -c%s site/ccarflashcards.html)
           test "$app" -gt 1000000 || { echo "app sospechosamente pequeña: $app B"; exit 1; }
           test "$(grep -c 'ccar-sync' site/ccarflashcards.html)" -gt 0 || { echo "la app se quedó sin SYNC_BASE"; exit 1; }
