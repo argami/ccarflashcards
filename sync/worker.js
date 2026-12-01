@@ -619,7 +619,7 @@ function html(out, env) {
  .act{--on-bg:#1a2b47;--on-fg:#f6f4ef}
  .act input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
  .act input:focus-visible ~ .pills{outline:2px solid #c8412f;outline-offset:3px;border-radius:12px}
- .act .pills{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 1px}
+ .act .pills{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 10px}
  .act .pills label{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
    letter-spacing:.04em;padding:4px 7px;border:1px solid #e2ddd2;border-radius:999px;
    color:#8a8578;cursor:pointer}
