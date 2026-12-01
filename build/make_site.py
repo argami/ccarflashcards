@@ -149,6 +149,9 @@ def main():
     else:
         print("aviso: falta build/og.png — ejecuta build/make_og.py para la previsualización")
     shutil.copy2(apkg_src, os.path.join(SITE, "ccarflashcards.apkg"))
+    rd = os.path.join(BUILD, "site_readme.md")
+    if os.path.exists(rd):
+        shutil.copy2(rd, os.path.join(SITE, "README.md"))
     open(os.path.join(SITE, ".nojekyll"), "w").close()
 
     print(f"static elements localized to EN: {localized}")
