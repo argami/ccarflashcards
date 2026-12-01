@@ -1,56 +1,56 @@
 # CCAR-F Flashcards
 
-Mazo de estudio para la certificación Claude Certified Architect – Foundations:
-347 cartas bilingües (ES/EN), 31 fuentes, 652 citas verbatim.
+Study deck for the Claude Certified Architect – Foundations exam:
+347 bilingual cards (ES/EN), 31 sources, 652 verbatim citations.
 
 - App: <https://argami.github.io/ccarflashcards/ccarflashcards.html>
 - Landing: <https://argami.github.io/ccarflashcards/>
-- Mazo Anki: `ccarflashcards.apkg` desde la landing
+- Anki deck: `ccarflashcards.apkg` from the landing page
 
-## Reparto de ramas
+## Branch layout
 
-| Rama | Contenido | Publicada |
+| Branch | Contents | Published |
 |---|---|---|
-| `main` | este árbol: cartas, corpus, build y el Worker de sync | no |
-| `gh-pages` | la web generada (`index.html`, app, `.apkg`, `og.png`) | sí, Pages `/` |
+| `main` | this tree: cards, corpus, build and the sync Worker | no |
+| `gh-pages` | the generated site (`index.html`, app, `.apkg`, `og.png`) | yes, Pages `/` |
 
-**La web no se edita a mano.** Se genera en `site/` (ignorado por git) y GitHub
-Actions la publica en `gh-pages` en cada push a `main`.
+**The site is never edited by hand.** It is built into `site/` (git-ignored) and
+GitHub Actions publishes it to `gh-pages` on every push to `main`.
 
-## Estructura
+## Layout
 
 ```
-cards/      cards.json: las 347 cartas, con citas y respuestas
-corpus/     las 31 fuentes scrapeadas, en texto
-build/      plantillas y scripts (app, landing, Anki, OG)
-sync/       Cloudflare Worker de sincronización (no está publicado)
-reports/    notas de diseño y validación
-.github/    workflow que construye y publica
+cards/      cards.json: the 347 cards, with citations and answers
+corpus/     the 31 scraped sources, as text
+build/      templates and scripts (app, landing, Anki, OG image)
+sync/       Cloudflare Worker for sync (not published)
+reports/    design and validation notes
+.github/    workflow that builds and publishes
 ```
 
-## Construir en local
+## Building locally
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python build/make_app.py      # build/ccarflashcards.html
 .venv/bin/python build/make_anki.py     # build/ccarflashcards.apkg
-.venv/bin/python build/make_site.py     # site/  → listo para publicar
-.venv/bin/python build/make_og.py       # build/og.png (necesita Chrome local)
+.venv/bin/python build/make_site.py     # site/  -> ready to publish
+.venv/bin/python build/make_og.py       # build/og.png (needs local Chrome)
 ```
 
-## Publicar
+## Publishing
 
 ```bash
 git add -A && git commit -m "..." && git push origin main
 ```
 
-El workflow construye, verifica y empuja `site/` a `gh-pages`. No hay que
-tocar la rama `gh-pages` a mano.
+The workflow builds, checks and pushes `site/` to `gh-pages`. There is no reason
+to touch the `gh-pages` branch by hand.
 
-## Worker de sync
+## Sync Worker
 
-`sync/worker.js` sirve `GET/PUT /s/<code>` (flashcards) y `/p/<code>` (RPG),
-sobre KV y dos bases D1. Se despliega a mano, no desde Actions:
+`sync/worker.js` serves `GET/PUT /s/<code>` (flashcards) and `/p/<code>` (RPG),
+over KV and two D1 databases. It is deployed by hand, not from Actions:
 
 ```bash
 cd sync
@@ -58,11 +58,11 @@ node --check worker.js
 npx wrangler@latest deploy
 ```
 
-Secretos, nunca en `wrangler.toml`:
+Secrets, never in `wrangler.toml`:
 
 ```bash
-npx wrangler@latest secret put STATS_KEY      # clave del panel /stats
-npx wrangler@latest secret put CF_AE_TOKEN    # token de lectura de Analytics Engine
+npx wrangler@latest secret put STATS_KEY      # key for the /stats panel
+npx wrangler@latest secret put CF_AE_TOKEN    # Analytics Engine read token
 ```
 
-Panel privado: `/stats?k=<STATS_KEY>`.
+Private panel: `/stats?k=<STATS_KEY>`.

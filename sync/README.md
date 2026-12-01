@@ -24,44 +24,44 @@ OPTIONS                         -> 204 + CORS
   its own. `GET /copiar?k=…&ns=s` copies it into D1, `GET /podar?k=…&ns=s&dry=1` shows what would be deleted.
 - CORS is `*` so the app works from `file://` as well as from the Pages origin.
 
-## Cuánta gente usa el sync
+## How many people use sync
 
-Cada `GET` y cada `PUT` deja un punto en Analytics Engine (dataset `ccarf_sync`): `sha256(código)[:16]`,
-el tipo de operación (`new` / `push` / `pull`) y cuántas cartas llevan progreso. El código **nunca** se
-guarda en claro — solo el hash, que sirve para contar códigos distintos y nada más.
+Every `GET` and every `PUT` drops a point in Analytics Engine (dataset `ccarf_sync`): `sha256(code)[:16]`,
+the operation type (`new` / `push` / `pull`) and how many cards carry progress. The code itself is **never**
+stored in the clear — only the hash, which is good for counting distinct codes and nothing else.
 
-Panel privado:
+Private panel:
 
 ```
 https://ccarf-sync.ccarflashcards.workers.dev/stats?k=<STATS_KEY>
 ```
 
-(`&format=json` devuelve los datos crudos). Dice cuántos códigos distintos existen, cuántos tienen progreso
-real, cuántos se han abierto en un segundo dispositivo, activos a 7/30 días y códigos nuevos por semana.
+(`&format=json` returns the raw data). It reports how many distinct codes exist, how many have real
+progress, how many were opened on a second device, who was active at 7/30 days, and new codes per week.
 
-Puesta en marcha, una sola vez:
+One-time setup:
 
-1. Habilitar Analytics Engine en la cuenta: <https://dash.cloudflare.com/f175941fbba4019838a2d55db28298e6/workers/analytics-engine>
-2. Crear un token con permiso **Account · Account Analytics · Read** (<https://dash.cloudflare.com/profile/api-tokens>).
-3. `npx wrangler secret put CF_AE_TOKEN` y pegar el token.
-4. Descomentar el bloque `[[analytics_engine_datasets]]` de `wrangler.toml` y `npx wrangler@latest deploy`.
+1. Enable Analytics Engine on the account: <https://dash.cloudflare.com/f175941fbba4019838a2d55db28298e6/workers/analytics-engine>
+2. Create a token with **Account · Account Analytics · Read** (<https://dash.cloudflare.com/profile/api-tokens>).
+3. `npx wrangler secret put CF_AE_TOKEN` and paste the token.
+4. Uncomment the `[[analytics_engine_datasets]]` block in `wrangler.toml` and run `npx wrangler@latest deploy`.
 
-Sin el paso 1 el deploy falla con `[code: 10089]`; sin el paso 3 el panel responde 500 con el aviso.
+Without step 1 the deploy fails with `[code: 10089]`; without step 3 the panel answers 500 with a warning.
 
-## Almacén: dos bases D1, una por juego
+## Storage: two D1 databases, one per game
 
-| espacio | juego | base | tabla |
+| prefix | game | database | table |
 |---|---|---|---|
 | `s:` | flashcards | `ccarf-cards` | `mazos` |
 | `p:` | RPG | `ccarf-rpg` | `partidas` |
 
-Van separadas a propósito: **KV da 1.000 escrituras al día para toda la cuenta**, y un día de RPG agotaba el
-cupo y dejaba sin guardar hasta los mazos. D1 da **100.000 filas escritas al día** por plan gratuito, y cada
-base tiene su propio cupo, su propio *time travel* de 7 días y su propia poda. Las cifras de escritura se
-leen sin mezclarse y una limpieza del RPG no puede tocar los mazos.
+They are separate on purpose: **KV allows 1,000 writes a day for the whole account**, and one busy RPG day
+used up the quota and left the decks unsaved. D1 allows **100,000 rows written a day** on the free plan, and
+each database has its own quota, its own 7-day *time travel* and its own pruning. Write counts are read
+without mixing, and a cleanup of the RPG cannot touch the decks.
 
-D1 no tiene TTL: la caducidad de 180 días se aplica con `DELETE FROM mazos WHERE ts < ?` al abrir el panel
-`/stats` (`GET /stats` informa `podadas`).
+D1 has no TTL: the 180-day expiry is applied with `DELETE FROM mazos WHERE ts < ?` when the `/stats` panel is
+opened (`GET /stats` reports `podadas`).
 
 ## Deploy
 
@@ -83,27 +83,27 @@ npx wrangler@latest kv namespace create CCARF_KV   # paste the returned id into 
 - The Worker holds no personal data — just the JSON snapshot the client sends (per-card ok/bad counts,
   stars, deck, theme/language).
 
-## Presencia del RPG (`/reino/<zona>`)
+## RPG presence (`/reino/<zone>`)
 
-El mundo del RPG no tenía canal en vivo, así que dos códigos distintos eran dos
-partidas paralelas: imposible verse. Ahora hay una sala por dominio, servida por
-un Durable Object (`class Reino`) con WebSocket:
+The RPG world had no live channel, so two different codes were two parallel
+games: seeing each other was impossible. There is now one room per domain,
+served by a Durable Object (`class Reino`) over WebSocket:
 
 ```
 GET /reino/<zona>   (Upgrade: websocket)
   ?n=nombre&p=personaje&a=altura&px=&pz=&r=&hp=&lvl=
 ```
 
-- El cliente manda `{"t":"pos",...}` cinco veces por segundo; el objeto lo
-  reenvía a los demás de la sala.
-- Al entrar, el recién llegado recibe un `join` por cada uno de los presentes;
-  al salir se difunde `bye` y el avatar desaparece en todos.
-- No toca KV ni Analytics Engine y **no guarda el código**: solo un id efímero
-  de 8 hex por conexión y el nombre escrito. Cuando se va el último, el objeto
-  se duerme (hibernación con `acceptWebSocket`).
-- `GET /reino/<zona>` sin Upgrade devuelve `{en_la_zona:N}` para depurar.
+- The client sends `{"t":"pos",...}` five times a second; the object relays it
+  to the rest of the room.
+- On join, the newcomer receives one `join` per player present; on leave a `bye`
+  is broadcast and the avatar disappears for everyone.
+- It touches neither KV nor Analytics Engine and **does not store the code**: only
+  an ephemeral 8-hex id per connection plus the typed name. When the last player
+  leaves, the object goes to sleep (hibernation via `acceptWebSocket`).
+- `GET /reino/<zona>` without Upgrade returns `{en_la_zona:N}` for debugging.
 
-Configuración en `wrangler.toml`:
+Configuration in `wrangler.toml`:
 
 ```toml
 [[durable_objects.bindings]]
@@ -115,5 +115,5 @@ tag = "v1"
 new_sqlite_classes = ["Reino"]
 ```
 
-Sin `env.REINO` la ruta responde `503 {error:"sin presencia"}` y el juego sigue
-funcionando en solitario.
+Without `env.REINO` the route answers `503 {error:"sin presencia"}` and the game
+keeps working solo.
