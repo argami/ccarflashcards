@@ -264,7 +264,8 @@ async function cardsSql(env) {
     const ahora = Date.now();
     const o = {
       codes: 0, with_progress: 0, answers: 0,
-      online_2m: 0, active_1h: 0, active_7d: 0, active_30d: 0, last_seen: null,
+      online_2m: 0, active_1h: 0, active_h24: 0, active_h48: 0,
+      active_7d: 0, active_30d: 0, last_seen: null,
     };
     let ultimo = 0;
     for (const f of filas) {
@@ -275,6 +276,8 @@ async function cardsSql(env) {
       const hace = ahora - ts;
       if (hace <= 120e3) o.online_2m++;
       if (hace <= 3600e3) o.active_1h++;
+      if (hace <= 24 * 3600e3) o.active_h24++;
+      if (hace <= 48 * 3600e3) o.active_h48++;
       if (hace <= 7 * 86400e3) o.active_7d++;
       if (hace <= 30 * 86400e3) o.active_30d++;
       let p = null;
@@ -422,8 +425,8 @@ async function stats(env, format, withCodes, lang) {
   // what the database knows exactly wins; AE only fills in what's missing
   const db = await cardsSql(env);
   if (db) {
-    for (const k of ["codes", "with_progress", "answers", "online_2m",
-                     "active_1h", "active_7d", "active_30d"]) {
+    for (const k of ["codes", "with_progress", "answers", "online_2m", "active_1h",
+                     "active_h24", "active_h48", "active_7d", "active_30d"]) {
       out.data[k] = db[k];
     }
     if (db.last_seen) out.data.last_seen = db.last_seen;
@@ -476,6 +479,8 @@ const T = {
   device:    ["2º device", "2nd device"],
   answers:   ["Respondidas", "Saved answers"],
   h1:        ["1 h", "1 h"],
+  h24:       ["24 h", "24 h"],
+  h48:       ["48 h", "48 h"],
   d7:        ["7 días", "7 days"],
   d30:       ["30 días", "30 days"],
   total:     ["Total", "Total"],
@@ -541,6 +546,30 @@ function html(out, env) {
     <div class="card"><div class="k">${label}</div>
       <div class="v">${esc(value)}</div><div class="n">${note || ""}</div></div>`;
 
+  // Active windows: one card, five pills, no JavaScript. The radios are
+  // siblings of the pills and the numbers, so `:checked ~` picks the pair.
+  const AW = [["h1", "aw1"], ["h24", "aw24"], ["h48", "aw48"],
+              ["d7", "aw7"], ["d30", "aw30"]];
+  const CHIP_CSS =
+    AW.map(([, id], k) =>
+      ` .act #${id}:checked~.vals b:nth-child(${k + 1}){visibility:visible}\n`
+    ).join("") +
+    AW.map(([, id], k) =>
+      ` .act #${id}:checked~.pills label:nth-child(${k + 1}){` +
+      `background:var(--on-bg);color:var(--on-fg);border-color:var(--on-bg)}\n`
+    ).join("");
+  const actCard = (v) => `
+    <div class="card act">
+      ${AW.map(([, id], k) =>
+        `<input type="radio" name="aw" id="${id}"${k === 1 ? " checked" : ""}>`
+      ).join("")}
+      <div class="pills">${AW.map(([key, id]) =>
+        `<label for="${id}">${tr(key)}</label>`).join("")}</div>
+      <div class="vals">${AW.map(([key]) =>
+        `<b>${esc(v[key] ?? "—")}</b>`).join("")}</div>
+      <div class="n">${tr("nActive")}</div>
+    </div>`;
+
   const maxW = Math.max(1, ...(d.weekly_new || []).map((w) => w.codes));
   const bars = (d.weekly_new || [])
     .map(
@@ -587,7 +616,18 @@ function html(out, env) {
  @media(max-width:780px){ .grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
  @media(max-width:520px){ .grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
  .fila{display:grid;grid-template-columns:3fr 2fr;gap:12px;align-items:start}
- .fila .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .act{--on-bg:#1a2b47;--on-fg:#f6f4ef}
+ .act input{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+ .act input:focus-visible ~ .pills{outline:2px solid #c8412f;outline-offset:3px;border-radius:12px}
+ .act .pills{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 1px}
+ .act .pills label{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+   letter-spacing:.04em;padding:4px 7px;border:1px solid #e2ddd2;border-radius:999px;
+   color:#8a8578;cursor:pointer}
+ .act .pills label:hover{border-color:#c8412f;color:#1a2b47}
+ .act .vals{display:grid}
+ .act .vals b{grid-area:1/1;font:600 30px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;
+   visibility:hidden;white-space:nowrap;font-weight:600}
+${CHIP_CSS}
  .fila .grid.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
  @media(max-width:780px){ .fila{grid-template-columns:1fr} }
  .card{background:#fffefb;border:1px solid #e2ddd2;border-radius:10px;padding:14px 16px}
@@ -612,6 +652,9 @@ function html(out, env) {
    .k,.n,.sub{color:#8b94a5} td{border-color:#242a31}
    .lang a.on{color:#dfe7f5}
    .bar{background:#e8736a} .err{background:#241f14;border-color:#e8736a;color:#e6c48a}
+   .act{--on-bg:#dfe7f5;--on-fg:#121418}
+   .act .pills label{border-color:#2b3038;color:#8b94a5}
+   .act .pills label:hover{border-color:#e8736a;color:#dfe7f5}
  }
 </style>
 <header>
@@ -632,11 +675,10 @@ function html(out, env) {
   <div class="fila">
     <div>
       <div class="grupo">${trL("gActive")}</div>
-      <div class="grid">
-        ${card(tr("h1"), d.active_1h ?? "—", tr("nActive"))}
-        ${card(tr("d7"), d.active_7d ?? "—", tr("nWeek"))}
-        ${card(tr("d30"), d.active_30d ?? "—", tr("nMonth"))}
-      </div>
+      ${actCard({
+        h1: d.active_1h, h24: d.active_h24, h48: d.active_h48,
+        d7: d.active_7d, d30: d.active_30d,
+      })}
     </div>
     <div>
       <div class="grupo">${trL("gOps")}</div>
