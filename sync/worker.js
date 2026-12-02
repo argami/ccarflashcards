@@ -295,6 +295,151 @@ async function cardsSql(env) {
   }
 }
 
+/* ----------------------------------------------------------- RPG stats --- */
+/* The kingdom writes its saves to D1 (partidas) and its activity to the same
+ * Analytics Engine dataset with the "rpg-" prefix. Both are read here: the
+ * table gives exact figures, the dataset gives who is moving and when.
+ *
+ * Nothing of this leaves the panel: /stats is behind STATS_KEY, no code is
+ * ever shown (only the truncated hash is used to skip your own), and the live
+ * count is the number of open sockets in the realm's Durable Object.
+ */
+
+/** The five exam domains, as the game names them on the map HUD. */
+const ZONES = {
+  "1": ["D1 · AGENTES", "D1 · AGENTS"],
+  "2": ["D2 · HERRAMIENTAS", "D2 · TOOLS"],
+  "3": ["D3 · CONFIGURACIÓN", "D3 · CONFIGURATION"],
+  "4": ["D4 · PROMPTING", "D4 · PROMPTING"],
+  "5": ["D5 · CONTEXTO", "D5 · CONTEXT"],
+};
+
+const RPG_NOT_EXCLUDED =
+  " AND blob2 LIKE 'rpg-%'" +
+  (EXCLUDE.length ? ` AND blob1 NOT IN (${EXCLUDE.map((h) => `'${h}'`).join(", ")})` : "");
+
+/** Open connections in the realm, straight from the Durable Object. */
+async function presenceNow(env) {
+  if (!env.REINO) return null;
+  try {
+    const r = await env.REINO.get(env.REINO.idFromName("mundo")).fetch("https://reino.internal/");
+    const j = await r.json();
+    const n = Number(j && j.en_la_zona);
+    return Number.isFinite(n) ? n : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Exact figures from the save table: who exists and what their sheet says. */
+async function rpgSql(env) {
+  const db = baseDe(env, "p");
+  if (!db) return null;
+  const o = {
+    players: 0, knights: 0, last_seen: null, first_seen: null,
+    active: { h1: 0, h24: 0, d7: 0, d30: 0 },
+    avg: { lvl: 0, exp: 0, hp: 0, coins: 0, beaten: 0, saves: 0 },
+    by_zone: [], by_level: [], from_db: true,
+  };
+  try {
+    const rs = await db.prepare("SELECT code, ts, rev, payload FROM partidas").all();
+    const filas = (rs && rs.results) || [];
+    const zonas = new Map(), niveles = new Map();
+    const sum = { lvl: 0, exp: 0, hp: 0, coins: 0, beaten: 0, saves: 0 };
+    let conFicha = 0, ultimo = 0, primero = Infinity;
+    const ahora = Date.now();
+    for (const f of filas) {
+      if (EXCLUDE.includes(await hashCode(f.code))) continue;
+      o.players++;
+      const ts = Number(f.ts) || 0;
+      if (ts > ultimo) ultimo = ts;
+      if (ts && ts < primero) primero = ts;
+      const hace = ahora - ts;
+      if (hace <= 3600e3) o.active.h1++;
+      if (hace <= 24 * 3600e3) o.active.h24++;
+      if (hace <= 7 * 86400e3) o.active.d7++;
+      if (hace <= 30 * 86400e3) o.active.d30++;
+      let p = null;
+      try { p = JSON.parse(f.payload); } catch (e) { p = null; }
+      if (!p) continue;
+      const lvl = Number(p.lvl) || 1;
+      sum.lvl += lvl;
+      sum.exp += Number(p.exp) || 0;
+      sum.hp += Number(p.hp) || 0;
+      sum.coins += Number(p.coins) || 0;
+      sum.beaten += Array.isArray(p.vencidos) ? p.vencidos.length : 0;
+      sum.saves += Number(f.rev) || 0;
+      conFicha++;
+      if (lvl >= 5) o.knights++;
+      const z = String(p.zona || "—");
+      zonas.set(z, (zonas.get(z) || 0) + 1);
+      niveles.set(lvl, (niveles.get(lvl) || 0) + 1);
+    }
+    if (conFicha) {
+      for (const k in sum) o.avg[k] = sum[k] / conFicha;
+    }
+    if (ultimo) o.last_seen = new Date(ultimo).toISOString().slice(0, 19).replace("T", " ");
+    if (Number.isFinite(primero)) {
+      o.first_seen = new Date(primero).toISOString().slice(0, 19).replace("T", " ");
+    }
+    o.by_zone = [...zonas.entries()].map(([zona, players]) => ({ zona, players }))
+      .sort((a, b) => b.players - a.players);
+    o.by_level = [...niveles.entries()].map(([level, players]) => ({ level, players }))
+      .sort((a, b) => a.level - b.level);
+    return o;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function rpgStats(env) {
+  const out = { errors: {} };
+  const safe = async (name, sql) => {
+    try { return await q(env, sql); } catch (e) {
+      out.errors[name] = String((e && e.message) || e);
+      return [];
+    }
+  };
+  const W = RPG_NOT_EXCLUDED;
+  const [totals, c1h, c24h, c7d, c30d, daily, byCountry] = await Promise.all([
+    safe("r_totals", `SELECT count(DISTINCT blob1) AS codes, count() AS eventos,
+             min(timestamp) AS first_seen, max(timestamp) AS last_seen
+        FROM ${DATASET} WHERE 1=1${W}`),
+    safe("r_1h", `SELECT count(DISTINCT blob1) AS codes FROM ${DATASET}
+       WHERE timestamp > now() - INTERVAL '1' HOUR${W}`),
+    safe("r_24h", `SELECT count(DISTINCT blob1) AS codes FROM ${DATASET}
+       WHERE timestamp > now() - INTERVAL '24' HOUR${W}`),
+    safe("r_7d", `SELECT count(DISTINCT blob1) AS codes FROM ${DATASET}
+       WHERE timestamp > now() - INTERVAL '7' DAY${W}`),
+    safe("r_30d", `SELECT count(DISTINCT blob1) AS codes FROM ${DATASET}
+       WHERE timestamp > now() - INTERVAL '30' DAY${W}`),
+    safe("r_daily", `SELECT toDate(timestamp) AS day, count(DISTINCT blob1) AS players
+        FROM ${DATASET} WHERE blob2 = 'rpg-new'${W} GROUP BY day ORDER BY day`),
+    safe("r_country", `SELECT pais, count() AS players, max(ultima) AS last
+        FROM (
+          SELECT blob1, argMax(blob4, timestamp) AS pais, max(timestamp) AS ultima
+            FROM ${DATASET} WHERE 1=1${W} GROUP BY blob1
+        ) GROUP BY pais ORDER BY players DESC`),
+  ]);
+  const n = (rows, key = "codes") => (rows[0] && Number(rows[0][key])) || 0;
+
+  out.ae = {
+    codes: n(totals), events: n(totals, "eventos"),
+    active: { h1: n(c1h), h24: n(c24h), d7: n(c7d), d30: n(c30d) },
+    first_seen: sinEpoch(totals[0] && totals[0].first_seen),
+    last_seen: sinEpoch(totals[0] && totals[0].last_seen),
+    daily_new: daily.map((r) => ({ day: String(r.day), players: Number(r.players) || 0 })),
+    by_country: byCountry.map((r) => ({
+      country: String(r.pais || "").trim() || "—",
+      players: Number(r.players) || 0,
+      last: sinEpoch(r.last),
+    })),
+  };
+  out.now = await presenceNow(env);
+  out.db = await rpgSql(env);
+  return out;
+}
+
 async function stats(env, format, withCodes, lang) {
   const out = { errors: {}, lang: LANG_OK.includes(lang) ? lang : "es" };
   // D1 has no TTL: the inactivity pruning (180 days) is piggybacked on opening
@@ -436,6 +581,8 @@ async function stats(env, format, withCodes, lang) {
   }
 
   out.data.own = await ownStatus(env);
+  // the kingdom: live connections, its players and their average sheet
+  out.data.rpg = await rpgStats(env);
 
   if (format === "json") {
     if (withCodes) {
@@ -513,6 +660,27 @@ const T = {
   inNums:    ["(está contando en las cifras)", "(counted in the numbers)"],
   cards:     ["cartas con progreso", "cards with progress"],
   answersS:  ["respuestas", "answers"],
+
+  /* ---- the kingdom (RPG): same panel, same key, its own section ---- */
+  gReino:    ["Reino · el juego", "Kingdom · the game"],
+  rNow:      ["En juego ahora", "In play right now"],
+  rPlayers:  ["Jugadores", "Players"],
+  rKnights:  ["Caballeros", "Knights"],
+  rLevel:    ["Nivel medio", "Average level"],
+  rBeaten:   ["Guardianes vencidos", "Guardians beaten"],
+  nNow:      ["conexiones abiertas", "open connections"],
+  nPlayers:  ["fichas en la base", "saves in the database"],
+  nKnights:  ["nivel 5", "level 5"],
+  nLevel:    ["media de todos", "average across all"],
+  nBeaten:   ["media por jugador", "average per player"],
+  rZone:     ["Por zona", "By zone"],
+  rLevels:   ["Por nivel", "By level"],
+  rDaily:    ["Altas por día", "New players per day"],
+  rCountry:  ["Jugadores por país", "Players by country"],
+  cZone:     ["zona", "zone"],
+  nSaves:    ["guardados", "saves"],
+  cLevel:    ["nivel", "level"],
+  cPlayers:  ["jugadores", "players"],
 };
 
 /** ISO code → country name. Intl ships with the runtime: no table needed. */
@@ -527,6 +695,88 @@ function paisNombre(iso, lang) {
     if (nombre && nombre !== k) return nombre;
   } catch (e) {}
   return k;
+}
+
+/** The kingdom's block inside the panel: live, players, averages, by zone. */
+function zonaNombre(z, lang) {
+  const p = ZONES[String(z)];
+  if (!p) return String(z);
+  return lang === "en" ? p[1] : p[0];
+}
+
+function rpgHtml(r, tr, card, esc, lang) {
+  if (!r) return "";
+  const db = r.db || {};
+  const ae = r.ae || {};
+  const avg = db.avg || {};
+  const uno = (v) => (v == null || !Number.isFinite(Number(v)))
+    ? "—" : String(Math.round(Number(v) * 10) / 10);
+  const ent = (v) => (v == null || !Number.isFinite(Number(v))) ? "—" : String(Math.round(Number(v)));
+  const act = db.active || {};
+  const titulo = (txt) => `<h2 style="font:600 13px/1.4 ui-monospace,monospace;letter-spacing:.06em;
+        text-transform:uppercase;color:#8a8578;margin:26px 0 8px">${txt}</h2>`;
+
+  const zonas = (db.by_zone || []);
+  const maxZ = Math.max(1, ...zonas.map((z) => z.players));
+  const filasZona = zonas.length
+    ? `<table>${zonas.map((z) => `<tr><td>${esc(zonaNombre(z.zona, lang))}</td>
+        <td><span class="bar" style="width:${Math.round((z.players / maxZ) * 100)}%"></span></td>
+        <td class="num">${esc(z.players)}</td></tr>`).join("")}</table>`
+    : `<div class="n">${tr("noData")}</div>`;
+
+  const niveles = (db.by_level || []);
+  const maxL = Math.max(1, ...niveles.map((l) => l.players));
+  const filasNivel = niveles.length
+    ? `<table>${niveles.map((l) => `<tr><td>${esc(tr("cLevel"))} ${esc(l.level)}</td>
+        <td><span class="bar" style="width:${Math.round((l.players / maxL) * 100)}%"></span></td>
+        <td class="num">${esc(l.players)}</td></tr>`).join("")}</table>`
+    : `<div class="n">${tr("noData")}</div>`;
+
+  const dias = (ae.daily_new || []).slice(-30);
+  const maxD = Math.max(1, ...dias.map((d) => d.players));
+  const filasDia = dias.length
+    ? `<table>${dias.map((d) => `<tr><td>${esc(String(d.day).slice(5))}</td>
+        <td><span class="bar" style="width:${Math.round((d.players / maxD) * 100)}%"></span></td>
+        <td class="num">${esc(d.players)}</td></tr>`).join("")}</table>`
+    : `<div class="n">${tr("noData")}</div>`;
+
+  const paises = (ae.by_country || []).filter((c) => c.country && c.country !== "—");
+  const filasPais = paises.length
+    ? `<table><tr><td>${tr("cCountry")}</td><td class="num">${tr("cPlayers")}</td>
+         <td>${tr("cLast")}</td></tr>
+       ${paises.map((c) => `<tr><td>${esc(paisNombre(c.country, lang))}</td>
+        <td class="num">${esc(c.players)}</td>
+        <td>${esc(String(c.last || "—").slice(5, 16))}</td></tr>`).join("")}</table>`
+    : `<div class="n">${tr("noData")}</div>`;
+
+  const ventanas = [
+    ["1 h", act.h1], ["24 h", act.h24], ["7 d", act.d7], ["30 d", act.d30],
+  ].map(([k, v]) => `<b>${esc(ent(v))}</b> ${k}`).join(" · ");
+
+  return `
+  <div class="grupo" style="margin-top:34px">${tr("gReino")}</div>
+  <div class="grid">
+    ${card(tr("rNow"), ent(r.now), tr("nNow"))}
+    ${card(tr("rPlayers"), ent(db.players), tr("nPlayers"))}
+    ${card(tr("rKnights"), ent(db.knights), tr("nKnights"))}
+    ${card(tr("rLevel"), uno(avg.lvl), tr("nLevel"))}
+    ${card(tr("rBeaten"), uno(avg.beaten), tr("nBeaten"))}
+  </div>
+  <div class="fila">
+    <div>${titulo(tr("rZone"))}${filasZona}</div>
+    <div>${titulo(tr("rLevels"))}${filasNivel}</div>
+  </div>
+  ${titulo(tr("rDaily"))}${filasDia}
+  ${titulo(tr("rCountry"))}${filasPais}
+  <div class="sub" style="margin-top:18px">
+    ${tr("gActive")}: ${ventanas}
+    · ${tr("last")}: ${esc(db.last_seen || ae.last_seen || tr("noData"))}
+    · ${tr("first")}: ${esc(db.first_seen || ae.first_seen || tr("noData"))}
+  </div>
+  <div class="sub" style="margin-top:4px">
+    exp ${esc(ent(avg.exp))} · hp ${esc(ent(avg.hp))} · coins ${esc(ent(avg.coins))}
+    · ${esc(tr("nSaves"))} ${esc(ent(avg.saves))}
+  </div>`;
 }
 
 function html(out, env) {
@@ -712,6 +962,7 @@ ${
     : ""
 }
 ${answerBars}
+${rpgHtml(d.rpg, tr, card, esc, lang)}
 <div class="sub" style="margin-top:18px;border-top:1px solid #e2ddd2;padding-top:12px">
   ${ownLine(d.own, lang) || ""}
 </div>
