@@ -49,8 +49,10 @@ to touch the `gh-pages` branch by hand.
 
 ## Sync Worker
 
-`sync/worker.js` serves `GET/PUT /s/<code>` (flashcards) and `/p/<code>` (RPG),
-over KV and two D1 databases. It is deployed by hand, not from Actions:
+`sync/worker.js` serves `GET/PUT /s/<code>` (flashcard decks) over KV plus the
+`ccarf-cards` D1. It is deployed by hand, not from Actions. The RPG side (`/p/<code>`,
+the presence room, `/err`) moved to `ccarf-rpg-sync` on 2026-12-15 and lives in
+the `ccarf-rpg` repo:
 
 ```bash
 cd sync

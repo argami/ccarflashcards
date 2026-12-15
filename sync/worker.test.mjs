@@ -22,12 +22,12 @@ async function fresh() {
 }
 
 const put = (rev = 0) =>
-  new Request(`https://sync.test/p/${CODE}`, {
+  new Request(`https://sync.test/s/${CODE}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ rev, payload: { hp: 80, lvl: 2 } }),
+    body: JSON.stringify({ rev, payload: { cards: { q1: { ok: 1 } }, deck: { answers: { q1: 1 } } } }),
   });
-const get = () => new Request(`https://sync.test/p/${CODE}`);
+const get = () => new Request(`https://sync.test/s/${CODE}`);
 
 /** D1 binding whose every operation fails. */
 function dbDown(msg = "D1 unreachable (test)") {
@@ -78,7 +78,7 @@ function dbInsertRace(raceRev = 7) {
   };
 }
 
-/** In-memory D1 for one code, matching the ESQL.p statement shapes. */
+/** In-memory D1 for one code, matching the ESQL.s statement shapes. */
 function dbOk(initialRev) {
   let row = initialRev == null ? null : { rev: initialRev, ts: 1, payload: "{}" };
   return {
@@ -112,7 +112,7 @@ function dbOk(initialRev) {
 /* ---- failures classified as (503 + message), never fabricated conflicts ---- */
 
 test("PUT: D1 fails on the first read -> 503 storage with a message, JSON, no throw", async () => {
-  const res = await (await fresh()).fetch(put(), { ...base, RPG_DB: dbDown() }, {});
+  const res = await (await fresh()).fetch(put(), { ...base, CARDS_DB: dbDown() }, {});
   assert.equal(res.status, 503);
   const j = await res.json();
   assert.equal(j.error, "storage");
@@ -120,13 +120,13 @@ test("PUT: D1 fails on the first read -> 503 storage with a message, JSON, no th
 });
 
 test("GET: D1 down -> 503 storage, not an uncaught exception (1101)", async () => {
-  const res = await (await fresh()).fetch(get(), { ...base, RPG_DB: dbDown() }, {});
+  const res = await (await fresh()).fetch(get(), { ...base, CARDS_DB: dbDown() }, {});
   assert.equal(res.status, 503);
   assert.equal((await res.json()).error, "storage");
 });
 
 test("PUT: insert fails and read-back is empty -> 503 storage, NOT 409 rev:0", async () => {
-  const res = await (await fresh()).fetch(put(), { ...base, RPG_DB: dbInsertFlaky() }, {});
+  const res = await (await fresh()).fetch(put(), { ...base, CARDS_DB: dbInsertFlaky() }, {});
   assert.equal(res.status, 503);
   const j = await res.json();
   assert.equal(j.error, "storage");
@@ -135,7 +135,7 @@ test("PUT: insert fails and read-back is empty -> 503 storage, NOT 409 rev:0", a
 
 test("PUT: insert fails and read-back itself throws -> 503, not a bare 1101", async () => {
   const db = dbDown("D1 flaky (test)"); // every read and write throws
-  const res = await (await fresh()).fetch(put(), { ...base, RPG_DB: db }, {});
+  const res = await (await fresh()).fetch(put(), { ...base, CARDS_DB: db }, {});
   assert.equal(res.status, 503);
   assert.equal((await res.json()).error, "storage");
 });
@@ -153,7 +153,7 @@ test("PUT: update write fails (D1 down at write time) -> 503, not a bare 1101", 
       };
     },
   };
-  const res = await (await fresh()).fetch(put(5), { ...base, RPG_DB: db }, {});
+  const res = await (await fresh()).fetch(put(5), { ...base, CARDS_DB: db }, {});
   assert.equal(res.status, 503);
   assert.equal((await res.json()).error, "storage");
 });
@@ -161,7 +161,7 @@ test("PUT: update write fails (D1 down at write time) -> 503, not a bare 1101", 
 /* ---- conflict paths keep their exact shape (regression guards) ---- */
 
 test("PUT: insert lost a creation race -> still 409 conflict with the live rev", async () => {
-  const res = await (await fresh()).fetch(put(), { ...base, RPG_DB: dbInsertRace(7) }, {});
+  const res = await (await fresh()).fetch(put(), { ...base, CARDS_DB: dbInsertRace(7) }, {});
   assert.equal(res.status, 409);
   const j = await res.json();
   assert.equal(j.error, "conflict");
@@ -181,7 +181,7 @@ test("PUT: rev mismatch against an existing row -> 409 conflict with the live re
       };
     },
   };
-  const res = await (await fresh()).fetch(put(3), { ...base, RPG_DB: db }, {});
+  const res = await (await fresh()).fetch(put(3), { ...base, CARDS_DB: db }, {});
   assert.equal(res.status, 409);
   const j = await res.json();
   assert.equal(j.error, "conflict");
@@ -191,19 +191,19 @@ test("PUT: rev mismatch against an existing row -> 409 conflict with the live re
 /* ---- happy path untouched ---- */
 
 test("PUT: confirmed write advances the rev by one", async () => {
-  const res = await (await fresh()).fetch(put(3), { ...base, RPG_DB: dbOk(3) }, {});
+  const res = await (await fresh()).fetch(put(3), { ...base, CARDS_DB: dbOk(3) }, {});
   assert.equal(res.status, 200);
   assert.equal((await res.json()).rev, 4);
 });
 
 test("PUT: new save goes through insert and comes back with rev 1", async () => {
-  const res = await (await fresh()).fetch(put(0), { ...base, RPG_DB: dbOk(null) }, {});
+  const res = await (await fresh()).fetch(put(0), { ...base, CARDS_DB: dbOk(null) }, {});
   assert.equal(res.status, 200);
   assert.equal((await res.json()).rev, 1);
 });
 
 test("GET: healthy D1 serves the stored row", async () => {
-  const res = await (await fresh()).fetch(get(), { ...base, RPG_DB: dbOk(5) }, {});
+  const res = await (await fresh()).fetch(get(), { ...base, CARDS_DB: dbOk(5) }, {});
   assert.equal(res.status, 200);
   const j = await res.json();
   assert.equal(j.rev, 5);
