@@ -1267,7 +1267,7 @@ export class Reino {
     else duelo.vida[g] -= 5;
     duelo.vida[h] = Math.max(0, duelo.vida[h]);
     duelo.vida[g] = Math.max(0, duelo.vida[g]);
-    return { r, host: ah, guest: ag, vida: { ...duelo.vida } };
+    return { r, okHost: ah, okGuest: ag, vida: { ...duelo.vida } };
   }
 
   difundir(msg, excepto) {
