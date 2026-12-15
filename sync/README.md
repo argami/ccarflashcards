@@ -21,7 +21,19 @@ OPTIONS                         -> 204 + CORS
 - Row `code = <CODE>` in D1 database **`ccarf-cards`** (table `mazos`), one row per code. Payload cap 256 KB
   (real payloads are ~1-2 KB).
 - KV (`s:<CODE>`) is no longer written: it stays as the read-through fallback of the migration and expires on
-  its own. `GET /copiar?k=…&ns=s` copies it into D1, `GET /podar?k=…&ns=s&dry=1` shows what would be deleted.
+  its own. `GET /copiar?k=…&ns=s` copies it into D1, `POST /podar` (key in the JSON body, never the query)
+  migrates and then deletes what is already copied: `POST /podar  {"k":<STATS_KEY>,"ns":"p"|"s","dry":true}`.
+  `GET /podar` answers 405 and a missing or wrong key 401, uniformly (no oracle), and the key is compared
+  timing-safe (hashed to a fixed length, then `crypto.subtle.timingSafeEqual`).
+- Rate limits (per IP, in memory per isolate — a best-effort brake, not a WAF): 60/min on `/s/<code>` and
+  `/p/<code>`, 30/min on `/reino`, 30/min on the key-gated routes (`/stats`, `/copiar`, `/podar`). A limited
+  request answers 429 with `retry-after: 60`. `RATE_SYNC` / `RATE_REALM` / `RATE_ADMIN` (per minute) override
+  a group — tests and `wrangler dev` use small values.
+- The realm's WebSocket (`/reino/<zona>`) no longer takes the save code from the query: the first message of
+  every connection is `{"t":"hola","c":<code>}` and only then the socket gets an id (sha256 prefix, unchanged).
+  Before `hola` a socket receives nothing, relays nothing and does not count as present; a first message that
+  is not a valid `hola` closes 4003. Client messages are capped at 4096 bytes (close 1009) and a sustained
+  burst is dropped and then disconnected (close 4008).
 - CORS is `*` so the app works from `file://` as well as from the Pages origin.
 
 ## How many people use sync
