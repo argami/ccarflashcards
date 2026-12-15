@@ -34,6 +34,7 @@ const CORS = {
 const CODE_RE = /^[0-9A-HJKMNP-TV-Z]{10}$/; // Crockford base32, no I L O U
 const MAX_BYTES = 256 * 1024;
 const TTL_SECONDS = 60 * 60 * 24 * 180;      // 6 months without activity
+const DUELO_VENCIMIENTO = 45_000;            // a duel nobody advances in 45 s closes as a draw
 const DATASET = "ccarf_sync";
 
 /* ------------------------------------------------------- rate limiting --- */
@@ -1067,8 +1068,15 @@ ${errs.length ? `<div class="err">${esc(errs.map(([k, v]) => `${k}: ${v}`).join(
  *   first client message: {"t":"hola","c":<code>}   <- the identity; it does
  *     not ride the query any more, only this message proves a code (P0#17).
  *     Before it the socket has no id: it receives nothing and counts as nobody.
- *   client messages: {"t":"pos","px":..,"pz":..,"r":..,"hp":..,"lvl":..}
- *   server messages: {"t":"join"|"pos"|"bye", id, nombre, personaje, ...}
+ *   client messages: {"t":"pos",...} presence, and the duel verbs:
+ *     {"t":"reto","to":id}    challenges a player; the object records it
+ *                             (host, guest, expiry) and relays {"t":"reto","de":...}
+ *     {"t":"acepta","to":id}  accepts; it only starts a duel over a live reto
+ *                             record of that pair (one reto, one duel),
+ *                             otherwise the sender gets {"t":"retoMal","de":...}
+ *     {"t":"resp"|"timeout","d":duel,...} answers of the duel in course
+ *   server messages: {"t":"join"|"pos"|"bye",...}, {"t":"reto",...},
+ *     {"t":"retoMal",...}, {"t":"duelo",seed,host,guest,...}, {"t":"ronda",...}
  * The ids are ephemeral (8 hex per code): two strangers see each other
  * knowing nothing about the other beyond the name they typed.
  *
@@ -1085,6 +1093,15 @@ const WS_MAX_BYTES = 4096;
 const WS_BURST = 30;            // messages a socket may send at once
 const WS_POR_SEG = 20;          // tokens refilled per second
 const WS_DROP_LIMIT = 60;       // drops in a row -> 4008
+
+/* How long a challenge stays open for its `acepta`. The client affordance is
+   8s (the countdown the guest sees); the server keeps a margin for slow links,
+   and past this the challenge can't start a duel. */
+const RETO_TTL_MS = 15 * 1000;
+
+function retoKey(host, guest) {
+  return host + "|" + guest;
+}
 
 export class Reino {
   constructor(state, env) {
@@ -1115,11 +1132,33 @@ export class Reino {
     return best;
   }
 
-  /** Duel state. Lives in memory: a duel lasts less than the object's
-   *  hibernation, and if it's lost, the client just sees "sin duelo". */
+  /** Duel state. The in-memory map is the play state; a minimal registry row
+   *  (duelo:*) lives in durable storage so expiry and leaves can still close a
+   *  duel even if the object hibernates mid-duel. */
   duelos() {
     if (!this._d) this._d = new Map();
     return this._d;
+  }
+
+  /** Challenges waiting for their `acepta`, keyed host|guest. This is what
+   *  makes a duel consensual: without a live record here nobody can start
+   *  one. Like the duels, they live in memory — a reto expires in seconds. */
+  retos() {
+    if (!this._c) this._c = new Map();
+    return this._c;
+  }
+
+  /** The live challenge <host> threw at <guest>, or null. Expired records
+   *  are pruned here, so age alone closes the door. */
+  retoVivo(host, guest) {
+    const key = retoKey(host, guest);
+    const r = this.retos().get(key);
+    if (!r) return null;
+    if (r.exp <= Date.now()) {
+      this.retos().delete(key);
+      return null;
+    }
+    return r;
   }
 
   /** Damage of one round and the resulting health. A hit deals 10 to the
@@ -1148,6 +1187,59 @@ export class Reino {
       try {
         ws.send(s);
       } catch (e) {}
+    }
+  }
+
+  /** Expiry clock. Every live duel is re-armed when it is created and after
+   *  each completed round; the durable registry rows carry the deadline. */
+  dueloArma(duelo) {
+    duelo.vence = Date.now() + DUELO_VENCIMIENTO;
+    this.state.storage.put(`duelo:${duelo.id}`, { host: duelo.host, guest: duelo.guest, vence: duelo.vence });
+    this.alarmasDuelo();
+  }
+
+  dueloBorrar(id) {
+    this.duelos().delete(id);
+    this.state.storage.delete(`duelo:${id}`);
+    this.alarmasDuelo();
+  }
+
+  async alarmasDuelo() {
+    let proxima = 0;
+    for (const [, v] of await this.state.storage.list({ prefix: "duelo:" })) {
+      if (v.vence && (!proxima || v.vence < proxima)) proxima = v.vence;
+    }
+    if (proxima) await this.state.setAlarm(proxima);
+  }
+
+  /** The referee's safety net: a duel nobody advanced within the window ends in
+   *  a draw, both seats receive the closure even if the object hibernated. */
+  async alarm() {
+    const ahora = Date.now();
+    for (const [k, v] of await this.state.storage.list({ prefix: "duelo:" })) {
+      if (v.vence > ahora) continue;
+      await this.state.storage.delete(k);
+      const id = k.slice("duelo:".length);
+      const duelo = this.duelos().get(id);
+      if (duelo && duelo.fin) continue;       // resolved while we were asleep
+      if (duelo) this.duelos().delete(id);
+      this.difundirDuello({ t: "fin", d: id, fin: { ganador: "empate", vida: duelo ? { ...duelo.vida } : null } }, [v.host, v.guest]);
+    }
+    await this.alarmasDuelo();
+  }
+
+  /** A player who truly leaves abandons every live duel: the remaining seat
+   *  keeps the win. The registry covers duels the object forgot on hibernation. */
+  async abandonaDuelos(id) {
+    for (const [k, v] of await this.state.storage.list({ prefix: "duelo:" })) {
+      if (v.host !== id && v.guest !== id) continue;
+      const did = k.slice("duelo:".length);
+      const duelo = this.duelos().get(did);
+      await this.state.storage.delete(k);
+      if (duelo && duelo.fin) continue;
+      if (duelo) this.duelos().delete(did);
+      const otro = v.host === id ? v.guest : v.host;
+      this.difundirDuello({ t: "fin", d: did, fin: { ganador: otro, vida: duelo ? { ...duelo.vida } : null, exp: 60, coins: 5 } }, [v.host, v.guest]);
     }
   }
 
@@ -1292,12 +1384,23 @@ export class Reino {
       if (!aId || aId === a.id) return;
       const dst = this.sock(aId);
       if (!dst) return;
+      this.retos().set(retoKey(a.id, aId),
+        { host: a.id, guest: aId, exp: Date.now() + RETO_TTL_MS });
       try { dst.send(JSON.stringify({ t: "reto", de: a.id, nombre: a.nombre })); } catch (e) {}
       return;
     }
     if (d.t === "acepta") {
+      if (!aId || aId === a.id) return;
+      // Consent gate: a duel starts only over a live challenge aimed from
+      // <aId> (host) to this sender (guest). A reto expired, consumed or
+      // never thrown leaves no duel — and a retoMal for the sender.
+      if (!this.retoVivo(aId, a.id)) {
+        const dst = this.sock(a.id);
+        try { dst.send(JSON.stringify({ t: "retoMal", de: aId })); } catch (e) {}
+        return;
+      }
       const host = this.sock(aId);
-      if (!host || aId === a.id) return;
+      if (!host) return;
       const ha = host.deserializeAttachment() || {};
       const id = crypto.randomUUID().slice(0, 8);
       const duelo = {
@@ -1306,12 +1409,24 @@ export class Reino {
         nombres: { [aId]: ha.nombre || "rival", [a.id]: a.nombre || "rival" },
         seed: Math.floor(Math.random() * 1e9),
       };
+      this.retos().delete(retoKey(aId, a.id));   // one reto, one duel
       this.duelos().set(id, duelo);
+      this.dueloArma(duelo);
       const msg = { t: "duelo", d: id, seed: duelo.seed, host: duelo.host, guest: duelo.guest,
                     rondas: 5, nombres: duelo.nombres, vida: duelo.vida };
       for (const s2 of [host, this.sock(a.id)]) {
         if (s2) try { s2.send(JSON.stringify(msg)); } catch (e) {}
       }
+      return;
+    }
+    if (d.t === "abandona") {
+      // the client conceded (Escape); the remaining seat keeps the win
+      const duelo = this.duelos().get(String(d.d || ""));
+      if (!duelo || duelo.fin) return;
+      const fin = { ganador: duelo.host === a.id ? duelo.guest : duelo.host,
+                    vida: { ...duelo.vida }, exp: 60, coins: 5 };
+      this.dueloBorrar(duelo.id);
+      this.difundirDuello({ t: "fin", d: duelo.id, fin }, [duelo.host, duelo.guest]);
       return;
     }
     if (d.t === "resp" || d.t === "timeout") {
@@ -1329,9 +1444,10 @@ export class Reino {
         const ganador = duelo.vida[h] === duelo.vida[g] ? "empate"
           : duelo.vida[h] > duelo.vida[g] ? h : g;
         out.fin = { ganador, vida: { ...duelo.vida }, exp: 60, coins: 5 };
-        this.duelos().delete(duelo.id);
+        this.dueloBorrar(duelo.id);
       } else {
         duelo.ronda = r + 1;
+        this.dueloArma(duelo);
       }
       this.difundirDuello(out, [h, g]);
       return;
@@ -1355,6 +1471,7 @@ export class Reino {
       if (b.id === a.id) return;       // that person is still in through another tab
     }
     this.difundir({ t: "bye", id: a.id }, ws);
+    this.abandonaDuelos(a.id);
   }
 
   async webSocketClose(ws, code, reason) {
