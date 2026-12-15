@@ -26,7 +26,7 @@
 
 const CORS = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET,PUT,OPTIONS",
+  "access-control-allow-methods": "GET,PUT,POST,OPTIONS",
   "access-control-allow-headers": "content-type, x-dev",
   "access-control-max-age": "86400",
 };
@@ -205,6 +205,44 @@ function log(env, ctx, h, kind, rev, payload, dev, country) {
     // analytics must never break the sync
     console.warn("ae write failed", e && e.message);
   }
+}
+
+/* ----------------------------------------------------------------- /err --- */
+/** POST /err: one uncaught error from the game ({kind, msg, stack, build,
+ *  zona}). Log-only, no storage: the Workers log (and one "rpg-err" data
+ *  point in the analytics pipeline) is the sink, nothing else is kept.
+ *  Never throws: a broken body just answers 400. */
+function registrarError(request, env) {
+  if (request.method !== "POST") return json({ error: "method" }, 405);
+  const len = Number(request.headers.get("content-length") || "0");
+  if (len > 4096) return json({ error: "too big" }, 413);
+  return request.json()
+    .then((d) => {
+      if (!d || typeof d !== "object") return json({ error: "bad payload" }, 400);
+      const dev = devOf(request);
+      const kind = String(d.kind || "error").slice(0, 24);
+      const msg = String(d.msg || "").slice(0, 400);
+      const stack = String(d.stack || "").slice(0, 1400);
+      const build = String(d.build || "").slice(0, 60);
+      const zona = d.zona == null ? "" : String(d.zona).slice(0, 24);
+      // the Workers log is the sink: `wrangler tail` / dashboard show [err]
+      console.error("[err] " + JSON.stringify({ kind, msg, build, zona, stack }));
+      if (env.AE) {
+        try {
+          env.AE.writeDataPoint({
+            indexes: [dev || "-"],
+            // same pipeline as the sync events: the "rpg-" prefix keeps the
+            // flashcard numbers clean. One point per uncaught error.
+            blobs: [dev || "-", "rpg-err", build, zona],
+            doubles: [1],
+          });
+        } catch (e) {
+          // analytics must never break the sync
+        }
+      }
+      return new Response(null, { status: 204, headers: CORS });
+    })
+    .catch(() => json({ error: "bad payload" }, 400));
 }
 
 /* ---------------------------------------------------------------- /stats --- */
@@ -1058,16 +1096,60 @@ ${errs.length ? `<div class="err">${esc(errs.map(([k, v]) => `${k}: ${v}`).join(
 }
 
 /* --------------------------------------------------------------- /reino --- */
+/** [P0#7] Other browsers render player names as HTML (the fight log and the
+ *  duel result use innerHTML), so a hostile name would execute there. Only
+ *  letters, digits, spaces and the Spanish accent set survive; anything else
+ *  becomes a space, whitespace collapses and the name is trimmed. */
+const NOMBRE_VALIDO_RE = /[^a-zA-Z0-9 áéíóúñÁÉÍÓÚÑ]/g;
+function sanearNombre(v, max) {
+  return (String(v ?? "")
+    .replace(NOMBRE_VALIDO_RE, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max));
+}
+const NOMBRE_MAX = 18;
+
+/** The saved name travels inside the payload blob of PUT /p/<code>: D1 serves
+ *  it back to sessions (and any other surface reading the row), so it is
+ *  cleaned at the door. Only the partidas side carries a player name. */
+function sanearNombreEnSave(ns, p) {
+  if (ns !== "p" || !p || typeof p !== "object" || typeof p.nombre !== "string") return;
+  p.nombre = sanearNombre(p.nombre, NOMBRE_MAX) || "errante";
+}
+
 /**
- * Presence: one room per domain, one per zone. You join with a WebSocket and
- * the object only relays positions to the others. It doesn't touch KV, writes
- * no analytics and stores nobody's code: when the last one leaves, it sleeps.
+ * Presence: one room for the whole world. You join with a WebSocket and
+ * the object only relays positions to the others. It doesn't touch KV and it
+ * doesn't store the code: the claim lives under the presence id (sha256 of
+ * the code, 8 hex), never beside it.
  *
  *   GET /reino/<zona>  (Upgrade: websocket)   -> 101
- *     ?n=nombre&p=personaje&a=altura&px=&pz=&r=&hp=&lvl=
- *   first client message: {"t":"hola","c":<code>}   <- the identity; it does
- *     not ride the query any more, only this message proves a code (P0#17).
- *     Before it the socket has no id: it receives nothing and counts as nobody.
+ *     ?n=nombre&p=personaje&a=altura&px=&pz=&r=&hp=&lvl=     (display only)
+ *
+ *   1. Authentication is the FIRST message of every connection:
+ *        {"t":"hola","c":<code>,"tok":"...?"}
+ *      `c` is the save code — the identity; it does not ride the query
+ *      ([P0#17]), and only this message proves it. `tok` is the proof the
+ *      object minted when that code first claimed its avatar; the client
+ *      keeps it in localStorage, never in the save ([P0#18]). Before the
+ *      hola the socket is a nobody: no id, nothing received, nothing
+ *      relayed, never counted.
+ *   2. Proof granted: the object answers {"t":"yo",id[,"tok"]} (tok only when
+ *      it minted a new one), sends the roster and relays positions. Voice
+ *      ("activo") belongs to the newest PROVEN socket of each identity, so a
+ *      second connection that only knows the code stays mute.
+ *   3. An empty token only claims the identity when no proven socket is
+ *      around and the claim is older than KEEP_MS (default 60 s), which is
+ *      what lets a page reload (token in hand) and a fresh browser (no token
+ *      yet) coexist with a live claim.
+ *   4. Closures, one uniform reason per class ([P0#17]+[P0#18]): 4003
+ *      "who are you" — the first user message is not a parseable hola or the
+ *      code is missing/malformed; 4001 "presence-token" — a well-formed hola
+ *      that did not prove possession (wrong token, or tokenless while the
+ *      identity is claimed/kept); 4001 "presence-hola" — ten seconds without
+ *      any hola. Neither 4003 nor 4001 reveals whether a code exists.
+ *
  *   client messages: {"t":"pos",...} presence, and the duel verbs:
  *     {"t":"reto","to":id}    challenges a player; the object records it
  *                             (host, guest, expiry) and relays {"t":"reto","de":...}
@@ -1109,27 +1191,138 @@ export class Reino {
     this.env = env;
   }
 
+  /** How long a claim survives with nobody around proving it ([P0#18]).
+   *  Short on purpose: it bounds the window a thief would need to race a
+   *  page reload, and any legit client proves itself with its token
+   *  regardless of it. */
+  keep() {
+    const n = Number(this.env && this.env.KEEP_MS);
+    return n > 0 ? n : 60000;
+  }
+
+  /** Any proven socket already carrying this identity (hibernated count). */
+  probado(id) {
+    for (const w of this.state.getWebSockets()) {
+      const b = w.deserializeAttachment() || {};
+      if (b.pr && b.id === id) return true;
+    }
+    return false;
+  }
+
   /** The newest connection of each code is the one that counts. That way two
-   *  open tabs don't fight or draw the same player twice. */
+   *  open tabs don't fight or draw the same player twice. Voice only exists
+   *  for proven sockets: identity first, freshness after ([P0#18]). */
   activo(ws) {
     const a = ws.deserializeAttachment() || {};
-    if (!a.id) return true;
+    if (!a.pr || !a.id) return false;
     let max = -1;
     for (const w of this.state.getWebSockets()) {
       const b = w.deserializeAttachment() || {};
-      if (b.id === a.id && (b.born || 0) > max) max = b.born || 0;
+      if (b.pr && b.id === a.id && (b.born || 0) > max) max = b.born || 0;
     }
     return (a.born || 0) >= max;
   }
 
-  /** Most recent socket of an id (the one in charge). */
+  /** Most recent PROVEN socket of an id (the one in charge). */
   sock(id) {
     let best = null, born = -1;
     for (const ws of this.state.getWebSockets()) {
       const a = ws.deserializeAttachment() || {};
-      if (a.id === id && (a.born || 0) > born) { born = a.born || 0; best = ws; }
+      if (a.pr && a.id === id && (a.born || 0) > born) { born = a.born || 0; best = ws; }
     }
     return best;
+  }
+
+  /** Ghost guard: an accepted socket that never proves anything is cut,
+   *  whatever it is (an old client, a scanner holding a socket open). */
+  temporizar(ws, ms) {
+    this._reloj = this._reloj || new Map();
+    this.quitarTemporizador(ws);
+    const t = setTimeout(() => {
+      this._reloj.delete(ws);
+      const a = ws.deserializeAttachment() || {};
+      if (!a.pr) {
+        try { ws.close(4001, "presence-hola"); } catch (e) {}
+      }
+    }, ms);
+    this._reloj.set(ws, t);
+  }
+
+  quitarTemporizador(ws) {
+    if (!this._reloj) return;
+    const t = this._reloj.get(ws);
+    if (t) { clearTimeout(t); this._reloj.delete(ws); }
+  }
+
+  /** Proof of possession ([P0#18]) over the identity from the message
+   *  ([P0#17]): the first hola, {"t":"hola","c":<code>,"tok":<token?>}. The
+   *  token is what the object minted when this code first claimed the room;
+   *  presenting it re-proves (and a claim older than KEEP_MS frees the
+   *  identity for a fresh browser). A hola whose code isn't a code closes
+   *  4003; a well-formed one that does not prove closes with 4001: knowing
+   *  the code alone no longer gives you the avatar of whoever is playing. */
+  async probar(ws, a, d) {
+    if (a.pr) return;                     // already proven: later holas do nothing
+    this.quitarTemporizador(ws);
+    // The identity is carried by the message itself ([P0#17]) and the claim
+    // lives under the presence id (sha256 of the code, 8 hex), never beside it.
+    const codigo = String(d.c ?? "").toUpperCase();
+    if (!CODE_RE.test(codigo)) return this.cortar(ws, 4003, "who are you");
+    const id = (await hashCode(codigo)).slice(0, 8);
+    const tok = typeof d.tok === "string" ? d.tok.slice(0, 64) : "";
+    let granted = null;
+    try {
+      // one decision at a time: two tokenless hellos must not both mint
+      await this.state.blockConcurrencyWhile(async () => {
+        const key = "c:" + id;
+        const st = (await this.state.storage.get(key)) || null;
+        const now = Date.now();
+        if (tok) {
+          if (st && (tok === st.sec || (st.old || []).includes(tok))) {
+            st.sec = tok;                       // proof, or reclaim of a past secret
+            st.old = (st.old || []).filter((x) => x !== tok);
+            st.last = now;
+            await this.state.storage.put(key, st);
+            granted = {};
+          }
+        } else {
+          const libre = !st || now - (st.last || 0) > this.keep();
+          if (libre && !this.probado(id)) {
+            const nuevo = crypto.randomUUID().replace(/-/g, "");
+            await this.state.storage.put(key, {
+              sec: nuevo,
+              old: st ? [st.sec].concat(st.old || []).slice(0, 3) : [],
+              last: now,
+            });
+            granted = { tok: nuevo };
+          }
+        }
+      });
+    } catch (e) {
+      granted = null;              // storage hiccup: fail closed
+    }
+    if (!granted) {
+      try { ws.close(4001, "presence-token"); } catch (e) {}
+      return;
+    }
+    const na = { ...a, id, pr: 1 };       // id and proof land together
+    ws.serializeAttachment(na);
+    try {
+      ws.send(JSON.stringify(
+        granted.tok ? { t: "yo", id, tok: granted.tok } : { t: "yo", id }
+      ));
+    } catch (e) {}
+    // the room as it stands: proven members only
+    for (const w of this.state.getWebSockets()) {
+      if (w === ws) continue;
+      const b = w.deserializeAttachment();
+      if (b && b.pr && b.id) {
+        const wire = { ...b };
+        delete wire.pr;
+        try { ws.send(JSON.stringify({ t: "join", ...wire })); } catch (e) {}
+      }
+    }
+    this.difundir({ t: "join", ...na, pr: undefined }, ws);
   }
 
   /** Duel state. The in-memory map is the play state; a minimal registry row
@@ -1182,8 +1375,8 @@ export class Reino {
     const s = typeof msg === "string" ? msg : JSON.stringify(msg);
     for (const ws of this.state.getWebSockets()) {
       if (ws === excepto) continue;
-      const a = ws.deserializeAttachment();
-      if (!a || !a.id) continue;   // a socket that hasn't proved a code gets nothing
+      const a = ws.deserializeAttachment() || {};
+      if (!a.pr) continue;           // unproven sockets receive nothing ([P0#18])
       try {
         ws.send(s);
       } catch (e) {}
@@ -1265,14 +1458,16 @@ export class Reino {
     this.state.acceptWebSocket(server);
 
     // The code does not ride the query (P0#17): it arrives in the first
-    // message, {"t":"hola","c":<code>}, and only then the socket gets an id.
-    // Until then it is a nobody: it says nothing, is sent nothing, and is
+    // message, {"t":"hola","c":<code>,"tok":<token?>}, and only then the
+    // socket gets an id — the same person in two tabs (or reloading) is one
+    // avatar, not two, and the claim/proof rides it ([P0#18]). Until the
+    // proof the socket is a nobody: it says nothing, is sent nothing, and is
     // not relayed the room. The display fields still ride the handshake —
     // they are not secrets (the name is sanitized at promotion, P0#7) — and
     // they are stored here for the hola step to pick them up.
-    server.serializeAttachment({
+    const yo = {
       born: Date.now() * 1000 + Math.floor(Math.random() * 999),
-      nombre: q("n", 18) || "errante",
+      nombre: sanearNombre(q("n"), NOMBRE_MAX) || "errante",
       personaje: q("p", 12) || "knight",
       altura: q("a", 6) || "medio",
       px: num("px", 0),
@@ -1280,7 +1475,10 @@ export class Reino {
       r: num("r", 0),
       hp: num("hp", 0),
       lvl: num("lvl", 1),
-    });
+      pr: 0,
+    };
+    server.serializeAttachment(yo);
+    this.temporizar(server, 10000);   // ten seconds without a hola: old client or scanner ([P0#18])
 
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -1323,46 +1521,21 @@ export class Reino {
     // limit: no client message is ever big — oversized means hostile
     const size = typeof raw === "string" ? raw.length : (raw && raw.byteLength) || 0;
     if (size > WS_MAX_BYTES) return this.cortar(ws, 1009, "too big");
-
-    const a = ws.deserializeAttachment() || {};
-
-    // auth: the first message is {"t":"hola","c":<code>}; anything else, or a
-    // code that isn't one, closes 4003 (one uniform reason, no existence oracle)
-    if (!a.id) {
-      let hola = null;
-      try { hola = JSON.parse(raw); } catch (e) {}
-      const code = hola && hola.t === "hola" ? String(hola.c || "").toUpperCase() : "";
-      if (!CODE_RE.test(code)) return this.cortar(ws, 4003, "who are you");
-
-      const id = (await hashCode(code)).slice(0, 8);
-      const yo = { ...a, id, born: Date.now() * 1000 + Math.floor(Math.random() * 999) };
-      ws.serializeAttachment(yo);
-      try {
-        ws.send(JSON.stringify({ t: "yo", id }));
-      } catch (e) {}
-      // whoever is already here greets the newcomer
-      for (const w of this.state.getWebSockets()) {
-        if (w === ws) continue;
-        const b = w.deserializeAttachment();
-        if (b && b.id) {
-          try {
-            ws.send(JSON.stringify({ t: "join", ...b }));
-          } catch (e) {}
-        }
-      }
-      // and the others learn that they arrived
-      this.difundir({ t: "join", ...yo }, ws);
-      return;
-    }
-
     // limit: past the token bucket the message is never acted on or relayed
     if (!this.manguera(ws)) return;
 
-    let d;
-    try {
-      d = JSON.parse(raw);
-    } catch (e) {
-      return;
+    const a = ws.deserializeAttachment() || {};
+    let d = null;
+    try { d = JSON.parse(raw); } catch (e) {}
+
+    // auth ([P0#17]+[P0#18]): before the proof the ONLY legal message is the
+    // first hola, {"t":"hola","c":<code>,"tok":<token?>}. The shape — some
+    // other message, or a code that isn't one — closes 4003 (one uniform
+    // reason, no existence oracle); a well-formed hola goes to the mint /
+    // verify gate, where failing to prove closes with the 4001 class ([P0#18]).
+    if (!a.id) {
+      if (d && d.t === "hola") return this.probar(ws, a, d);
+      return this.cortar(ws, 4003, "who are you");
     }
     if (!d) return;
     if (d.t !== "pos") return this.dueloMsg(ws, a, d);
@@ -1463,12 +1636,13 @@ export class Reino {
   }
 
   olvidar(ws) {
+    this.quitarTemporizador(ws);
     const a = ws.deserializeAttachment() || {};
-    if (!a.id) return;
+    if (!a.pr || !a.id) return;          // a ghost never was here to forget
     for (const w of this.state.getWebSockets()) {
       if (w === ws) continue;
       const b = w.deserializeAttachment() || {};
-      if (b.id === a.id) return;       // that person is still in through another tab
+      if (b.pr && b.id === a.id) return; // that person is still in through another tab
     }
     this.difundir({ t: "bye", id: a.id }, ws);
     this.abandonaDuelos(a.id);
@@ -1588,6 +1762,7 @@ async function storeD1(ns, request, env, ctx, code) {
     if (!body || typeof body !== "object" || !body.payload) {
       return json({ error: "missing payload" }, 400);
     }
+    sanearNombreEnSave(ns, body.payload);
 
     const rev = Number.isInteger(body.rev) ? body.rev : -1;
     const fila = await leerFila(env, ns, code);
@@ -1608,8 +1783,14 @@ async function storeD1(ns, request, env, ctx, code) {
       try {
         await db.prepare(sql.insert).bind(code, ts, texto).run();
       } catch (e) {
-        const otra = await db.prepare(sql.leer).bind(code).first();
-        return json({ error: "conflict", rev: otra ? otra.rev : 0 }, 409);
+        // Only a genuine race (another device created the row first) reads
+        // back a row and answers conflict with its live rev; any other
+        // failure stays a storage error, never a fake "409 rev:0" that would
+        // make the client hot-retry against a dead database.
+        let otra = null;
+        try { otra = await db.prepare(sql.leer).bind(code).first(); } catch (e2) { otra = null; }
+        if (otra && Number.isInteger(otra.rev)) return json({ error: "conflict", rev: otra.rev }, 409);
+        return json({ error: "storage", detail: String((e && e.message) || e) }, 503);
       }
       nuevoRev = 1;
     }
@@ -1676,6 +1857,13 @@ export default {
       }
       return stats(env, url.searchParams.get("format"),
         url.searchParams.get("codes") === "1", url.searchParams.get("lang"));
+    }
+
+    /* Game error reports: the client POSTs {kind, msg, stack, build, zona}
+       (capped at 10 per session) so a crash stops being a silent black
+       screen. Fire-and-forget: log it, answer 204, store nothing. */
+    if (parts.length === 1 && parts[0] === "err") {
+      return registrarError(request, env);
     }
 
     // RPG presence: one room per zone, without touching KV
@@ -1764,7 +1952,14 @@ export default {
 
     // the two key spaces live in their own D1 database
     if ((ns === "p" && env.RPG_DB) || (ns === "s" && env.CARDS_DB)) {
-      return storeD1(ns, request, env, ctx, code);
+      try {
+        return await storeD1(ns, request, env, ctx, code);
+      } catch (e) {
+        // A real storage failure answers 5xx with a message — never an
+        // uncaught exception (bare "error code: 1101") and never a fabricated
+        // 409: the client backs off on 5xx and retries at its own cadence.
+        return json({ error: "storage", detail: String((e && e.message) || e) }, 503);
+      }
     }
 
     // fallback: KV, only if that space's D1 database isn't configured

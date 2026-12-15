@@ -30,10 +30,12 @@ OPTIONS                         -> 204 + CORS
   request answers 429 with `retry-after: 60`. `RATE_SYNC` / `RATE_REALM` / `RATE_ADMIN` (per minute) override
   a group — tests and `wrangler dev` use small values.
 - The realm's WebSocket (`/reino/<zona>`) no longer takes the save code from the query: the first message of
-  every connection is `{"t":"hola","c":<code>}` and only then the socket gets an id (sha256 prefix, unchanged).
-  Before `hola` a socket receives nothing, relays nothing and does not count as present; a first message that
-  is not a valid `hola` closes 4003. Client messages are capped at 4096 bytes (close 1009) and a sustained
-  burst is dropped and then disconnected (close 4008).
+  every connection is `{"t":"hola","c":<code>,"tok":<token?>}` and only then the socket gets an id (sha256
+  prefix) and its proof (`tok`, see the presence section below). Before `hola` a socket receives nothing,
+  relays nothing and does not count as present; a first message that is not a valid `hola` (or whose code
+  doesn't pass `CODE_RE`) closes 4003, and a well-formed `hola` that doesn't prove closes 4001. Client
+  messages are capped at 4096 bytes (close 1009) and a sustained burst is dropped and then disconnected
+  (close 4008).
 - CORS is `*` so the app works from `file://` as well as from the Pages origin.
 
 ## How many people use sync
@@ -103,16 +105,37 @@ served by a Durable Object (`class Reino`) over WebSocket:
 
 ```
 GET /reino/<zona>   (Upgrade: websocket)
-  ?n=nombre&p=personaje&a=altura&px=&pz=&r=&hp=&lvl=
+  ?n=nombre&p=personaje&a=altura&px=&pz=&r=&hp=&lvl=      (display only)
 ```
 
+- **Every connection authenticates and proves itself with one message**
+  ([P0#17]+[P0#18]): its first message is
+  `{"t":"hola","c":<code>,"tok":<token?>}`. The code — never the query — is
+  the identity, and `tok` is a secret the object minted the first time that
+  code claimed the room; the client keeps it in localStorage (never inside
+  the save) and presents it on every reconnect, reload included.
+  Proof granted -> the object answers `{"t":"yo",id[,"tok"]}` (`tok` only when
+  it minted) and the room starts flowing.
+- Voice ("activo") belongs to the newest **proven** socket of each identity: a
+  second client that only knows the code stays invisible and is closed with
+  4001. An empty token may mint only while nobody proven is around and the
+  claim is older than `KEEP_MS` (default 60 s) — that window is what a page
+  reload (client proves from its stored token) and a fresh browser (tokenless
+  claim after the identity has been quiet) are designed around. The closure
+  classes are uniform: 4003 "who are you" for a first message that is not a
+  parseable `hola` or a malformed code, 4001 "presence-token" for a
+  well-formed `hola` that does not prove (wrong token or a kept claim), and
+  4001 "presence-hola" for ten seconds without any `hola`; neither code
+  reveals whether a code exists. Tests: `node test/limits.test.mjs`,
+  `node test/worker-e2e.test.mjs` and `node test/presence.test.mjs`.
 - The client sends `{"t":"pos",...}` five times a second; the object relays it
-  to the rest of the room.
-- On join, the newcomer receives one `join` per player present; on leave a `bye`
-  is broadcast and the avatar disappears for everyone.
-- It touches neither KV nor Analytics Engine and **does not store the code**: only
-  an ephemeral 8-hex id per connection plus the typed name. When the last player
-  leaves, the object goes to sleep (hibernation via `acceptWebSocket`).
+  to the rest of the room. On proven join, the newcomer receives one `join` per
+  player present; on leave a `bye` is broadcast and the avatar disappears for
+  everyone. Ghosts (never proven) receive nothing and appear to nobody.
+- It touches neither KV nor Analytics Engine and **does not store the code**:
+  the claim lives under the same 8-hex id (sha256 of the code) and holds the
+  token plus a timestamp. When the last player leaves, the object goes to
+  sleep (hibernation via `acceptWebSocket`).
 - `GET /reino/<zona>` without Upgrade returns `{en_la_zona:N}` for debugging.
 
 Configuration in `wrangler.toml`:

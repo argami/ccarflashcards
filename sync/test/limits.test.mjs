@@ -7,9 +7,11 @@
  * Covers the primitives the hardened worker adds:
  *   - Limitador: per-bucket/per-IP in-memory rate limiting with TTL windows.
  *   - mismaClave: STATS_KEY compared with a timing-safe equal (never ===).
- *   - Reino.ws gate: {'t':'hola', c:<code>} is the first message of every
- *     socket; nothing else speaks, nothing is relayed to sockets that have
- *     not proven a code, and the room count only counts proven sockets.
+ *   - Reino.ws gate: {'t':'hola', c:<code>, tok:<token?>} is the first message
+ *     of every socket; nothing else speaks, nothing is relayed to sockets
+ *     that have not proven a code, and the room count only counts proven
+ *     sockets. The token claim ([P0#18]) rides the same hola: tokenless
+ *     first claims mint, wrong/kept claims close with the 4001 class.
  *   - Reino.ws limits: one message per socket can't exceed WS_MAX bytes and
  *     a sustained burst is dropped and then disconnected.
  * Plus byte-level asserts on the shipped worker.js (the file the deploy
@@ -73,9 +75,25 @@ const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 8);
 /* Stub of the parts of the Durable Object state the message path touches. */
 
 class FakeState {
-  constructor() { this.sockets = []; }
+  constructor() {
+    this.sockets = [];
+    /* the durable storage `probar` mints under ([P0#18]) and the duel
+     * registry writes to: a map is exactly the surface the worker uses. */
+    const store = new Map();
+    this.storage = {
+      get: async (k) => store.get(k),
+      put: async (k, v) => { store.set(k, v); },
+      delete: async (k) => { store.delete(k); },
+      list: async (o) => {
+        const out = [];
+        for (const [k, v] of store) if (k.startsWith((o && o.prefix) || "")) out.push([k, v]);
+        return out;
+      },
+    };
+  }
   getWebSockets() { return this.sockets; }
   acceptWebSocket(w) { this.sockets.push(w); }
+  blockConcurrencyWhile(fn) { return fn(); }   // one decision at a time: no concurrency in unit stubs
 }
 
 class FakeSocket {
@@ -155,6 +173,33 @@ async function joinProven(code = CODE) {
   assert.equal(ghost.att.id, undefined, 'no id before hola');
 }
 
+/* ------------------------------------------- proof of possession ([18]) -- */
+{
+  // one hola carries the identity AND the proof; a tokenless first claim mints
+  const { ws, reino, st } = await joinProven(CODE);
+  const yo = ws.sent.find((m) => m.t === 'yo');
+  assert.ok(/^[0-9a-f]{32}$/.test(yo.tok), 'a tokenless first claim mints a 32-hex token');
+  assert.equal(ws.att.pr, 1, 'the proven flag lands with the id');
+
+  // presenting the minted token re-proves without minting again
+  const ws2 = new FakeSocket(st);
+  ws2.att = { born: 8, nombre: 'Prober2' };
+  await reino.webSocketMessage(ws2, JSON.stringify({ t: 'hola', c: CODE, tok: yo.tok }));
+  assert.equal(ws2.closed, null, 'the minted token proves');
+  assert.equal((ws2.sent.find((m) => m.t === 'yo') || {}).tok, undefined, 'a valid proof mints nothing');
+
+  // the 4001 class ([P0#18]): a wrong token, or a tokenless claim while a
+  // proven socket of the identity is live, is refused — never ghosted open
+  const ws3 = new FakeSocket(st);
+  await reino.webSocketMessage(ws3, JSON.stringify({ t: 'hola', c: CODE, tok: 'f'.repeat(32) }));
+  assert.equal(ws3.closed && ws3.closed.code, 4001, 'a wrong token is refused with 4001');
+
+  const ws4 = new FakeSocket(st);
+  ws4.att = { born: 9, nombre: 'Prober4' };
+  await reino.webSocketMessage(ws4, JSON.stringify({ t: 'hola', c: CODE }));
+  assert.equal(ws4.closed && ws4.closed.code, 4001, 'a tokenless claim against a live claim is 4001');
+}
+
 /* ------------------------------------------------- Reino message limits -- */
 
 {
@@ -219,6 +264,9 @@ async function joinProven(code = CODE) {
   assert.ok(realm.includes('1009'), 'an oversize WS message is closed with 1009');
   assert.ok(realm.includes('4008'), 'a sustained WS burst ends in 4008');
   assert.ok(realm.includes('4003'), 'a bad WS identity is closed with its own code');
+  assert.ok(realm.includes('4001'), 'the 4001 class covers failed proofs ([P0#18])');
+  assert.ok(realm.includes('blockConcurrencyWhile'), 'claims mint under one decision at a time');
+  assert.ok(realm.includes('String(d.c ?? "")'), 'the code is validated from the first message, not the query');
 }
 
 console.log('limits.test.mjs: all unit checks passed');

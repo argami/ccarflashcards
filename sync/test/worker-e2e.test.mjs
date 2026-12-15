@@ -70,15 +70,30 @@ console.log(`[e2e] worker ready on ${BASE}`);
 
 /* ------------------------------------------------------------------ ws ---- */
 
-function connect(url, firstMsg = null, onOpenExtra = null) {
+/* Tokens minted in earlier scenarios are kept and re-presented, exactly what
+ * the real client does with localStorage ([P0#18]): the claim rides the same
+ * first hola, and a kept identity claimed tokenless is refused (4001) — so a
+ * scenario that reconnects a code proves itself instead of re-minting. */
+const TOKS = new Map();
+const firstMsgFor = (code) => {
+  const tok = TOKS.get(code);
+  return JSON.stringify(tok ? { t: 'hola', c: code, tok } : { t: 'hola', c: code });
+};
+
+const reinoUrl = (q = '') => `ws://127.0.0.1:${PORT}/reino/0${q}`;
+
+function connect(url, code = null, firstText = null) {
   return new Promise((resolve) => {
     const ws = new WebSocket(url);
-    const c = { ws, msgs: [], closed: null, id: null };
+    const c = { ws, msgs: [], closed: null, id: null, tok: null };
     const done = () => { if (!c.res) { c.res = true; resolve(c); } };
     ws.addEventListener('message', (ev) => {
       let d; try { d = JSON.parse(ev.data); } catch { return; }
       c.msgs.push(d);
-      if (d.t === 'yo') c.id = d.id;
+      if (d.t === 'yo') {
+        c.id = d.id;
+        if (d.tok) { c.tok = d.tok; if (code) TOKS.set(code, d.tok); }
+      }
     });
     ws.addEventListener('close', (ev) => {
       c.closed = { code: ev.code, reason: ev.reason || '' };
@@ -86,16 +101,15 @@ function connect(url, firstMsg = null, onOpenExtra = null) {
     });
     ws.addEventListener('error', () => {});
     ws.addEventListener('open', () => {
-      try { if (firstMsg) ws.send(firstMsg); } catch {}
-      if (onOpenExtra) onOpenExtra(c);
+      try {
+        const msg = firstText || (code ? firstMsgFor(code) : null);
+        if (msg) ws.send(msg);
+      } catch {}
     });
     setTimeout(done, 9000);    // give-up deadline: no close event, no yo
     c.wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
 }
-
-const reinoUrl = (q = '') => `ws://127.0.0.1:${PORT}/reino/0${q}`;
-
 /* --------------------------------------------------------------- podar --- */
 /* GET is gone, the key rides the body, wrong/missing keys answer uniformly. */
 
@@ -136,30 +150,32 @@ const reinoUrl = (q = '') => `ws://127.0.0.1:${PORT}/reino/0${q}`;
 
 {
   // the first message must be hola; a pos before it is a closed violation
-  const c = await connect(reinoUrl('?n=Prober&px=1&pz=2'), JSON.stringify({ t: 'pos', px: 1, pz: 2 }));
+  const c = await connect(reinoUrl('?n=Prober&px=1&pz=2'), null, JSON.stringify({ t: 'pos', px: 1, pz: 2 }));
   assert.equal(c.closed && c.closed.code, 4003, 'a socket whose first message is not hola closes 4003');
 
   // hola with a non-code closes 4003 as well
-  const c2 = await connect(reinoUrl(), JSON.stringify({ t: 'hola', c: 'short' }));
+  const c2 = await connect(reinoUrl(), null, JSON.stringify({ t: 'hola', c: 'short' }));
   assert.equal(c2.closed && c2.closed.code, 4003, 'hola with an invalid code closes 4003');
   console.log('[e2e] realm auth gate OK');
 }
 
 {
   // the honest handshake: the code arrives in the first message, never in the
-  // query — and a code left (maliciously) in the query is ignored
-  const c = await connect(reinoUrl(`?c=Z10ZZZZZZZ&n=Prober&px=1&pz=2`), JSON.stringify({ t: 'hola', c: CODE }));
+  // query — and a code left (maliciously) in the query is ignored. Tokenless
+  // the room mints a claim token ([P0#18]): the answer carries it.
+  const c = await connect(reinoUrl(`?c=Z10ZZZZZZZ&n=Prober&px=1&pz=2`), CODE);
   assert.equal(c.closed, null, 'a valid hola keeps the socket open');
   assert.equal(c.id, await sha(CODE), 'the id comes from the hola code, not from the query');
+  assert.ok(/^[0-9a-f]{32}$/.test(c.tok || ''), 'a tokenless first claim mints a 32-hex token ([P0#18])');
   c.ws.close(1000);
   console.log('[e2e] code moved out of the WS query OK');
 }
 
 {
-  // room count: only proven sockets count
+  // room count: only proven sockets count (two fresh codes, both mint)
   const ghost = await connect(reinoUrl());            // opens, never says hola
-  const peek = await connect(reinoUrl('?n=Peek'), JSON.stringify({ t: 'hola', c: 'ZZQQ7W3K9P' }));
-  const c = await connect(reinoUrl('?n=Prober'), JSON.stringify({ t: 'hola', c: CODE }));
+  const peek = await connect(reinoUrl('?n=Peek'), 'ZZQQ7W3K9P');
+  const c = await connect(reinoUrl('?n=Prober'), 'ZZQQ7W3K9M');
   const n = await (await fetch(`${BASE}/reino/0`)).json();
   assert.equal(n.en_la_zona, 2, 'the live count is proven sockets only (2, not 3)');
   ghost.ws.close(1000);
@@ -171,9 +187,9 @@ const reinoUrl = (q = '') => `ws://127.0.0.1:${PORT}/reino/0${q}`;
 {
   // oversize message: 1009, nothing relayed
   const flooderUrl = reinoUrl('?n=Flood&px=1&pz=2');
-  const observer = await connect(reinoUrl('?n=Obs&px=3&pz=4'), JSON.stringify({ t: 'hola', c: 'ZZQQ7W3K9N' }));
+  const observer = await connect(reinoUrl('?n=Obs&px=3&pz=4'), 'ZZQQ7W3K9N');
   const big = JSON.stringify({ t: 'pos', pad: 'x'.repeat(5000) });
-  const c = await connect(flooderUrl, JSON.stringify({ t: 'hola', c: CODE }));
+  const c = await connect(flooderUrl, CODE);   // proves with the minted token
   await c.wait(120);
   c.ws.send(big);
   await c.wait(300);
@@ -187,8 +203,8 @@ const reinoUrl = (q = '') => `ws://127.0.0.1:${PORT}/reino/0${q}`;
 {
   // sustained burst: the first frames relay, the flood is dropped, the socket
   // disconnects (4008) once the drops pile up
-  const observer = await connect(reinoUrl('?n=Obs&px=3&pz=4'), JSON.stringify({ t: 'hola', c: 'ZZQQ7W3K9N' }));
-  const c = await connect(reinoUrl('?n=Flood&px=1&pz=2'), JSON.stringify({ t: 'hola', c: CODE }));
+  const observer = await connect(reinoUrl('?n=Obs&px=3&pz=4'), 'ZZQQ7W3K9N');
+  const c = await connect(reinoUrl('?n=Flood&px=1&pz=2'), CODE);   // proves with the minted token
   await c.wait(120);
   for (let i = 0; i < 300; i++) {
     try { c.ws.send(JSON.stringify({ t: 'pos', px: i, pz: i })); } catch { break; }
