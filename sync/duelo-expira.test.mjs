@@ -57,6 +57,9 @@ function reinoConDuelo() {
   const guest = wsStub({ id: GUEST, born: 2, nombre: "invitado" });
   const state = stateStub(host, guest);
   const r = new Reino(state, {});
+  // consent first (P0#3 gate): the host throws the reto, the guest accepts
+  // over that live record — a bare `acepta` starts nothing.
+  r.dueloMsg(host, host.deserializeAttachment(), { t: "reto", to: GUEST });
   r.dueloMsg(guest, guest.deserializeAttachment(), { t: "acepta", to: HOST });
   const id = [...r.duelos().keys()][0];
   assert.ok(id, "the duel was not created");
@@ -139,6 +142,7 @@ test("a player still present through another tab keeps the duel alive until the 
     const guestNueva = wsStub({ id: GUEST, born: 3, nombre: "b" });
     const state = stateStub(host, guestVieja, guestNueva);
     const r = new Reino(state, {});
+    r.dueloMsg(host, host.deserializeAttachment(), { t: "reto", to: GUEST });  // host challenges first
     r.dueloMsg(guestNueva, guestNueva.deserializeAttachment(), { t: "acepta", to: HOST });
     return { r, state, host, id: [...r.duelos().keys()][0], guestVieja, guestNueva };
   })();
