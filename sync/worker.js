@@ -1481,8 +1481,14 @@ async function storeD1(ns, request, env, ctx, code) {
       try {
         await db.prepare(sql.insert).bind(code, ts, texto).run();
       } catch (e) {
-        const otra = await db.prepare(sql.leer).bind(code).first();
-        return json({ error: "conflict", rev: otra ? otra.rev : 0 }, 409);
+        // Only a genuine race (another device created the row first) reads
+        // back a row and answers conflict with its live rev; any other
+        // failure stays a storage error, never a fake "409 rev:0" that would
+        // make the client hot-retry against a dead database.
+        let otra = null;
+        try { otra = await db.prepare(sql.leer).bind(code).first(); } catch (e2) { otra = null; }
+        if (otra && Number.isInteger(otra.rev)) return json({ error: "conflict", rev: otra.rev }, 409);
+        return json({ error: "storage", detail: String((e && e.message) || e) }, 503);
       }
       nuevoRev = 1;
     }
@@ -1600,7 +1606,14 @@ export default {
 
     // the two key spaces live in their own D1 database
     if ((ns === "p" && env.RPG_DB) || (ns === "s" && env.CARDS_DB)) {
-      return storeD1(ns, request, env, ctx, code);
+      try {
+        return await storeD1(ns, request, env, ctx, code);
+      } catch (e) {
+        // A real storage failure answers 5xx with a message — never an
+        // uncaught exception (bare "error code: 1101") and never a fabricated
+        // 409: the client backs off on 5xx and retries at its own cadence.
+        return json({ error: "storage", detail: String((e && e.message) || e) }, 503);
+      }
     }
 
     // fallback: KV, only if that space's D1 database isn't configured
