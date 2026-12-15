@@ -27,11 +27,16 @@ binding = "AE"
 dataset = "ccarf_sync"
 
 # Migration v1 created the realm's Durable Object (class `Reino`). That class
-# left this Worker on 2026-12-15 and ships in ccarf-rpg-sync now; the tag stays
-# listed because the deployed script's migration history is not editable.
+# left this Worker on 2026-12-15 and ships in ccarf-rpg-sync now; v2 deletes the
+# namespace it used to back (the RPG's presence room: claim tokens + timestamps,
+# all transient by design — the new room mints its own in ccarf-rpg-sync).
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Reino"]
+
+[[migrations]]
+tag = "v2"
+deleted_classes = ["Reino"]
 
 [vars]
 # Cloudflare account (Dashboard -> any zone -> Account ID).

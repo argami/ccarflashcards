@@ -1,0 +1,30 @@
+[
+  {
+    "results": [
+      {
+        "code": "P05STRP001",
+        "rev": 2,
+        "ts": 1797373347150,
+        "payload": "{\"cards\":{\"q1\":{\"ok\":3,\"bad\":1},\"q2\":{\"ok\":0,\"bad\":2}},\"deck\":{\"answers\":{\"q1\":1,\"q2\":2},\"theme\":\"dark\",\"lang\":\"es\"},\"stars\":4}"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "WEUR",
+      "served_by_colo": "MRS",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.2246
+      },
+      "duration": 0.2246,
+      "changes": 0,
+      "last_row_id": 63,
+      "changed_db": false,
+      "size_after": 184320,
+      "rows_read": 1,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]
