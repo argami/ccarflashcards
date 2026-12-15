@@ -26,7 +26,7 @@
 
 const CORS = {
   "access-control-allow-origin": "*",
-  "access-control-allow-methods": "GET,PUT,OPTIONS",
+  "access-control-allow-methods": "GET,PUT,POST,OPTIONS",
   "access-control-allow-headers": "content-type, x-dev",
   "access-control-max-age": "86400",
 };
@@ -133,6 +133,44 @@ function log(env, ctx, h, kind, rev, payload, dev, country) {
     // analytics must never break the sync
     console.warn("ae write failed", e && e.message);
   }
+}
+
+/* ----------------------------------------------------------------- /err --- */
+/** POST /err: one uncaught error from the game ({kind, msg, stack, build,
+ *  zona}). Log-only, no storage: the Workers log (and one "rpg-err" data
+ *  point in the analytics pipeline) is the sink, nothing else is kept.
+ *  Never throws: a broken body just answers 400. */
+function registrarError(request, env) {
+  if (request.method !== "POST") return json({ error: "method" }, 405);
+  const len = Number(request.headers.get("content-length") || "0");
+  if (len > 4096) return json({ error: "too big" }, 413);
+  return request.json()
+    .then((d) => {
+      if (!d || typeof d !== "object") return json({ error: "bad payload" }, 400);
+      const dev = devOf(request);
+      const kind = String(d.kind || "error").slice(0, 24);
+      const msg = String(d.msg || "").slice(0, 400);
+      const stack = String(d.stack || "").slice(0, 1400);
+      const build = String(d.build || "").slice(0, 60);
+      const zona = d.zona == null ? "" : String(d.zona).slice(0, 24);
+      // the Workers log is the sink: `wrangler tail` / dashboard show [err]
+      console.error("[err] " + JSON.stringify({ kind, msg, build, zona, stack }));
+      if (env.AE) {
+        try {
+          env.AE.writeDataPoint({
+            indexes: [dev || "-"],
+            // same pipeline as the sync events: the "rpg-" prefix keeps the
+            // flashcard numbers clean. One point per uncaught error.
+            blobs: [dev || "-", "rpg-err", build, zona],
+            doubles: [1],
+          });
+        } catch (e) {
+          // analytics must never break the sync
+        }
+      }
+      return new Response(null, { status: 204, headers: CORS });
+    })
+    .catch(() => json({ error: "bad payload" }, 400));
 }
 
 /* ---------------------------------------------------------------- /stats --- */
@@ -1390,6 +1428,13 @@ export default {
       }
       return stats(env, url.searchParams.get("format"),
         url.searchParams.get("codes") === "1", url.searchParams.get("lang"));
+    }
+
+    /* Game error reports: the client POSTs {kind, msg, stack, build, zona}
+       (capped at 10 per session) so a crash stops being a silent black
+       screen. Fire-and-forget: log it, answer 204, store nothing. */
+    if (parts.length === 1 && parts[0] === "err") {
+      return registrarError(request, env);
     }
 
     // RPG presence: one room per zone, without touching KV
