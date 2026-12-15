@@ -36,6 +36,77 @@ const MAX_BYTES = 256 * 1024;
 const TTL_SECONDS = 60 * 60 * 24 * 180;      // 6 months without activity
 const DATASET = "ccarf_sync";
 
+/* ------------------------------------------------------- rate limiting --- */
+/* Per IP, per route group, in memory. This lives in the worker isolate: it
+ * resets when the isolate does and is shared by whichever requests land on
+ * it — a best-effort brake against hammering, not a WAF. The realm's socket
+ * limits live in Reino (WS_* constants there). */
+
+const RATE_DEFAULTS = { sync: 60, realm: 30, admin: 30 }; // requests per minute
+const RATE_WINDOW_MS = 60000;
+const RATE_MAP_MAX = 5000;      // entries before expired buckets are pruned
+
+/** Fixed window with TTL. The map is pruned when it grows past RATE_MAP_MAX
+ *  so a flood of one request per IP can't grow it unbounded either. */
+export class Limitador {
+  constructor(limits = RATE_DEFAULTS) {
+    this.lim = { ...RATE_DEFAULTS, ...limits };
+    this.m = new Map();
+  }
+  ok(bucket, ip, now = Date.now()) {
+    const max = Number(this.lim[bucket]) || 0;
+    if (max <= 0 || !ip) return true;
+    const w = this.m.get(bucket + ":" + ip);
+    if (!w || now >= w.reset) {
+      this.m.set(bucket + ":" + ip, { reset: now + RATE_WINDOW_MS, n: 1 });
+      if (this.m.size > RATE_MAP_MAX) this.poda(now);
+      return true;
+    }
+    w.n++;
+    return w.n <= max;
+  }
+  /** Drop the buckets whose window is already over. */
+  poda(now) {
+    for (const [k, w] of this.m) {
+      if (w.reset <= now) this.m.delete(k);
+    }
+  }
+}
+
+/** Secrets (STATS_KEY) are never compared with ===: both sides are hashed to
+ *  a fixed length first (so the length is not an oracle either) and compared
+ *  timing-safely — the workers runtime ships crypto.subtle.timingSafeEqual;
+ *  the fallback is a portable XOR accumulate (no early exit, node/tests). */
+const TSE_NATIVA = typeof (crypto.subtle && crypto.subtle.timingSafeEqual) === "function";
+function timeSafeEq(x, y) {
+  if (TSE_NATIVA) return crypto.subtle.timingSafeEqual(x, y);
+  const a = x instanceof Uint8Array ? x : new Uint8Array(x || 0);
+  const b = y instanceof Uint8Array ? y : new Uint8Array(y || 0);
+  if (a.byteLength !== b.byteLength) return false;
+  let diff = 0;
+  for (let i = 0; i < a.byteLength; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+export async function mismaClave(a, b) {
+  const va = typeof a === "string" ? a : "";
+  const vb = typeof b === "string" ? b : "";
+  if (!va || !vb) return false;
+  const enc = new TextEncoder();
+  return timeSafeEq(
+    await crypto.subtle.digest("SHA-256", enc.encode(va)),
+    await crypto.subtle.digest("SHA-256", enc.encode(vb))
+  );
+}
+
+/** The worker-level limiter (one per isolate). env.RATE_<GROUP> overrides a
+ *  group's per-minute budget: tests and wrangler dev use small numbers. */
+const limitador = new Limitador();
+function rateLimpio(env, bucket, request) {
+  const over = Number(env["RATE_" + bucket.toUpperCase()]);
+  if (Number.isInteger(over) && over > 0) limitador.lim[bucket] = over;
+  return limitador.ok(bucket, request.headers.get("cf-connecting-ip") || "");
+}
+
 /**
  * Codes that don't count in the stats (yours, the test ones).
  * Only the truncated sha256: the clear-text code isn't stored anywhere.
@@ -993,11 +1064,28 @@ ${errs.length ? `<div class="err">${esc(errs.map(([k, v]) => `${k}: ${v}`).join(
  *
  *   GET /reino/<zona>  (Upgrade: websocket)   -> 101
  *     ?n=nombre&p=personaje&a=altura&px=&pz=&r=&hp=&lvl=
+ *   first client message: {"t":"hola","c":<code>}   <- the identity; it does
+ *     not ride the query any more, only this message proves a code (P0#17).
+ *     Before it the socket has no id: it receives nothing and counts as nobody.
  *   client messages: {"t":"pos","px":..,"pz":..,"r":..,"hp":..,"lvl":..}
  *   server messages: {"t":"join"|"pos"|"bye", id, nombre, personaje, ...}
- * The ids are ephemeral (8 hex per connection): two strangers see each other
+ * The ids are ephemeral (8 hex per code): two strangers see each other
  * knowing nothing about the other beyond the name they typed.
+ *
+ * Limits (P0#17): a client message is at most WS_MAX_BYTES (anything over
+ * closes 1009) and the allowed rate is a token bucket (WS_BURST up front,
+ * WS_POR_SEG refilled per second); messages while the bucket is empty are
+ * dropped, and WS_DROP_LIMIT drops in a row close the socket with 4008.
  */
+
+/* Socket limits for the realm. A real client sends pos five times a second
+ * (~90 bytes a frame) and duels add a few tiny frames; both limits sit far
+ * above anything legitimate. */
+const WS_MAX_BYTES = 4096;
+const WS_BURST = 30;            // messages a socket may send at once
+const WS_POR_SEG = 20;          // tokens refilled per second
+const WS_DROP_LIMIT = 60;       // drops in a row -> 4008
+
 export class Reino {
   constructor(state, env) {
     this.state = state;
@@ -1055,6 +1143,8 @@ export class Reino {
     const s = typeof msg === "string" ? msg : JSON.stringify(msg);
     for (const ws of this.state.getWebSockets()) {
       if (ws === excepto) continue;
+      const a = ws.deserializeAttachment();
+      if (!a || !a.id) continue;   // a socket that hasn't proved a code gets nothing
       try {
         ws.send(s);
       } catch (e) {}
@@ -1062,8 +1152,15 @@ export class Reino {
   }
 
   async fetch(request) {
+    // the room count counts proven sockets only: a socket that opened but
+    // never proved a code isn't "in" (the panel's live number stays honest)
     if ((request.headers.get("Upgrade") || "").toLowerCase() !== "websocket") {
-      return json({ en_la_zona: this.state.getWebSockets().length });
+      let enJuego = 0;
+      for (const w of this.state.getWebSockets()) {
+        const a = w.deserializeAttachment();
+        if (a && a.id) enJuego++;
+      }
+      return json({ en_la_zona: enJuego });
     }
     const url = new URL(request.url);
     const q = (k, max) => String(url.searchParams.get(k) || "").slice(0, max);
@@ -1075,14 +1172,13 @@ export class Reino {
     const [client, server] = Object.values(new WebSocketPair());
     this.state.acceptWebSocket(server);
 
-    // The id comes from the code when present: the same person in two tabs
-    // (or reloading) is one avatar, not two. Without a code, an ephemeral one.
-    const codigo = q("c", 12).toUpperCase();
-    const id = CODE_RE.test(codigo)
-      ? (await hashCode(codigo)).slice(0, 8)
-      : crypto.randomUUID().replace(/-/g, "").slice(0, 8);
-    const yo = {
-      id,
+    // The code does not ride the query (P0#17): it arrives in the first
+    // message, {"t":"hola","c":<code>}, and only then the socket gets an id.
+    // Until then it is a nobody: it says nothing, is sent nothing, and is
+    // not relayed the room. The display fields still ride the handshake —
+    // they are not secrets (the name is sanitized at promotion, P0#7) — and
+    // they are stored here for the hola step to pick them up.
+    server.serializeAttachment({
       born: Date.now() * 1000 + Math.floor(Math.random() * 999),
       nombre: q("n", 18) || "errante",
       personaje: q("p", 12) || "knight",
@@ -1092,38 +1188,91 @@ export class Reino {
       r: num("r", 0),
       hp: num("hp", 0),
       lvl: num("lvl", 1),
-    };
-    server.serializeAttachment(yo);
-
-    try {
-      server.send(JSON.stringify({ t: "yo", id }));
-    } catch (e) {}
-
-    // whoever arrives gets the list of those already here
-    for (const ws of this.state.getWebSockets()) {
-      if (ws === server) continue;
-      const a = ws.deserializeAttachment();
-      if (a && a.id) {
-        try {
-          server.send(JSON.stringify({ t: "join", ...a }));
-        } catch (e) {}
-      }
-    }
-    // and the others learn that they arrived
-    this.difundir({ t: "join", ...yo }, server);
+    });
 
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  /** Message-rate control per socket: a token bucket (WS_BURST up front,
+   *  WS_POR_SEG refilled per second) lets normal traffic through, drops
+   *  what a flood sends, and closes a socket that keeps pumping (4008).
+   *  The buckets live in a Map keyed by the socket; webSocketClose prunes. */
+  manguera(ws) {
+    if (!this._tr) this._tr = new Map();
+    const now = Date.now();
+    let tb = this._tr.get(ws);
+    if (!tb) {
+      this._tr.set(ws, { t: now, n: WS_BURST - 1, x: 0 });
+      return true;
+    }
+    tb.n = Math.min(WS_BURST, tb.n + ((now - tb.t) / 1000) * WS_POR_SEG);
+    tb.t = now;
+    if (tb.dead) return false;         // closed for abuse: it stays closed
+    if (tb.n < 1) {
+      if (++tb.x > WS_DROP_LIMIT) {
+        tb.dead = true;                // no fresh bucket behind ws.close()
+        this.cortar(ws, 4008, "flood");
+      }
+      return false;
+    }
+    tb.n -= 1;
+    tb.x = 0;
+    return true;
+  }
+
+  /** Close and swallow the runtime's complaint (the socket may be gone). */
+  cortar(ws, code, reason) {
+    try {
+      ws.close(code, reason);
+    } catch (e) {}
+  }
+
   async webSocketMessage(ws, raw) {
+    // limit: no client message is ever big — oversized means hostile
+    const size = typeof raw === "string" ? raw.length : (raw && raw.byteLength) || 0;
+    if (size > WS_MAX_BYTES) return this.cortar(ws, 1009, "too big");
+
+    const a = ws.deserializeAttachment() || {};
+
+    // auth: the first message is {"t":"hola","c":<code>}; anything else, or a
+    // code that isn't one, closes 4003 (one uniform reason, no existence oracle)
+    if (!a.id) {
+      let hola = null;
+      try { hola = JSON.parse(raw); } catch (e) {}
+      const code = hola && hola.t === "hola" ? String(hola.c || "").toUpperCase() : "";
+      if (!CODE_RE.test(code)) return this.cortar(ws, 4003, "who are you");
+
+      const id = (await hashCode(code)).slice(0, 8);
+      const yo = { ...a, id, born: Date.now() * 1000 + Math.floor(Math.random() * 999) };
+      ws.serializeAttachment(yo);
+      try {
+        ws.send(JSON.stringify({ t: "yo", id }));
+      } catch (e) {}
+      // whoever is already here greets the newcomer
+      for (const w of this.state.getWebSockets()) {
+        if (w === ws) continue;
+        const b = w.deserializeAttachment();
+        if (b && b.id) {
+          try {
+            ws.send(JSON.stringify({ t: "join", ...b }));
+          } catch (e) {}
+        }
+      }
+      // and the others learn that they arrived
+      this.difundir({ t: "join", ...yo }, ws);
+      return;
+    }
+
+    // limit: past the token bucket the message is never acted on or relayed
+    if (!this.manguera(ws)) return;
+
     let d;
     try {
       d = JSON.parse(raw);
     } catch (e) {
       return;
     }
-    const a = ws.deserializeAttachment() || {};
-    if (!a.id || !d) return;
+    if (!d) return;
     if (d.t !== "pos") return this.dueloMsg(ws, a, d);
 
     const px = Number(d.px), pz = Number(d.pz);
@@ -1210,6 +1359,7 @@ export class Reino {
 
   async webSocketClose(ws, code, reason) {
     this.olvidar(ws);
+    if (this._tr) this._tr.delete(ws);   // drop the rate bucket with the socket
     try {
       ws.close(code === 1005 ? 1000 : code, reason);
     } catch (e) {}
@@ -1377,9 +1527,28 @@ export default {
     const url = new URL(request.url);
     const parts = url.pathname.split("/").filter(Boolean);
 
+    // rate limit per route group (sync: the two key spaces; realm: presence;
+    // admin: the key-gated panel and the KV migration routes). 429 answers
+    // carry the window in seconds so a polite client can back off.
+    const grupo = parts[0] === "reino" ? "realm"
+      : (parts[0] === "stats" || parts[0] === "copiar" || parts[0] === "podar")
+        ? "admin"
+        : "sync";
+    if (!rateLimpio(env, grupo, request)) {
+      return new Response(JSON.stringify({ error: "rate" }), {
+        status: 429,
+        headers: {
+          ...CORS,
+          "content-type": "application/json; charset=utf-8",
+          "cache-control": "no-store",
+          "retry-after": String(RATE_WINDOW_MS / 1000),
+        },
+      });
+    }
+
     if (parts.length === 1 && parts[0] === "stats") {
       const key = url.searchParams.get("k") || "";
-      if (!env.STATS_KEY || key !== env.STATS_KEY) {
+      if (!env.STATS_KEY || !(await mismaClave(key, env.STATS_KEY))) {
         return new Response("not found", { status: 404 });
       }
       if (!env.CF_AE_TOKEN || !env.CF_ACCOUNT) {
@@ -1400,17 +1569,35 @@ export default {
       return env.REINO.get(env.REINO.idFromName("mundo")).fetch(request);
     }
 
-    /* Migration: /copiar brings from the old KV what's missing in D1, /podar
-       deletes the KV already copied. Both spaces: ?ns=s (decks) or ?ns=p (RPG). */
+    /* Migration: /copiar brings from the old KV what's missing in D1 (GET,
+       key in the query: not destructive, kept as-is). /podar is destructive,
+       so it only exists as POST and the key travels in the JSON body — never
+       in the query, never in a log line, never in a referrer. Body:
+       {"k":<STATS_KEY>,"ns":"s"|"p","dry":true} (ns defaults to "p"). A
+       missing or wrong key answers 401 uniformly: no oracle. */
     if (parts.length === 1 && (parts[0] === "copiar" || parts[0] === "podar")) {
-      if (!env.STATS_KEY || url.searchParams.get("k") !== env.STATS_KEY) {
-        return json({ error: "not found" }, 404);
+      let key = "", ns = "p", seco = false;
+      if (parts[0] === "podar") {
+        if (request.method !== "POST") {
+          return json({ error: "podar solo por POST, clave en el cuerpo" }, 405);
+        }
+        let body = null;
+        try { body = await request.json(); } catch (e) {}
+        key = body && typeof body.k === "string" ? body.k : "";
+        if (body && (body.ns === "s" || body.ns === "p")) ns = body.ns;
+        seco = body && body.dry === true;
+      } else {
+        key = url.searchParams.get("k") || "";
+        ns = url.searchParams.get("ns") === "s" ? "s" : "p";
+        seco = url.searchParams.get("dry") === "1";
       }
-      const ns = url.searchParams.get("ns") === "s" ? "s" : "p";
+      const claveOk = !!env.STATS_KEY && (await mismaClave(key, env.STATS_KEY));
+      if (!claveOk) {
+        return json({ error: "unauthorized" }, 401);
+      }
       const db = baseDe(env, ns);
       if (!db) return json({ error: "sin D1", ns }, 503);
       if (!env.CCARF_KV) return json({ error: "sin KV viejo", ns }, 503);
-      const seco = url.searchParams.get("dry") === "1";
       const prefijo = ns + ":";
       try {
         let cursor;
