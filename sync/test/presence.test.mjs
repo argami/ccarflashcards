@@ -42,7 +42,7 @@ class Client {
     this.open = false;
   }
   url(code) {
-    return `ws://127.0.0.1:${PORT}/reino/0?c=${code}&z=0&n=${this.n}&p=knight&a=medio&px=${10 + Number(Client.n) % 90}&pz=20&r=0&hp=100&lvl=1`;
+    return `ws://127.0.0.1:${PORT}/reino/0?z=0&n=${this.n}&p=knight&a=medio&px=${10 + Number(Client.n) % 90}&pz=20&r=0&hp=100&lvl=1`;
   }
   /** Connect (+ optional automatic `hola`). Resolves on `yo` or on close. */
   join(code, tok = null, autoHola = true) {
@@ -59,7 +59,7 @@ class Client {
         const pend = this.pend || [];
         this.pend = [];
         for (const s of pend) { try { ws.send(s); } catch (e) {} }
-        if (autoHola) this.holar(tok);
+        if (autoHola) this.holar(code, tok);
       });
       ws.addEventListener('message', (ev) => {
         let d; try { d = JSON.parse(ev.data); } catch (e) { return; }
@@ -75,8 +75,8 @@ class Client {
       ws.addEventListener('error', () => { /* the close event follows */ });
     });
   }
-  holar(tok) {
-    try { this.ws.send(JSON.stringify({ t: 'hola', tok: tok || '' })); } catch (e) {}
+  holar(code, tok = '') {
+    try { this.ws.send(JSON.stringify({ t: 'hola', c: code, tok: tok || '' })); } catch (e) {}
   }
   /** Messages sent before the handshake completes wait in a queue. */
   sendMsg(o) {
@@ -224,14 +224,16 @@ try {
   ok(await C.seen((m) => m.t === 'pos' && m.id === Aback.id && m.px === 99, 3000), 'S7 owner recovers the voice');
   pass++;
 
-  /* S8 — a connection that never proves (old client: no `hola`) gets cut. */
+  /* S8 — a connection that never proves (old client: no `hola`) gets cut.
+   * Under the composed protocol the gate is the 4003 class ([P0#17]): the
+   * first user message was not a parseable hola at all. */
   const D = new Client();
   D.join(ODDROOM, null, false); // fire and forget: it will be closed by the DO
   D.sendMsg({ t: 'pos', px: 1, pz: 2, r: 0, hp: 100, lvl: 1 });
   const closedAt = Date.now();
   while (!D.closed && Date.now() - closedAt < 4000) await sleep(100);
   ok(D.closed, 'S8 a socket that skips `hola` is closed');
-  eq(D.closed.code, 4001, 'S8 cutoff uses close code 4001');
+  eq(D.closed.code, 4003, 'S8 a first message that is not hola uses close code 4003');
   pass++;
 
   /* ---------------------------------------------------------------- report -- */
