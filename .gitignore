@@ -10,6 +10,8 @@ __pycache__/
 # wrangler state and secrets (the AE token and the panel key)
 sync/.wrangler/
 sync/.dev.vars
+# wrangler dev (and its npx bootstrap) leaves these behind in the project
+node_modules/
 
 # Generated artifacts that share their name with their sources
 build/ccarflashcards.html
