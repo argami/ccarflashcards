@@ -987,6 +987,28 @@ ${errs.length ? `<div class="err">${esc(errs.map(([k, v]) => `${k}: ${v}`).join(
 }
 
 /* --------------------------------------------------------------- /reino --- */
+/** [P0#7] Other browsers render player names as HTML (the fight log and the
+ *  duel result use innerHTML), so a hostile name would execute there. Only
+ *  letters, digits, spaces and the Spanish accent set survive; anything else
+ *  becomes a space, whitespace collapses and the name is trimmed. */
+const NOMBRE_VALIDO_RE = /[^a-zA-Z0-9 áéíóúñÁÉÍÓÚÑ]/g;
+function sanearNombre(v, max) {
+  return (String(v ?? "")
+    .replace(NOMBRE_VALIDO_RE, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max));
+}
+const NOMBRE_MAX = 18;
+
+/** The saved name travels inside the payload blob of PUT /p/<code>: D1 serves
+ *  it back to sessions (and any other surface reading the row), so it is
+ *  cleaned at the door. Only the partidas side carries a player name. */
+function sanearNombreEnSave(ns, p) {
+  if (ns !== "p" || !p || typeof p !== "object" || typeof p.nombre !== "string") return;
+  p.nombre = sanearNombre(p.nombre, NOMBRE_MAX) || "errante";
+}
+
 /**
  * Presence: one room for the whole world. You join with a WebSocket and
  * the object only relays positions to the others. It doesn't touch KV and it
@@ -1300,7 +1322,7 @@ export class Reino {
     const yo = {
       id,
       born: Date.now() * 1000 + Math.floor(Math.random() * 999),
-      nombre: q("n", 18) || "errante",
+      nombre: sanearNombre(q("n"), NOMBRE_MAX) || "errante",
       personaje: q("p", 12) || "knight",
       altura: q("a", 6) || "medio",
       px: num("px", 0),
@@ -1554,6 +1576,7 @@ async function storeD1(ns, request, env, ctx, code) {
     if (!body || typeof body !== "object" || !body.payload) {
       return json({ error: "missing payload" }, 400);
     }
+    sanearNombreEnSave(ns, body.payload);
 
     const rev = Number.isInteger(body.rev) ? body.rev : -1;
     const fila = await leerFila(env, ns, code);
