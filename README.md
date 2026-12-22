@@ -28,6 +28,28 @@ reports/    design and validation notes
 .github/    workflow that builds and publishes
 ```
 
+## Two products, one deck
+
+`cards/cards.json` is the **master** for both this deck and the RPG
+(`argami/ccarf-rpg`). The game does not keep a copy of the questions by hand: it vendors a projection
+of this file (`content/item-bank.json`, the single-response cards, text verbatim) and generates its
+`const POOL` from that on every build.
+
+So after a merge that changes questions, scenarios, options, correct answers or the Spanish
+explanation, refresh the game's copy too:
+
+```bash
+cd ../ccarf-rpg
+mise exec python@3.14.6 -- python tools/sync_item_bank.py --deck ../ccar-f
+mise exec python@3.14.6 -- python tools/build_arena.py
+mise exec python@3.14.6 -- python tools/check_item_bank.py --require-deck   # must be ok
+```
+
+`check_item_bank.py` stores the sha256 of this `cards.json`, so a stale copy of the game fails its
+gate instead of shipping questions the deck no longer has. The multi-response cards stay out of the
+game for now (a duel is four options, one answer); they are in the bank's `_meta.source_items` count,
+so nothing silently disappears.
+
 ## Building locally
 
 ```bash
